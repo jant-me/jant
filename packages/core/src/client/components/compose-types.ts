@@ -352,6 +352,7 @@ export interface ComposeLabels {
   composeDialogLabel: string;
   slashHint: string;
   highlight: string;
+  insertParagraph?: string;
   codeBlock?: CodeBlockNodeLabels;
   tableControls: TableControlLabels;
   collectionFormLabels: CollectionFormLabels;

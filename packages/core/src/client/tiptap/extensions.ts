@@ -17,6 +17,7 @@ import { StructuralKeymap } from "./structural-keymap.js";
 import { ContinuousLists } from "./continuous-lists.js";
 import { LinkInputRules } from "./link-input-rules.js";
 import { InsertParagraphAround } from "./insert-paragraph-around.js";
+import { BlockGapInserter } from "./block-gap-inserter.js";
 import { Footnotes } from "./footnotes.js";
 import type { FormattingToolbarMode } from "./toolbar-mode.js";
 import { ImageNode, type ImageNodeLabels } from "./image-node.js";
@@ -43,6 +44,7 @@ export interface EditorExtensionOptions {
   placeholder?: string;
   toolbarMode?: FormattingToolbarMode;
   highlightLabel?: string;
+  insertParagraphLabel?: string;
   pasteMedia?: PasteMediaOptions;
   rehostImages?: RehostImagesOptions;
   imageNodeLabels?: Partial<ImageNodeLabels>;
@@ -94,6 +96,7 @@ export function createSettingsEditorExtensions(
     LinkInputRules,
     MarkdownClipboard,
     InsertParagraphAround,
+    BlockGapInserter,
     StructuralKeymap,
     ContinuousLists,
     BubbleMenu.configure({
@@ -149,6 +152,11 @@ export function createEditorExtensions(
     }),
     LinkToolbar,
     InsertParagraphAround,
+    BlockGapInserter.configure(
+      options.insertParagraphLabel
+        ? { label: options.insertParagraphLabel }
+        : {},
+    ),
     StructuralKeymap,
     ContinuousLists,
     CodeBlockIndent,

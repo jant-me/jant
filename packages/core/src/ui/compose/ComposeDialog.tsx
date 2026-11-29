@@ -913,6 +913,13 @@ export const ComposeForm: FC<ComposeFormProps> = ({
         comment: "@context: Selection toolbar button that highlights text",
       }),
     ),
+    insertParagraph: i18n._(
+      msg({
+        message: "Insert paragraph",
+        comment:
+          "@context: Accessible label and tooltip for the hover button that inserts a paragraph between adjacent editor blocks",
+      }),
+    ),
     codeBlock: {
       languageLabel: i18n._(
         msg({

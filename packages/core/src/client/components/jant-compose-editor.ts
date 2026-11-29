@@ -1132,6 +1132,7 @@ export class JantComposeEditor extends LitElement {
       codeBlockLabels: this.labels.codeBlock,
       tableControlLabels: this.labels.tableControls,
       highlightLabel: this.labels.highlight,
+      insertParagraphLabel: this.labels.insertParagraph,
     });
     this._lastEditorSelection = this._readEditorSelection();
     // An editor built from existing content — after a format switch, or on a

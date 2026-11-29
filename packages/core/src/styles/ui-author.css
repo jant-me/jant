@@ -5420,6 +5420,147 @@
      has to differ are in the unlayered block at the end of this sheet, since a
      rule inside `@layer components` cannot outrank `.prose`. */
 
+  /* Block gap inserter — appears quietly between adjacent non-paragraph blocks
+     so authors can click the gap instead of hunting for keyboard escape keys. */
+  .tiptap-gap-host {
+    position: relative;
+  }
+
+  @keyframes tiptap-block-gap-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .tiptap-block-gap-inserter {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .tiptap-block-gap-inserter[data-visible="true"] {
+    display: flex;
+    animation: tiptap-block-gap-in 0.14s ease;
+  }
+
+  .tiptap-block-gap-inserter[data-pill-align="start"] {
+    justify-content: flex-start;
+    padding-inline-start: 10px;
+  }
+
+  .tiptap-block-gap-line {
+    position: absolute;
+    inset-inline: 0;
+    top: 50%;
+    height: 1px;
+    transform: translateY(-50%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(
+          in srgb,
+          var(--site-divider) 80%,
+          var(--site-text-secondary) 20%
+        )
+        8%,
+      color-mix(
+          in srgb,
+          var(--site-divider) 80%,
+          var(--site-text-secondary) 20%
+        )
+        92%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
+
+  .tiptap-block-gap-pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 9999px;
+    border: 1px solid
+      color-mix(
+        in srgb,
+        var(--site-divider) 78%,
+        var(--site-text-secondary) 22%
+      );
+    background: var(--compose-paper-bg, var(--site-page-bg));
+    color: var(--site-text-secondary);
+    box-shadow: 0 1px 2px oklch(from var(--site-text-primary) l c h / 0.06);
+    transition:
+      color 0.14s ease,
+      border-color 0.14s ease,
+      background-color 0.14s ease,
+      transform 0.14s ease;
+    pointer-events: none;
+  }
+
+  .tiptap-block-gap-inserter:hover .tiptap-block-gap-line,
+  .tiptap-block-gap-inserter:focus-visible .tiptap-block-gap-line {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in srgb, var(--site-accent) 52%, var(--site-divider) 48%) 8%,
+      color-mix(in srgb, var(--site-accent) 52%, var(--site-divider) 48%) 92%,
+      transparent 100%
+    );
+  }
+
+  .tiptap-block-gap-inserter:hover .tiptap-block-gap-pill,
+  .tiptap-block-gap-inserter:focus-visible .tiptap-block-gap-pill {
+    border-color: color-mix(
+      in srgb,
+      var(--site-accent) 55%,
+      var(--site-divider)
+    );
+    background: var(--compose-paper-bg, var(--site-page-bg));
+    color: var(--site-accent);
+    transform: scale(1.06);
+  }
+
+  .tiptap-block-gap-inserter:active .tiptap-block-gap-pill {
+    transform: scale(0.96);
+  }
+
+  .tiptap-block-gap-inserter:focus-visible .tiptap-block-gap-pill {
+    outline: 2px solid color-mix(in srgb, var(--site-accent) 72%, transparent);
+    outline-offset: 1px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tiptap-block-gap-inserter[data-visible="true"] {
+      animation: none;
+    }
+
+    .tiptap-block-gap-pill {
+      transition: none;
+    }
+
+    .tiptap-block-gap-inserter:hover .tiptap-block-gap-pill,
+    .tiptap-block-gap-inserter:focus-visible .tiptap-block-gap-pill,
+    .tiptap-block-gap-inserter:active .tiptap-block-gap-pill {
+      transform: none;
+    }
+  }
+
   /* Contextual table toolbar — deliberately quieter than the text bubble menu. */
   .tiptap-table-controls {
     position: fixed;

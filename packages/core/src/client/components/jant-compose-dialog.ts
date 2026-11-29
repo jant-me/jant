@@ -2983,6 +2983,7 @@ export class JantComposeDialog extends LitElement {
         codeBlockLabels: this.labels.codeBlock,
         tableControlLabels: this.labels.tableControls,
         highlightLabel: this.labels.highlight,
+        insertParagraphLabel: this.labels.insertParagraph,
       });
       this._focusAttachedEditorBoundary(content);
     });

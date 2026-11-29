@@ -29,6 +29,7 @@ export interface CreateEditorOptions {
   onSelectionUpdate?: (selection: { from: number; to: number }) => void;
   toolbarMode?: FormattingToolbarMode;
   highlightLabel?: string;
+  insertParagraphLabel?: string;
   pasteMedia?: PasteMediaOptions;
   rehostImages?: RehostImagesOptions;
   imageNodeLabels?: Partial<ImageNodeLabels>;
@@ -49,6 +50,7 @@ export function createTiptapEditor(options: CreateEditorOptions): Editor {
       placeholder: options.placeholder,
       toolbarMode: options.toolbarMode,
       highlightLabel: options.highlightLabel,
+      insertParagraphLabel: options.insertParagraphLabel,
       pasteMedia: options.pasteMedia,
       rehostImages: options.rehostImages,
       imageNodeLabels: options.imageNodeLabels,

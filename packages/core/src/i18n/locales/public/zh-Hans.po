@@ -1285,6 +1285,11 @@ msgstr ""
 msgid "Insert %rows% by %cols% table"
 msgstr ""
 
+#. @context: Accessible label and tooltip for the hover button that inserts a paragraph between adjacent editor blocks
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Insert paragraph"
+msgstr "插入段落"
+
 #. @context: Sample note summary suffix on the theme sample page
 #: src/ui/pages/ThemeSamplePage.tsx
 msgid "instead of judging it as an isolated swatch."
