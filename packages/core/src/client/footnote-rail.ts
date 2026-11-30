@@ -226,11 +226,71 @@ function correctInitialHash(controller: RailController): void {
   });
 }
 
-function isRailEnabled(body: HTMLElement): boolean {
+function readStyleValue(
+  style: globalThis.CSSStyleDeclaration,
+  propertyName: string,
+  directValue?: string,
+): string {
+  const direct = directValue?.trim();
+  if (direct) return direct;
+  return style.getPropertyValue(propertyName).trim();
+}
+
+function clipsOverflow(value: string): boolean {
+  const normalized = value.toLowerCase();
+  if (!normalized) return false;
+  return normalized.split(/\s+/).some((token) => token !== "visible");
+}
+
+function clipsViaContainment(contain: string): boolean {
+  if (!contain) return false;
+  return contain
+    .toLowerCase()
+    .split(/\s+/)
+    .some(
+      (token) => token === "paint" || token === "strict" || token === "content",
+    );
+}
+
+function isLineClamped(style: globalThis.CSSStyleDeclaration): boolean {
+  const webkitClamp = readStyleValue(style, "-webkit-line-clamp").toLowerCase();
+  const standardClamp = readStyleValue(style, "line-clamp").toLowerCase();
   return (
-    !printActive &&
-    getComputedStyle(body).getPropertyValue(RAIL_ENABLED_PROPERTY).trim() ===
-      "1"
+    (webkitClamp !== "" && webkitClamp !== "none") ||
+    (standardClamp !== "" && standardClamp !== "none")
+  );
+}
+
+/**
+ * Margin rails render outside the body's inline-end edge and may grow the
+ * body's `min-block-size`, so skip enhancement whenever CSS clips, contains,
+ * or line-clamps the body.
+ */
+function canBodyHostRail(style: globalThis.CSSStyleDeclaration): boolean {
+  const overflowX = readStyleValue(style, "overflow-x", style.overflowX);
+  const overflowY = readStyleValue(style, "overflow-y", style.overflowY);
+  const overflow = readStyleValue(style, "overflow", style.overflow);
+  const contain = readStyleValue(style, "contain", style.contain);
+
+  if (
+    clipsOverflow(overflowX) ||
+    clipsOverflow(overflowY) ||
+    clipsOverflow(overflow)
+  ) {
+    return false;
+  }
+
+  if (clipsViaContainment(contain)) return false;
+  if (isLineClamped(style)) return false;
+  return true;
+}
+
+function isRailEnabled(body: HTMLElement): boolean {
+  if (printActive) return false;
+  const style = getComputedStyle(body);
+  return (
+    style.getPropertyValue(RAIL_ENABLED_PROPERTY).trim() === "1" &&
+    canBodyHostRail(style)
   );
 }
 
@@ -256,7 +316,15 @@ function layoutController(controller: RailController): void {
     blockSize: note.getBoundingClientRect().height,
   }));
 
-  if (items.some(({ blockSize }) => blockSize <= LAYOUT_EPSILON_PX)) {
+  if (
+    contentBlockSize <= LAYOUT_EPSILON_PX ||
+    items.some(
+      ({ anchorTop, blockSize }) =>
+        blockSize <= LAYOUT_EPSILON_PX ||
+        !Number.isFinite(anchorTop) ||
+        anchorTop >= contentBlockSize + LAYOUT_EPSILON_PX,
+    )
+  ) {
     clearRuntimeLayout(controller);
     return;
   }

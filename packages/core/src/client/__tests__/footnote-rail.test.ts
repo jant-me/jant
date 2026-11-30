@@ -408,6 +408,120 @@ describe("footnote rail layout", () => {
     expect(firstNote.style.getPropertyValue("--footnote-rail-y")).toBe("");
   });
 
+  it("skips the rail when the body clips overflow or line-clamps content", () => {
+    const cases: Array<{
+      name: string;
+      style: Partial<globalThis.CSSStyleDeclaration>;
+      props?: Record<string, string>;
+    }> = [
+      { name: "overflow-x hidden", style: { overflowX: "hidden" } },
+      { name: "overflow-y clip", style: { overflowY: "clip" } },
+      {
+        name: "overflow shorthand auto",
+        style: { overflowX: "", overflowY: "", overflow: "auto" },
+      },
+      { name: "paint containment", style: { contain: "layout paint" } },
+      { name: "strict containment", style: { contain: "strict" } },
+      { name: "content containment", style: { contain: "content" } },
+      {
+        name: "-webkit-line-clamp",
+        style: {},
+        props: { "-webkit-line-clamp": "3" },
+      },
+      { name: "standard line-clamp", style: {}, props: { "line-clamp": "3" } },
+    ];
+
+    for (const testCase of cases) {
+      __testOnly.resetControllers();
+      document.body.innerHTML = "";
+
+      const { body, firstReference, secondReference, firstNote, secondNote } =
+        renderCanonicalFootnotes();
+      vi.mocked(globalThis.getComputedStyle).mockImplementation(
+        () =>
+          ({
+            overflowX: "visible",
+            overflowY: "visible",
+            overflow: "visible",
+            contain: "none",
+            ...testCase.style,
+            getPropertyValue: (name: string) => {
+              if (name === "--jant-footnote-rail-enabled") return "1";
+              return testCase.props?.[name] ?? "";
+            },
+            rowGap: "12px",
+          }) as unknown as globalThis.CSSStyleDeclaration,
+      );
+      setRect(body, { top: 100, height: 90 });
+      setRect(firstReference, { top: 110 });
+      setRect(secondReference, { top: 140 });
+      setRect(firstNote, { height: 20 });
+      setRect(secondNote, { height: 20 });
+
+      initFootnoteRails(document);
+      flushAnimationFrames();
+
+      expect(
+        body.classList.contains("footnote-rail-ready"),
+        testCase.name,
+      ).toBe(false);
+      expect(body.style.minBlockSize, testCase.name).toBe("");
+      expect(
+        firstNote.style.getPropertyValue("--footnote-rail-y"),
+        testCase.name,
+      ).toBe("");
+    }
+  });
+
+  it("still enables the rail when containment does not clip paint", () => {
+    const { body, firstReference, secondReference, firstNote, secondNote } =
+      renderCanonicalFootnotes();
+    vi.mocked(globalThis.getComputedStyle).mockImplementation(
+      () =>
+        ({
+          overflowX: "visible",
+          overflowY: "visible",
+          overflow: "visible visible",
+          contain: "layout style",
+          getPropertyValue: (name: string) => {
+            if (name === "--jant-footnote-rail-enabled") return "1";
+            if (name === "-webkit-line-clamp" || name === "line-clamp") {
+              return "none";
+            }
+            return "";
+          },
+          rowGap: "12px",
+        }) as unknown as globalThis.CSSStyleDeclaration,
+    );
+    setRect(body, { top: 100, height: 200 });
+    setRect(firstReference, { top: 110 });
+    setRect(secondReference, { top: 160 });
+    setRect(firstNote, { height: 20 });
+    setRect(secondNote, { height: 20 });
+
+    initFootnoteRails(document);
+    flushAnimationFrames();
+
+    expect(body.classList.contains("footnote-rail-ready")).toBe(true);
+  });
+
+  it("skips the rail when a footnote reference falls past the body height", () => {
+    const { body, firstReference, secondReference, firstNote, secondNote } =
+      renderCanonicalFootnotes();
+    setRect(body, { top: 100, height: 89 });
+    setRect(firstReference, { top: 120 });
+    setRect(secondReference, { top: 243 });
+    setRect(firstNote, { height: 20 });
+    setRect(secondNote, { height: 35 });
+
+    initFootnoteRails(document);
+    flushAnimationFrames();
+
+    expect(body.classList.contains("footnote-rail-ready")).toBe(false);
+    expect(body.style.minBlockSize).toBe("");
+    expect(firstNote.style.getPropertyValue("--footnote-rail-y")).toBe("");
+  });
+
   it("restores bottom endnotes for print and remeasures afterward", () => {
     const { body, firstReference, secondReference, firstNote, secondNote } =
       renderCanonicalFootnotes();
