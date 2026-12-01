@@ -485,6 +485,11 @@ msgstr "内置链接"
 msgid "Calm and natural, easy on the eyes."
 msgstr "平静自然，看着舒服。"
 
+#. @context: Studio color theme preview help line
+#: src/ui/dash/appearance/ColorThemeContent.tsx
+msgid "Calm studio warmth, quieter than pure white."
+msgstr "温润沉静的画室质感，比纯白更柔和。"
+
 #. @context: Button label to dismiss a dialog or action
 #. @context: Button label to dismiss a dialog or action
 #. @context: Button label to dismiss a dialog or action
@@ -2705,6 +2710,11 @@ msgstr "无需在本站注册账户。取消订阅时，从阅读器里删掉地
 msgid "Suggested links"
 msgstr "建议添加的链接"
 
+#. @context: Studio color theme preview body
+#: src/ui/dash/appearance/ColorThemeContent.tsx
+msgid "Sun-lit ivory paper with charcoal ink and botanical green."
+msgstr "阳光象牙白底色，搭配炭墨文字与植物绿点缀。"
+
 #. @context: Confirm button in the change-primary-language dialog
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "Switch"
@@ -3241,6 +3251,11 @@ msgstr "暖羊皮纸"
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 msgid "Warm sand"
 msgstr "暖沙色"
+
+#. @context: Studio color theme preview title
+#: src/ui/dash/appearance/ColorThemeContent.tsx
+msgid "Warm studio ivory"
+msgstr "暖象牙画室白"
 
 #. @context: Clay color theme preview title
 #: src/ui/dash/appearance/ColorThemeContent.tsx

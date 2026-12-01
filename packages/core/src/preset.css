@@ -229,6 +229,12 @@ html {
   font-size: var(--type-body-size);
   line-height: var(--type-body-leading);
   letter-spacing: var(--type-body-tracking);
+  /* Editorial optical kerning & CJK-Latin autospace */
+  text-autospace: normal;
+  text-spacing-trim: trim-start;
+  font-feature-settings: "halt" 1;
+  font-kerning: normal;
+  line-break: strict;
   /* Authored text can contain a run with no break opportunity — a long URL, an
      ID, a word typed without spaces. Such a run does not wrap on its own and
      spills past the content column across the page. `break-word` splits it only
@@ -356,9 +362,9 @@ html {
   }
 
   :where(:not(pre) > code) {
-    padding: 0.08em 0.28em;
+    padding: 0.1em 0.34em;
     background-color: var(--site-code-bg);
-    border-radius: 0.22em;
+    border-radius: 0.32em;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
@@ -371,7 +377,7 @@ html {
   :where(pre) {
     background-color: var(--site-code-block-bg);
     border: 1px solid var(--site-code-block-border);
-    border-radius: 6px;
+    border-radius: 10px;
   }
 
   :where(pre code) {
@@ -395,7 +401,7 @@ html {
     width: 100%;
     max-height: 500px;
     object-fit: contain;
-    border-radius: 6px;
+    border-radius: var(--media-radius);
     cursor: pointer;
   }
 
@@ -426,10 +432,10 @@ html {
 
   /* Blockquotes — tinted background card with quote icon */
   blockquote {
-    --_blockquote-pad-x: 1rem;
+    --_blockquote-pad-x: 1.25rem;
     position: relative;
     margin: 1.4rem 0;
-    padding: 1.4rem var(--_blockquote-pad-x) 0.75rem;
+    padding: 1.35rem var(--_blockquote-pad-x) 1rem;
     /* A footnote referenced inside a quote floats within this padded box, so its
        gutter anchor is inset by the right padding and the note drifts left. Expose
        that inset (same value as the padding, so the two can't drift) — the sidenote
@@ -437,7 +443,7 @@ html {
     --sidenote-anchor-inset: var(--_blockquote-pad-x);
     border: none;
     background: var(--site-blockquote-bg);
-    border-radius: 6px;
+    border-radius: 10px;
     color: var(--site-blockquote-text);
     font-family: var(--font-blockquote);
     font-style: italic;
@@ -521,16 +527,20 @@ html {
     --site-prose-link-underline,
     var(--site-content-link-underline)
   );
-  text-decoration-thickness: 0.05em;
-  text-underline-offset: 0.1em;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+  text-decoration-skip-ink: auto;
   transition:
-    color 0.18s ease,
-    text-decoration-color 0.18s ease;
+    color 0.16s ease,
+    text-decoration-color 0.16s ease;
 }
 
 .content-link:hover,
 .prose a:hover {
-  color: var(--site-prose-link-hover, var(--site-content-link-hover));
+  color: var(
+    --site-accent,
+    var(--site-prose-link-hover, var(--site-content-link-hover))
+  );
   text-decoration-color: currentColor;
 }
 

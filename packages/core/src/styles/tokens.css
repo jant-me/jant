@@ -152,9 +152,9 @@
    * semibold into Bold. Tufte opts back out to Regular, its own look.
    */
   --type-heading-weight: var(--fw-semibold);
-  --type-heading-tracking: 0;
+  --type-heading-tracking: -0.018em;
   --type-display-weight: var(--fw-semibold);
-  --type-display-tracking: 0;
+  --type-display-tracking: -0.024em;
   --type-label-weight: var(--fw-medium);
   --type-label-tracking: 0.08em;
 
@@ -241,7 +241,7 @@
   /* Elements */
   --avatar-size: 28px;
   --avatar-radius: 50%;
-  --media-radius: 0.5rem;
+  --media-radius: 0.65rem;
 
   /* Icons */
   --icon-stroke: 2;
@@ -362,12 +362,12 @@
   --site-code-bg: color-mix(in srgb, var(--site-reading-meta) 12%, transparent);
   --site-code-block-bg: color-mix(
     in srgb,
-    var(--site-subtle-bg) 6%,
+    var(--site-subtle-bg) 74%,
     transparent
   );
   --site-code-block-border: color-mix(
     in srgb,
-    var(--site-divider) 62%,
+    var(--site-divider) 46%,
     transparent
   );
   --site-feed-divider-color: color-mix(

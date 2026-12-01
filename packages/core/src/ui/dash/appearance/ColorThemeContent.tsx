@@ -342,6 +342,20 @@ const THEME_COPY: Record<string, ThemeCopy> = {
       comment: "@context: Espresso color theme preview help line",
     }),
   },
+  studio: {
+    title: msg({
+      message: "Warm studio ivory",
+      comment: "@context: Studio color theme preview title",
+    }),
+    body: msg({
+      message: "Sun-lit ivory paper with charcoal ink and botanical green.",
+      comment: "@context: Studio color theme preview body",
+    }),
+    help: msg({
+      message: "Calm studio warmth, quieter than pure white.",
+      comment: "@context: Studio color theme preview help line",
+    }),
+  },
 };
 
 const EXAMPLE_LINK = msg({

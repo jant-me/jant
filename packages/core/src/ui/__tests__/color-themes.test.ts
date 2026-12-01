@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { BUILTIN_COLOR_THEMES } from "../color-themes.js";
 
 describe("BUILTIN_COLOR_THEMES", () => {
-  it("contains 15 themes", () => {
-    expect(BUILTIN_COLOR_THEMES).toHaveLength(15);
+  it("contains 16 themes", () => {
+    expect(BUILTIN_COLOR_THEMES).toHaveLength(16);
   });
 
   it("keeps Tufte as the first theme", () => {

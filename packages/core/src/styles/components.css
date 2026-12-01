@@ -194,7 +194,7 @@ svg[stroke-width].icon-fine {
     font-size: var(--type-title);
     font-weight: var(--type-heading-weight);
     line-height: var(--type-heading-leading);
-    letter-spacing: var(--type-heading-tracking);
+    letter-spacing: -0.028em;
     color: var(--color-foreground);
   }
 
