@@ -151,17 +151,23 @@ describe("feed docs", () => {
     expect(broken).toEqual([]);
   });
 
-  it("redirect every older address to the one the guide names", async () => {
+  it("redirects legacy feed paths to their canonical addresses", async () => {
     const { request } = await createRichFeedSite();
-    const rows = [
-      ...readDoc("docs/feeds.md").matchAll(
-        /^\| `(\/[^`]+)` +\| `(\/[^`]+)` +\|$/gm,
-      ),
+    const redirects: readonly [string, string][] = [
+      ["/feed/latest", "/latest/feed"],
+      ["/feed/featured", "/featured/feed"],
+      ["/feed/all", "/latest/feed"],
+      ["/feed/atom.xml", "/feed"],
+      ["/feed/latest/atom.xml", "/latest/feed"],
+      ["/feed/featured/atom.xml", "/featured/feed"],
+      ["/feed/all/atom.xml", "/latest/feed"],
+      ["/latest/feed/atom.xml", "/latest/feed"],
+      ["/featured/feed/atom.xml", "/featured/feed"],
+      ["/archive/feed/atom.xml", "/archive/feed"],
     ];
-    expect(rows.length).toBeGreaterThan(5);
 
     const wrong: string[] = [];
-    for (const [, from = "", to = ""] of rows) {
+    for (const [from, to] of redirects) {
       const res = await request(from);
       const location = res.headers.get("location");
       const target = location

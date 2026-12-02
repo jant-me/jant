@@ -1,88 +1,81 @@
 # Feeds
 
-Every list page on a Jant site publishes an Atom feed, and the feed lives one segment below the page it belongs to. The archive is at `/archive`, so its feed is at `/archive/feed`. A collection at `/reading` has its feed at `/reading/feed`. Learn the rule once and you can address any of them.
+Every list page on a Jant site has an Atom feed at `<page-path>/feed` (for example, `/archive` → `/archive/feed`, `/reading` → `/reading/feed`). Readers can copy common feed URLs from `/subscribe`, or use the feed icons on the Collections directory and filtered archive views.
 
-Your readers do not have to learn it. `/subscribe` names the three feeds most people want, with the addresses ready to copy, and a feed icon sits beside every collection in the directory and on every filtered archive view. This page is the complete map, for when you want a feed those two do not offer.
+To disable feeds completely, turn them off under **Settings → General**. All feed endpoints stop resolving, `/subscribe` is disabled, and feed links are removed from navigation.
 
-Turn feeds off entirely under **Settings → General**. Every feed address stops resolving, `/subscribe` disappears, and the feed entries drop out of your navigation.
+## Site-wide feeds
 
-## The site-wide feeds
+| Feed     | Address          | Contents                                                          |
+| -------- | ---------------- | ----------------------------------------------------------------- |
+| Main     | `/feed`          | Points to Featured or Latest, configured under Settings → General |
+| Latest   | `/latest/feed`   | Published posts, excluding `Hidden from Latest`                   |
+| Featured | `/featured/feed` | Posts marked Featured                                             |
+| All      | `/archive/feed`  | All published posts, including `Hidden from Latest`               |
 
-| Feed     | Address          | Carries                                                       |
-| -------- | ---------------- | ------------------------------------------------------------- |
-| Main     | `/feed`          | Whichever of the two below you chose under Settings → General |
-| Latest   | `/latest/feed`   | Published posts, minus the ones hidden from Latest            |
-| Featured | `/featured/feed` | Posts you marked as featured                                  |
-| All      | `/archive/feed`  | Every published post, including ones hidden from Latest       |
+Changing **Main RSS feed** changes what `/feed` serves for all subscribers. `/latest/feed` and `/featured/feed` always keep their fixed meaning.
 
-`/feed` follows your setting: change **Main RSS feed** and everyone subscribed to `/feed` starts receiving the other one. `/latest/feed` and `/featured/feed` never move, so use those when you want an address that means the same thing a decade from now.
-
-`/archive/feed` is the only feed carrying posts hidden from Latest. Those posts are public and reachable, they just stay off the front page — the archive feed is for a reader who wants everything anyway.
+`/archive/feed` is the only feed that includes `Hidden from Latest` posts.
 
 ## Collection feeds
 
 | Feed                 | Address                   |
 | -------------------- | ------------------------- |
-| One collection       | `/{collection}/feed`      |
-| One smart collection | `/{collection}/feed`      |
-| Several at once      | `/collections/{a+b}/feed` |
+| Single Collection    | `/{collection}/feed`      |
+| Smart Collection     | `/{collection}/feed`      |
+| Combined Collections | `/collections/{a+b}/feed` |
 
-A combined feed carries posts in any of the collections you name, joined with `+`: `/collections/reading+cooking/feed`.
+A combined feed returns the union of the listed Collections, joined with `+` (for example, `/collections/reading+cooking/feed`).
 
-The collections directory at `/collections` has no feed of its own. It is a list of collections, not of posts.
+`/collections` has no feed because it lists Collections rather than posts.
 
 ## Filtered archive feeds
 
-The archive's filters carry into its feed, so any view you can assemble at `/archive` you can also subscribe to. Filter the page, then use the feed icon beside the post count — the address it points at already carries what you selected.
+`/archive/feed` accepts the same query parameters as `/archive`. Filtering the page updates the feed icon beside the post count with those parameters.
 
-| Parameter    | Example                            | Effect                                    |
-| ------------ | ---------------------------------- | ----------------------------------------- |
-| `collection` | `/archive/feed?collection=reading` | Only posts in that collection             |
-| `year`       | `/archive/feed?year=2025`          | Only that year                            |
-| `format`     | `/archive/feed?format=quote`       | Only Notes, Links, or Quotes              |
-| `sort`       | `/archive/feed?sort=updated`       | Order by activity rather than publication |
+| Parameter    | Example                            | Effect                                           |
+| ------------ | ---------------------------------- | ------------------------------------------------ |
+| `collection` | `/archive/feed?collection=reading` | Posts in that Collection                         |
+| `year`       | `/archive/feed?year=2025`          | Posts from that year                             |
+| `format`     | `/archive/feed?format=quote`       | Notes, Links, or Quotes                          |
+| `sort`       | `/archive/feed?sort=updated`       | Order by recent activity instead of publish time |
 
-By default the archive feed is ordered by publication, like the page it belongs to. `?sort=updated` orders by activity instead: a new reply pulls an older thread back to the top. That makes the feed's contents shift under a fixed length — a returning thread pushes something else out — which is why it is opt-in.
+By default, `/archive/feed` sorts by publish time. Adding `?sort=updated` sorts by latest activity instead, so new replies move older Threads back to the top.
 
-`?format=` also works on `/latest/feed`. It does nothing on `/feed` or on the featured feed.
+`?format=` also works on `/latest/feed`, but has no effect on `/feed` or `/featured/feed`.
 
-The feed takes every archive filter, not only these four; [Writing and organizing § Archive filters](writing-and-organizing.md#archive-filters) lists them all.
+For the full list of supported parameters, see [Writing and organizing § Archive filters](writing-and-organizing.md#archive-filters).
 
-## What every feed shares
+## Shared behavior
 
-**Length.** Each feed carries your most recent 50 entries. Change it with `RSS_FEED_LIMIT` (1–200). Any feed also takes `?limit=` for one read of a different length, up to 500: `/latest/feed?limit=200`. It is for catching up on a site's history, the way a directory reads your site the first time it sees it; the address without it is still the one to subscribe to. A value that is not a whole number above zero is ignored.
+- **Entry limit**: 50 entries by default, configurable via `RSS_FEED_LIMIT` (1–200). Any feed also accepts `?limit=` for one-off reads up to 500 (for example, `/latest/feed?limit=200`); non-positive or non-integer values are ignored.
+- **Publication delay**: posts enter feeds 5 minutes after publishing by default, leaving time for quick edits. Configure with `RSS_PUBLISH_DELAY_SECONDS` (`0` disables the delay).
+- **Non-public posts**: `Unlisted`, `Private`, and `Draft` posts never appear in any feed.
+- **Threads**: each Thread is emitted as a single entry with its replies included in the body.
+- **Post format**: each entry declares its format via `<jant:format>quote</jant:format>` in the `https://jant.me/ns` namespace (Threads use the root post's format). Readers that do not support the namespace ignore it.
+- **Post ID**: each entry includes `<jant:id>pst_…</jant:id>` alongside `<id>`. While `<id>` is derived from the post URL and changes if the slug, custom URL, domain, or `SITE_PATH_PREFIX` changes, `<jant:id>` never changes.
 
-**Publication delay.** A post stays out of every feed for five minutes after publishing, so a typo caught right away never reaches anyone's reader. Change it with `RSS_PUBLISH_DELAY_SECONDS`, or set it to `0` to publish immediately.
-
-**Unlisted and private posts** never appear in any feed. Drafts do not either.
-
-**Threads** arrive as one entry, with the replies included in the body, so a thread does not fill a reader with fragments.
-
-**Post format.** Each entry declares what kind of post it is — `<jant:format>quote</jant:format>`, in the `https://jant.me/ns` namespace — because a quote and an untitled note are otherwise identical in Atom. A thread is declared by its root. Readers that do not know the namespace ignore it.
-
-**Post ID.** Each entry also carries the post's own ID, `<jant:id>pst_…</jant:id>`, beside `<id>`. `<id>` is the post's address, so it changes whenever the address does: when you rename the slug, give the post its first custom URL or remove it, move the site to another domain, or change `SITE_PATH_PREFIX`. The ID never changes, so anything that needs to recognise the same post across those can rely on it.
-
-Everything else Jant adds to an entry, including how a thread's posts and attachments are marked, is in [Reading a Jant feed](feed-reading.md).
+For the full extension specification (including Thread and attachment markup), see [Reading a Jant feed](feed-reading.md).
 
 ## Feeds and languages
 
-On a multilingual site every feed exists once per language, under that language's prefix: `/ja/feed`, `/ja/archive/feed`, `/ja/reading/feed`. Each carries only that language's posts and declares itself in that language. The primary language keeps the unprefixed addresses. See [Multilingual content](multilingual.md).
+On multilingual sites, every feed is also available under each non-primary language prefix (`/ja/feed`, `/ja/archive/feed`, `/ja/reading/feed`). Each contains only posts in that language and sets `xml:lang` accordingly; the primary language uses unprefixed paths. See [Multilingual content](multilingual.md).
 
 ## Discover
 
-[Jant Discover](https://jant.me/discover) is a public list of Jant blogs and their posts. Its home shows the posts blogs have marked Featured; its Links and Quotes lists show every link and quote post. Each links back to the blog it came from — no counts, no ranking, no trending list.
+[Jant Discover](https://jant.me/discover) is a public directory of Jant blogs. Its homepage lists Featured posts, and its Links and Quotes views list Link and Quote posts, all sorted chronologically and linking back to the source blogs.
 
-Your site takes part once you say so, under **Settings → General → Site visibility**, or on the last screen of first-run setup, which asks the same question once. Nothing is listed on a default: a directory reads your feed for an answer, and a site that has never been asked has not given one. A demo site, a site with `RSS_FEEDS_ENABLED=false`, and — until you choose for yourself — a site with `NOINDEX=true` stay out whatever the control says.
+Participation is opt-in under **Settings → General → Site visibility** (or on the final step of initial setup). Sites are not listed by default. Demo sites, sites with `RSS_FEEDS_ENABLED=false`, and sites with `NOINDEX=true` (until explicitly opted in) are excluded regardless of the toggle.
 
-Turning it on sends your feed address to the directory, so it knows your site exists. Nothing else is sent. It is sent again when you turn Discover off and back on, or when you press **Announce my site** under the setting. Answering yes during setup sends it there and then — a directory decides for itself what a blog needs before it is listed, and re-reads the feed on its own schedule, so a site with nothing published yet loses nothing by saying hello early. The directory is the one your deployment belongs to: your own control plane when you run one, otherwise Jant's. `DISCOVER_PING_URL` overrides that; set it empty to announce nowhere.
+Enabling Discover sends your feed URL—and nothing else—to the directory. Re-enabling Discover or clicking **Announce my site** sends it again; opting in during setup sends it immediately. By default, announcements go to the control plane managing the deployment, or to Jant's directory for standalone sites. Override with `DISCOVER_PING_URL`, or set it empty to disable announcements.
 
-To pull a post back out, remove it from the feed it was read from — unmark it Featured, tick **Hidden from Latest**, set it Unlisted or private, or move it back to draft. A directory learns it the next time it reads the feed, or, for an older post the feed no longer carries, the next time it asks about that post.
+To remove a post from Discover, remove it from the source feed (unmark Featured, set `Hidden from Latest`, switch to `Unlisted` or `Private`, or revert to `Draft`). Directories pick up the change on the next feed fetch, or via the status endpoint for older posts no longer in the feed.
 
-What a directory does with the feeds is its own policy: which list a post reaches, how long it waits before it is shown, and what a blog needs before it is listed are answered where the directory lives.
+Listing criteria, publishing delays, and feed categorization are determined by the directory itself.
 
 ### What your feed declares
 
-Every Atom feed carries the setting in its header, so a directory holding any one of your feeds can read your answer without being told separately.
+Every Atom feed includes the site's Discover setting in its header:
 
 ```xml
 <feed xmlns="http://www.w3.org/2005/Atom" xmlns:jant="https://jant.me/ns" xml:lang="en">
@@ -93,23 +86,23 @@ Every Atom feed carries the setting in its header, so a directory holding any on
 </feed>
 ```
 
-The rules a directory should follow:
+Rules for directory consumers:
 
-- The namespace is `https://jant.me/ns`. It is a fixed identifier, not an address to fetch, and the prefix it is bound to is arbitrary.
-- The element's text is `latest` or `none`. Anything else should be ignored. `latest` means the directory may read any public post.
-- The `feed` attribute is the absolute URL to poll, and it is present for `latest` only. Honour it only when it is on the same origin as the feed that declared it; otherwise a site could have somebody else's posts listed under its name.
-- The `featured` attribute is the absolute URL of the site's featured feed, present beside `feed` under `latest`, so a directory can show featured posts on one list and everything on another without guessing the address. The same-origin rule applies. A feed from before this attribute omits it; the featured feed then sits beside the latest one at the same base path, `/featured/feed` for `/latest/feed`.
-- The `status` attribute is the absolute URL a directory asks about posts it already holds; see [Asking about posts](#asking-about-posts). It is present whenever `feed` is, and on a multilingual site it carries the feed's language as `?lang=`. The same-origin rule applies.
-- **An absent element is not `none`.** It means the site runs a version of Jant from before Discover, which is a different thing from a site that is not listed. It does not mean yes forever either: a feed that declared once and then goes quiet is a downgrade, a feed template that broke, or a domain that changed hands. A directory should stop listing a feed whose element has been missing for a long while — jant.me waits thirty days — and list it again on the first read that carries the element.
-- `none` means stop, and it means stop now. It covers both a site that has taken itself out and a site that has never opted in; both answers are no.
+- The namespace URI is `https://jant.me/ns` (a fixed identifier, not a fetchable URL); the prefix name is arbitrary.
+- The element text is `latest` (public posts may be indexed) or `none` (do not index); ignore other values.
+- `feed` (present only when `latest`) is the absolute URL to poll. Only honor URLs on the same origin as the declaring feed.
+- `featured` (present alongside `feed` when `latest`) is the absolute URL of the site's Featured feed, subject to the same-origin rule. Older feeds without this attribute serve the Featured feed at `/featured/feed` alongside `/latest/feed`.
+- `status` (present whenever `feed` is) is the absolute URL for querying post status (see [Asking about posts](#asking-about-posts)), subject to the same-origin rule. On multilingual sites it includes `?lang=`.
+- **An absent element is not `none`.** It may indicate an older Jant version, a broken template, or a domain change. Directories should stop listing feeds missing the element after a grace period (30 days on `jant.me`) and resume once it returns.
+- `none` means stop listing immediately (used for both opted-out sites and sites that never opted in).
 
-On a multilingual site each language's feed declares itself and lists the others with `hreflang`, which is how a directory finds a bilingual blog's other language from whichever feed it happens to hold.
+On multilingual sites, each language feed lists the other language feeds using `hreflang` links so directories can discover every language from any single feed.
 
-Two details decide what a directory sees. Feeds are cached for a minute, so a change to the setting takes effect on the next read that misses the cache. And a directory should know a post by its `<jant:id>`, not its `<id>`: anything that changes the post's address, such as a new slug or a new domain, changes the second and never the first.
+Feeds are cached for 1 minute, so setting changes take effect on the next uncached fetch. Directories should track posts by `<jant:id>` rather than `<id>`, since `<id>` changes when a post's URL changes.
 
 ### Asking about posts
 
-A feed carries only your newest entries, so a post missing from it may have been taken out or may only have been pushed past the feed's length. The permalink cannot settle it either: a post hidden from Latest or unfeatured is still a live page. A directory asks instead, at the address in the `status` attribute:
+Because feeds only include recent entries and hidden or unfeatured posts still return HTTP 200 at their permalinks, directories can check older posts via the `status` endpoint:
 
 ```
 GET https://example.com/api/discover/posts?id=pst_01jpyx3m7gw4w3h7m4bknq0v1d&id=pst_01jpyx5bq4e0c9t2wq0h6gk3r8
@@ -132,24 +125,7 @@ GET https://example.com/api/discover/posts?id=pst_01jpyx3m7gw4w3h7m4bknq0v1d&id=
 }
 ```
 
-- `latest` says whether the post is in the Latest feed, `featured` whether its thread is in the featured feed. Both follow the feeds' own rules, the publication delay included.
-- `false` on both covers every way a post can be gone — deleted, Unlisted, private, back to draft — and an ID the site does not know. The directory does not need the reason.
-- Up to 50 IDs per request, the ones from `<jant:id>`. Each is answered once, in the order asked.
-- The address answers only while the site is listed in Discover. It follows that setting rather than `PUBLIC_API_ENABLED`, because it tells nothing the public feeds do not.
-
-## Older addresses
-
-These still work and always will, so nobody's subscription breaks. New links should use the canonical address on the right.
-
-| Old                       | Now              |
-| ------------------------- | ---------------- |
-| `/feed/latest`            | `/latest/feed`   |
-| `/feed/featured`          | `/featured/feed` |
-| `/feed/all`               | `/latest/feed`   |
-| `/feed/atom.xml`          | `/feed`          |
-| `/feed/latest/atom.xml`   | `/latest/feed`   |
-| `/feed/featured/atom.xml` | `/featured/feed` |
-| `/feed/all/atom.xml`      | `/latest/feed`   |
-| `/latest/feed/atom.xml`   | `/latest/feed`   |
-| `/featured/feed/atom.xml` | `/featured/feed` |
-| `/archive/feed/atom.xml`  | `/archive/feed`  |
+- `latest` indicates whether the post appears in the Latest feed; `featured` indicates whether its Thread appears in the Featured feed (including the publication delay).
+- Both fields return `false` for deleted, `Unlisted`, `Private`, `Draft`, or unknown IDs.
+- Accepts up to 50 `<jant:id>` values per request and returns results in the requested order.
+- Active only while Discover is enabled. Controlled by the Discover setting rather than `PUBLIC_API_ENABLED`.
