@@ -1,14 +1,14 @@
 # Command line
 
-The `jant` command ships with `@jant/core`. In a Jant project directory, run it with `npx jant <command>`; in the Docker image, `jant` is on the path. `jant --help` lists the commands, `jant <command> --help` lists a command's options, and `jant --version` prints the installed version. An option a command doesn't take is refused with one line naming it. Options go after the command's name: `jant migrate --remote`, not `jant --remote migrate`, which `jant` refuses.
+The `jant` command ships with `@jant/core`. Inside a Jant project directory, run it with `npx jant <command>`; in the Docker image, `jant` is on `PATH`. `jant --help` lists all public commands, `jant <command> --help` prints a command's options, and `jant --version` prints the installed version. Unknown options are rejected with a single-line error naming the flag. Put options after the command name: `jant migrate --remote`, not `jant --remote migrate` (which is rejected).
 
-The commands and options on this page change only in a major release. `jant` also runs a few build and operations commands that `--help` leaves out; those are internal and can change in any release.
+The commands and options on this page change only in a major release. `jant` also includes a few internal build and operations commands omitted from `--help`; those can change in any release.
 
 ## How a command reaches the site
 
-A command works in one of two ways.
+Commands connect to a site in one of two ways.
 
-**Through the database.** `migrate`, `reset-password`, `db export`, and the `site snapshot` commands read or write the database directly. They choose the database this way:
+**Directly through the database.** `migrate`, `reset-password`, `db export`, and the `site snapshot` commands read or write the database directly. Target selection options:
 
 | Option         | Use                                                            |
 | -------------- | -------------------------------------------------------------- |
@@ -20,202 +20,202 @@ A command works in one of two ways.
 | `--database`   | D1 binding name (default: `DB`)                                |
 | `--persist-to` | Local D1 state directory                                       |
 
-With no runtime flag, a command uses the Node runtime when `DATABASE_URL` or `DATA_DIR` is set, and local D1 otherwise. `.env` in the current directory is read first; see [the `.env` file](configuration.md#env-node-and-docker).
+With no runtime flag, a command uses the Node runtime when `DATABASE_URL` or `DATA_DIR` is set, and local D1 otherwise. `.env` in the current directory is loaded first; see [the `.env` file](configuration.md#env-node-and-docker).
 
-A database that holds several sites (the hosted setup) needs the site named: `--site` takes a site key or ID, `--host` a host (with `--path-prefix` for a site under a subpath), and `--url` the site's URL. `--site`, `--host`, and `--path-prefix` used this way serve the hosted service and can change in any release.
+When a database holds multiple sites (the hosted setup), specify the target site with `--site` (site key or ID), `--host` (hostname, plus `--path-prefix` for a subpath site), or `--url`. Multi-site uses of `--site`, `--host`, and `--path-prefix` serve the hosted setup and can change in any release.
 
-**Over HTTP.** `site export`, `site import`, and the maintenance commands call the site's API, so they run from any machine that can reach it. `--url` names the site. `site export` and `site import` take an API token from **Settings → API Tokens**, in `JANT_API_TOKEN` or `--token`. The maintenance commands take the server's `INTERNAL_ADMIN_TOKEN`, in that variable or `--token`, and fall back to `SITE_ORIGIN` and `SITE_PATH_PREFIX` from the environment or `wrangler.toml` when `--url` is left out. They call the server's internal API, which changes with each release, so run them from the Jant version the server runs.
+**Over HTTP.** `site export`, `site import`, and the maintenance commands call the site's API, so they can run from any machine that can reach it. Specify the site with `--url`. `site export` and `site import` take an API token from **Settings → API Tokens** via `JANT_API_TOKEN` or `--token`. Maintenance commands take the server's `INTERNAL_ADMIN_TOKEN` via that variable or `--token`, and fall back to `SITE_ORIGIN` and `SITE_PATH_PREFIX` from the environment or `wrangler.toml` when `--url` is omitted. Because maintenance commands call `/api/internal/*`, run them with the same Jant version as the server.
 
 ## Set up and run
 
 ### `jant setup`
 
-Creates the owner account and the site without a browser, the same as the two `/setup` screens. It reads the password from standard input. An install that has finished setup is left unchanged, so running it on every start is safe. Node runtime in single-site mode only.
+Creates the owner account and site without a browser, matching the `/setup` flow. Reads the password from standard input. If setup has already completed, the command leaves the site unchanged, so running it on every startup is safe. Single-site Node runtime only.
 
 ```bash
 printf '%s' "$OWNER_PASSWORD" | npx jant setup --email owner@example.com --password-stdin
 ```
 
-| Option             | Use                                                             |
-| ------------------ | --------------------------------------------------------------- |
-| `--email`          | The owner's sign-in address (required)                          |
-| `--password-stdin` | Read the owner's password from standard input (required)        |
-| `--site-name`      | The site's name                                                 |
-| `--language`       | Language the site publishes in, as a BCP 47 tag (default: `en`) |
-| `--time-zone`      | The site's IANA time zone (default: `UTC`)                      |
-| `--site-id`        | Create the site with this ID instead of a random one            |
-| `--node`           | Use the Node runtime even if `DATABASE_URL` is unset            |
+| Option             | Use                                                    |
+| ------------------ | ------------------------------------------------------ |
+| `--email`          | Owner sign-in email (required)                         |
+| `--password-stdin` | Read the owner password from standard input (required) |
+| `--site-name`      | Site name                                              |
+| `--language`       | Publishing language as a BCP 47 tag (default: `en`)    |
+| `--time-zone`      | Site IANA time zone (default: `UTC`)                   |
+| `--site-id`        | Create the site with this ID instead of generating one |
+| `--node`           | Use the Node runtime even if `DATABASE_URL` is unset   |
 
 ### `jant start`
 
-Starts the Node.js server. It takes no options; everything comes from the environment, described in [Configuration](configuration.md). If a database migration hasn't been applied, it exits and says to run `jant migrate`.
+Starts the Node.js server. Takes no options; all settings come from the environment (see [Configuration](configuration.md)). Exits with a prompt to run `jant migrate` if pending migrations exist.
 
 ### `jant migrate`
 
-Applies database migrations and data backfills. `jant deploy` and the Docker Compose setup run it for you.
+Applies pending database migrations and data backfills. `jant deploy` and Docker Compose run this automatically.
 
-| Option                                                                             | Use                                                          |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `--local`, `--remote`, `--node`, `--config`, `--env`, `--database`, `--persist-to` | Which database, see [above](#how-a-command-reaches-the-site) |
+| Option                                                                             | Use                                                           |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `--local`, `--remote`, `--node`, `--config`, `--env`, `--database`, `--persist-to` | Target database; see [above](#how-a-command-reaches-the-site) |
 
 ### `jant deploy`
 
-Applies remote migrations, then deploys to Cloudflare Workers with the right static asset directory. Arguments after `--` go to `wrangler deploy`. Wrangler's `--dry-run` needs `--skip-migrate` too, since the migrations run before Wrangler starts, and doesn't work on the first deploy.
+Applies remote migrations, then deploys to Cloudflare Workers with the appropriate static asset directory. Arguments after `--` are passed through to `wrangler deploy`. Using Wrangler's `--dry-run` also requires `--skip-migrate` (since migrations run before Wrangler starts) and is not supported on the first deploy.
 
-The first deploy of a project made by `create-jant`, whose D1 `database_id` is still `"local"`, sets up Cloudflare first: it signs you in to Wrangler if needed, creates the D1 database and R2 buckets that `wrangler.toml` names, reuses any that already exist, and writes the database ID into `wrangler.toml`. If the Worker has no `AUTH_SECRET` yet, it generates one and deploys with it. If the deploy fails, `database_id` goes back to `"local"` and the next run picks up where this one stopped. In a script, a missing sign-in or a choice between several Cloudflare accounts stops the command with what to set instead.
+On the first deploy of a `create-jant` project (when D1 `database_id` is still `"local"`), the command provisions Cloudflare resources automatically: it signs in to Wrangler if needed, creates the D1 database and R2 buckets named in `wrangler.toml` (reusing any that already exist), and writes the database ID back into `wrangler.toml`. If the Worker has no `AUTH_SECRET`, it generates one and deploys with it. If the deploy fails, `database_id` resets to `"local"` so the next run resumes cleanly. In non-interactive runs, missing credentials or multiple Cloudflare accounts stop the command and print what to set.
 
-`--ci` is for an automated run, such as the GitHub workflow `create-jant` projects ship. With neither `CLOUDFLARE_API_TOKEN` nor `CLOUDFLARE_ACCOUNT_ID` set, it skips the deploy without failing, so a repo that deploys another way stays green. It never runs the first deploy: a `database_id` that is still `"local"` stops it, since a CI checkout can't commit the ID the first deploy writes. On GitHub Actions, the reason for a skip or a stop also goes into the run summary.
+`--ci` is for automated runs such as the GitHub workflow shipped in `create-jant` projects. When neither `CLOUDFLARE_API_TOKEN` nor `CLOUDFLARE_ACCOUNT_ID` is set, it skips deployment without failing so repositories deployed another way stay green. It refuses first-time deploys when `database_id` is still `"local"`, because CI cannot commit the generated ID. On GitHub Actions, skip and stop reasons are also written to the step summary.
 
-| Option           | Use                                                                   |
-| ---------------- | --------------------------------------------------------------------- |
-| `--config`, `-c` | Wrangler config file (default: `wrangler.toml`)                       |
-| `--env`, `-e`    | Wrangler environment name                                             |
-| `--output`, `-o` | Publish directory for a site under a subpath (default: `dist/public`) |
-| `--path-prefix`  | Use this subpath instead of `SITE_PATH_PREFIX` from the config        |
-| `--database`     | D1 binding name for migrations (default: `DB`)                        |
-| `--skip-migrate` | Deploy without running migrations                                     |
-| `--ci`           | Deploy from an automated run, such as GitHub Actions; see above       |
+| Option           | Use                                                           |
+| ---------------- | ------------------------------------------------------------- |
+| `--config`, `-c` | Wrangler config file (default: `wrangler.toml`)               |
+| `--env`, `-e`    | Wrangler environment name                                     |
+| `--output`, `-o` | Publish directory for a subpath site (default: `dist/public`) |
+| `--path-prefix`  | Override `SITE_PATH_PREFIX` from config                       |
+| `--database`     | D1 binding name for migrations (default: `DB`)                |
+| `--skip-migrate` | Deploy without running migrations                             |
+| `--ci`           | Automated deploy mode (e.g., GitHub Actions); see above       |
 
 ### `jant reset-password`
 
-Prints a password reset token that expires in 15 minutes.
+Prints a one-time password reset token that expires in 15 minutes.
 
-| Option                                                                             | Use                                                          |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `--local`, `--remote`, `--node`, `--config`, `--env`, `--database`, `--persist-to` | Which database, see [above](#how-a-command-reaches-the-site) |
-| `--site`, `--host`, `--path-prefix`, `--url`                                       | Which site, when the database holds several                  |
+| Option                                                                             | Use                                                           |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `--local`, `--remote`, `--node`, `--config`, `--env`, `--database`, `--persist-to` | Target database; see [above](#how-a-command-reaches-the-site) |
+| `--site`, `--host`, `--path-prefix`, `--url`                                       | Target site when the database holds multiple sites            |
 
 ## Move and back up content
 
-[Export and import](export-and-import.md) explains when to use each of these.
+See [Export and import](export-and-import.md) for when to use each command.
 
 ### `jant site export`
 
-Exports a site as a Hugo site, to a ZIP archive or a directory.
+Exports a site as a Hugo project into a ZIP archive or directory.
 
 ```bash
 npx jant site export --url https://your-site.example --output ./jant-site-export.zip
 ```
 
-| Option            | Use                                                                                   |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| `--url`           | The site's URL (required)                                                             |
-| `--output`, `-o`  | A `.zip` path, or an empty directory to export into (default: `jant-site-export.zip`) |
-| `--pull-media`    | Download the media the export refers to into `static/media/` (default: on)            |
-| `--no-pull-media` | Keep the original media URLs                                                          |
-| `--token`         | API token, instead of `JANT_API_TOKEN`                                                |
+| Option            | Use                                                                     |
+| ----------------- | ----------------------------------------------------------------------- |
+| `--url`           | Site URL (required)                                                     |
+| `--output`, `-o`  | Output `.zip` path or empty directory (default: `jant-site-export.zip`) |
+| `--pull-media`    | Download referenced media into `static/media/` (default: on)            |
+| `--no-pull-media` | Keep original media URLs                                                |
+| `--token`         | API token (overrides `JANT_API_TOKEN`)                                  |
 
 ### `jant site import`
 
-Imports a Hugo site export, a directory or a ZIP, into a site. The target site has to be empty.
+Imports a Hugo site export (directory or ZIP) into an empty target site.
 
 ```bash
 npx jant site import --url https://your-site.example --path ./jant-site-export.zip --dry-run
 ```
 
-| Option                | Use                                                                                      |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `--url`               | The site's URL (required)                                                                |
-| `--path`              | The export directory or ZIP (default: `jant-site-export.zip`, what `site export` writes) |
-| `--dry-run`           | Read and check the export without calling the site                                       |
-| `--skip-remote-media` | Leave absolute image URLs in post bodies as they are, instead of uploading the images    |
-| `--token`             | API token, instead of `JANT_API_TOKEN`                                                   |
+| Option                | Use                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `--url`               | Site URL (required)                                                                   |
+| `--path`              | Export directory or ZIP (default: `jant-site-export.zip`)                             |
+| `--dry-run`           | Read and validate the export without contacting the site                              |
+| `--skip-remote-media` | Keep absolute image URLs in post bodies as-is instead of downloading and re-uploading |
+| `--token`             | API token (overrides `JANT_API_TOKEN`)                                                |
 
 ### `jant site pull-media`
 
-Downloads the media an existing export refers to, and rewrites the export to use the local copies.
+Downloads media referenced by an existing export and rewrites the export to point to the local copies.
 
-| Option           | Use                                                                             |
-| ---------------- | ------------------------------------------------------------------------------- |
-| `--path`         | The export ZIP or directory (default: `jant-site-export.zip`)                   |
-| `--output`, `-o` | Where to write the result when `--path` is a ZIP (default: overwrite the input) |
+| Option           | Use                                                                    |
+| ---------------- | ---------------------------------------------------------------------- |
+| `--path`         | Export ZIP or directory (default: `jant-site-export.zip`)              |
+| `--output`, `-o` | Output path when `--path` is a ZIP (default: overwrite the input file) |
 
 ### `jant site snapshot export`
 
-Exports a snapshot: the database content with its IDs and storage keys, and the files they point to. It restores a site; it doesn't migrate content between setups.
+Exports a snapshot containing database rows (with internal IDs and storage keys) and their referenced media files. Snapshots are for backing up and restoring a site, not for migrating across setups.
 
-| Option                                                                             | Use                                                                                      |
-| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `--output`, `-o`                                                                   | A directory or a `.zip` path (default: `jant-site-snapshot`)                             |
-| `--force`                                                                          | Overwrite an existing output path                                                        |
-| `--skip-objects`                                                                   | Leave the files out, for a target that already has the same storage keys                 |
-| `--bucket`, `--bucket-binding`                                                     | The R2 bucket to read files from, by name or by Wrangler binding (default binding: `R2`) |
-| `--local`, `--remote`, `--node`, `--config`, `--env`, `--database`, `--persist-to` | Which database, see [above](#how-a-command-reaches-the-site)                             |
-| `--site`, `--host`, `--path-prefix`, `--url`                                       | Which site, when the database holds several                                              |
+| Option                                                                             | Use                                                                  |
+| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `--output`, `-o`                                                                   | Output directory or `.zip` path (default: `jant-site-snapshot`)      |
+| `--force`                                                                          | Overwrite an existing output path                                    |
+| `--skip-objects`                                                                   | Omit storage files when the target already holds the same keys       |
+| `--bucket`, `--bucket-binding`                                                     | Source R2 bucket by name or Wrangler binding (default binding: `R2`) |
+| `--local`, `--remote`, `--node`, `--config`, `--env`, `--database`, `--persist-to` | Target database; see [above](#how-a-command-reaches-the-site)        |
+| `--site`, `--host`, `--path-prefix`, `--url`                                       | Target site when the database holds multiple sites                   |
 
 ### `jant site snapshot import`
 
-Restores a snapshot into a site, replacing its posts, collections, navigation, media, and custom URLs. Accounts and API tokens stay.
+Restores a snapshot into a site, replacing posts, Collections, navigation, media, and custom URLs. Accounts and API tokens are preserved.
 
 ```bash
 npx jant site snapshot import --path ./jant-site-snapshot.zip --replace
 ```
 
-| Option                                                                             | Use                                                                                     |
-| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `--path`                                                                           | The snapshot directory or ZIP (default: the current directory)                          |
-| `--replace`                                                                        | Replace the site's content (required)                                                   |
-| `--remap-site`                                                                     | Rewrite the snapshot's site ID and storage keys to the target site                      |
-| `--allow-missing-objects`                                                          | Import even when files the database refers to are missing from the snapshot             |
-| `--bucket`, `--bucket-binding`                                                     | The R2 bucket to write files to, by name or by Wrangler binding (default binding: `R2`) |
-| `--local`, `--remote`, `--node`, `--config`, `--env`, `--database`, `--persist-to` | Which database, see [above](#how-a-command-reaches-the-site)                            |
-| `--site`, `--host`, `--path-prefix`, `--url`                                       | Which site, when the database holds several                                             |
+| Option                                                                             | Use                                                                               |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `--path`                                                                           | Snapshot directory or ZIP (default: current directory)                            |
+| `--replace`                                                                        | Confirm replacing existing site content (required)                                |
+| `--remap-site`                                                                     | Rewrite the snapshot's site ID and storage keys to match the target site          |
+| `--allow-missing-objects`                                                          | Continue importing even if referenced storage files are missing from the snapshot |
+| `--bucket`, `--bucket-binding`                                                     | Destination R2 bucket by name or Wrangler binding (default binding: `R2`)         |
+| `--local`, `--remote`, `--node`, `--config`, `--env`, `--database`, `--persist-to` | Target database; see [above](#how-a-command-reaches-the-site)                     |
+| `--site`, `--host`, `--path-prefix`, `--url`                                       | Target site when the database holds multiple sites                                |
 
 ### `jant db export`
 
-Writes the whole database to a SQL file.
+Dumps the entire database to a SQL file.
 
-| Option                                                                             | Use                                                          |
-| ---------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| `--output`, `-o`                                                                   | The SQL file (default: `jant-export.sql`)                    |
-| `--local`, `--remote`, `--node`, `--config`, `--env`, `--database`, `--persist-to` | Which database, see [above](#how-a-command-reaches-the-site) |
+| Option                                                                             | Use                                                           |
+| ---------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `--output`, `-o`                                                                   | Output SQL file (default: `jant-export.sql`)                  |
+| `--local`, `--remote`, `--node`, `--config`, `--env`, `--database`, `--persist-to` | Target database; see [above](#how-a-command-reaches-the-site) |
 
 ## Maintenance
 
-These commands call the site with `INTERNAL_ADMIN_TOKEN`. Each works in batches and can be run again safely.
+These commands call the site using `INTERNAL_ADMIN_TOKEN`. Each runs in batches and is safe to re-run.
 
 ### `jant search reindex`
 
-Rebuilds the search index from the stored post bodies.
+Rebuilds the full-text search index from stored post bodies.
 
 | Option              | Use                                                     |
 | ------------------- | ------------------------------------------------------- |
-| `--url`             | The site's URL                                          |
-| `--limit`           | Posts per batch (default: 50, at most 500)              |
-| `--once`            | Run one batch and stop                                  |
-| `--token`           | Internal admin token, instead of `INTERNAL_ADMIN_TOKEN` |
-| `--config`, `--env` | The Wrangler config to read `SITE_ORIGIN` from          |
+| `--url`             | Site URL                                                |
+| `--limit`           | Posts per batch (default: 50, max: 500)                 |
+| `--once`            | Run a single batch and exit                             |
+| `--token`           | Internal admin token (overrides `INTERNAL_ADMIN_TOKEN`) |
+| `--config`, `--env` | Wrangler config to read `SITE_ORIGIN` from              |
 
 ### `jant posts rebuild-html`
 
-Rebuilds the stored HTML of every post at the current HTML format. Pages render stale posts correctly without it; the rebuild saves the work on every read.
-
-| Option              | Use                                                         |
-| ------------------- | ----------------------------------------------------------- |
-| `--url`             | The site's URL                                              |
-| `--site`            | The site's key or ID, for a server that hosts several sites |
-| `--limit`           | Posts per batch (default: 50, at most 100)                  |
-| `--dry-run`         | Report what would change without writing                    |
-| `--once`            | Run one batch and stop                                      |
-| `--token`           | Internal admin token, instead of `INTERNAL_ADMIN_TOKEN`     |
-| `--config`, `--env` | The Wrangler config to read `SITE_ORIGIN` from              |
-
-### `jant uploads cleanup`
-
-Clears upload sessions that expired, and purges deleted media whose [recycle window](backups.md#deleted-media-recycle-window) has passed. It runs batch after batch until nothing is left.
+Rebuilds stored post HTML using the current renderer format. Pages still render older posts correctly without this; rebuilding avoids re-rendering on read.
 
 | Option              | Use                                                     |
 | ------------------- | ------------------------------------------------------- |
-| `--url`             | The site's URL                                          |
-| `--limit`           | Sessions per batch (default: 20, at most 200)           |
-| `--once`            | Run one batch and stop                                  |
-| `--token`           | Internal admin token, instead of `INTERNAL_ADMIN_TOKEN` |
-| `--config`, `--env` | The Wrangler config to read `SITE_ORIGIN` from          |
+| `--url`             | Site URL                                                |
+| `--site`            | Site key or ID on a multi-site server                   |
+| `--limit`           | Posts per batch (default: 50, max: 100)                 |
+| `--dry-run`         | Report what would change without writing                |
+| `--once`            | Run a single batch and exit                             |
+| `--token`           | Internal admin token (overrides `INTERNAL_ADMIN_TOKEN`) |
+| `--config`, `--env` | Wrangler config to read `SITE_ORIGIN` from              |
+
+### `jant uploads cleanup`
+
+Removes expired upload sessions and permanently deletes media past its [recycle window](backups.md#deleted-media-recycle-window). Runs sequentially in batches until everything is cleared.
+
+| Option              | Use                                                     |
+| ------------------- | ------------------------------------------------------- |
+| `--url`             | Site URL                                                |
+| `--limit`           | Sessions per batch (default: 20, max: 200)              |
+| `--once`            | Run a single batch and exit                             |
+| `--token`           | Internal admin token (overrides `INTERNAL_ADMIN_TOKEN`) |
+| `--config`, `--env` | Wrangler config to read `SITE_ORIGIN` from              |
 
 ### `jant telegram register-webhooks`
 
-Registers a webhook for every bot in `TELEGRAM_BOT_TOKENS`. See [Telegram](configuration.md#telegram-bot-optional) for when you need it.
+Registers a webhook for each bot in `TELEGRAM_BOT_TOKENS`. See [Telegram bot](configuration.md#telegram-bot-optional) for when this is needed.
 
-| Option  | Use                                                                                        |
-| ------- | ------------------------------------------------------------------------------------------ |
-| `--url` | The site's public URL (default: `SITE_ORIGIN` and `SITE_PATH_PREFIX` from the environment) |
+| Option  | Use                                                                                     |
+| ------- | --------------------------------------------------------------------------------------- |
+| `--url` | Site public URL (defaults to `SITE_ORIGIN` and `SITE_PATH_PREFIX` from the environment) |
