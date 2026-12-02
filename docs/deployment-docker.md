@@ -1,17 +1,17 @@
 # Deploy with Docker
 
-The official image [`owenyoung/jant`](https://hub.docker.com/r/owenyoung/jant) runs the Node version of Jant. The Compose file applies database migrations before the app starts; the image on its own doesn't, and refuses to start on a database that hasn't been migrated.
+The official image [`owenyoung/jant`](https://hub.docker.com/r/owenyoung/jant) runs Jant on Node.js. The official Compose file runs database migrations before starting the app; running the image standalone does not auto-migrate and refuses to start against an unmigrated database.
 
-## Before you begin
+> To have an AI assistant run the setup on your server, send it: `Read https://jant.me/docs/install.md and help me set up a Jant site.` See [Install with an AI assistant](install.md).
 
-You need:
+## Prerequisites
 
 - [Docker](https://docs.docker.com/engine/install/) and [Docker Compose](https://docs.docker.com/compose/install/)
-- A long, random `AUTH_SECRET`. Generate one with `openssl rand -base64 32`.
+- A random `AUTH_SECRET` (generate one with `openssl rand -base64 32`)
 
 ## Quick start with Docker Compose
 
-Create a directory for your site's config and data, then download the official Compose file:
+Create a directory for config and data, then download the official Compose file and `.env` template:
 
 ```bash
 mkdir jant-site && cd jant-site
@@ -20,9 +20,13 @@ curl -o .env https://raw.githubusercontent.com/jant-me/jant/main/.env.example
 mkdir -p data
 ```
 
-The container runs as the user with ID 1000. On Linux, give it the data directory, or it can't create the database: `sudo chown 1000:1000 data`. Docker Desktop on macOS and Windows doesn't need this.
+The container runs as UID `1000`. On Linux, grant ownership of `data/` before starting (not needed on Docker Desktop for macOS or Windows):
 
-Edit `.env` and set `AUTH_SECRET` to the secret you generated:
+```bash
+sudo chown 1000:1000 data
+```
+
+Set `AUTH_SECRET` in `.env`:
 
 ```env
 AUTH_SECRET=<auth-secret>
@@ -34,52 +38,48 @@ Start the stack:
 docker compose up -d
 ```
 
-Open `http://127.0.0.1:3000`. The first visit walks you through creating the admin account. If the port is taken, set `HOST_PORT=8080` (or another value) in `.env`.
+Open `http://127.0.0.1:3000` to create the admin account. To use a different host port, set `HOST_PORT=8080` in `.env`.
 
-## What the default Compose includes
+## Default Compose layout
 
-`compose.yml` starts two services that share the same `./data:/var/lib/jant` volume:
+`compose.yml` defines two services sharing `./data:/var/lib/jant`:
 
-- **`jant-migrate`** — runs `jant migrate` once on every `docker compose up`. If migrations fail, `jant` doesn't start.
-- **`jant`** — the long-running app container, listening on port `3000`.
+- **`jant-migrate`**: runs `jant migrate` on every `docker compose up`. If migrations fail, `jant` does not start.
+- **`jant`**: the application container listening on port `3000`.
 
-After it's running, the host's `./data/` will contain:
+After startup, `./data/` contains:
 
-- `jant.sqlite` — the SQLite database
-- `media/` — uploaded media files
+- `jant.sqlite`: SQLite database
+- `media/`: uploaded media files
 
-The image and Compose file ship with a few defaults. Normally you don't need to change them:
+Default environment values (override in `.env` if needed):
 
 | Variable      | Default         | Source  | Purpose                               |
 | ------------- | --------------- | ------- | ------------------------------------- |
-| `HOST`        | `0.0.0.0`       | image   | In-container listen address           |
-| `PORT`        | `3000`          | image   | In-container listen port              |
-| `HOST_PORT`   | `3000`          | Compose | Port mapped to the host               |
-| `DATA_DIR`    | `/var/lib/jant` | image   | Root for the database and local media |
-| `TRUST_PROXY` | `true`          | Compose | Trust `X-Forwarded-*` headers         |
+| `HOST`        | `0.0.0.0`       | image   | Listen address inside the container   |
+| `PORT`        | `3000`          | image   | Listen port inside the container      |
+| `HOST_PORT`   | `3000`          | Compose | Published port on the host            |
+| `DATA_DIR`    | `/var/lib/jant` | image   | Root directory for DB and local media |
+| `TRUST_PROXY` | `true`          | Compose | Honor `X-Forwarded-*` headers         |
 | `TZ`          | `UTC`           | Compose | Container time zone                   |
-
-To override any of them, set the value in `.env`.
 
 ## Database
 
-Jant chooses the database driver from the `DATABASE_URL` scheme:
+Jant selects the database driver from the `DATABASE_URL` scheme:
 
-- `file:` — SQLite (default)
-- `postgres:` or `postgresql:` — Postgres
+- `file:`: SQLite (default)
+- `postgres:` or `postgresql:`: Postgres
 
 ### SQLite (default)
 
-The image already sets `DATA_DIR=/var/lib/jant`. If `DATABASE_URL` is empty, Jant derives the SQLite path from `DATA_DIR`. That's equivalent to:
+When `DATABASE_URL` is unset, Jant derives the SQLite path from `DATA_DIR`:
 
 ```env
 DATA_DIR=/var/lib/jant
 DATABASE_URL=file:/var/lib/jant/jant.sqlite
 ```
 
-Because these defaults are already wired together, the default Compose setup doesn't need any database variables in `.env` — `/var/lib/jant` inside the container maps to `./data/` on the host through the volume, so the file ends up at `./data/jant.sqlite`.
-
-Set the variable explicitly only when you want a different path:
+With the default volume mount, no database variables are needed in `.env`—the database is created at `./data/jant.sqlite`. Set `DATABASE_URL` explicitly only to use a custom path:
 
 ```env
 DATABASE_URL=file:/var/lib/jant/custom.sqlite
@@ -87,19 +87,17 @@ DATABASE_URL=file:/var/lib/jant/custom.sqlite
 
 ### Switching to Postgres
 
-Override with a `postgres:` URL:
+Set a Postgres connection string in `.env`:
 
 ```env
 DATABASE_URL=postgres://<user>:<password>@<host>:5432/<db>
 ```
 
-After switching, the SQLite file is no longer read or written, but the local media directory (`./data/media/`) still belongs to the local storage driver unless you also switch to S3.
+SQLite is no longer used once switched, though local media continues to use `./data/media/` unless you also switch to S3.
 
 ## Media storage
 
-The default is local storage, with files under `./data/media/`. Good enough and quick to start. The downside: media is tied to the app host, so migrating or rebuilding the container means dragging those files along.
-
-For longer-running setups, S3-compatible storage (AWS S3, Backblaze B2, MinIO, DigitalOcean Spaces, etc.) is the better choice:
+By default, uploads are stored locally in `./data/media/`, which ties media files to the host disk. For long-running deployments, configure S3-compatible storage (AWS S3, Backblaze B2, MinIO, DigitalOcean Spaces, etc.):
 
 ```env
 STORAGE_DRIVER=s3
@@ -111,22 +109,22 @@ S3_ACCESS_KEY_ID=<access-key-id>
 S3_SECRET_ACCESS_KEY=<secret-access-key>
 ```
 
-For each field's meaning and CORS setup, see [Configuration § Storage](configuration.md#storage).
+See [Configuration § Storage](configuration.md#storage) for field details and CORS setup.
 
 ## Reverse proxy and public URL
 
-Putting Jant behind a reverse proxy like Caddy, Nginx, or Traefik is common. Compose already sets `TRUST_PROXY=true`, so forwarded headers are honored — under the standard setup you don't need to touch any variable.
+`compose.yml` sets `TRUST_PROXY=true`, so standard reverse proxy setups (Caddy, Nginx, Traefik) work without extra variables.
 
-Two cases need explicit settings:
+Two cases require explicit configuration in `.env`:
 
-- **The reverse proxy doesn't forward `X-Forwarded-Host` / `X-Forwarded-Proto` correctly**: absolute URLs in RSS, sitemap, exports, and auth callbacks will use the wrong host. Pin it with `SITE_ORIGIN=https://<your-domain>` in `.env`.
-- **Mounted under a subpath** (e.g. `example.com/blog`): set `SITE_PATH_PREFIX=/blog`. `SITE_ORIGIN` is a separate variable that only accepts an origin (scheme + host + port), and one with a path stops the site at startup — decide whether you also need it based on the previous bullet.
+- **Proxy does not forward `X-Forwarded-Host` / `X-Forwarded-Proto`**: set `SITE_ORIGIN=https://<your-domain>` so RSS, sitemap, exports, and auth callbacks use the right host.
+- **Mounted under a subpath** (such as `example.com/blog`): set `SITE_PATH_PREFIX=/blog`. `SITE_ORIGIN` only accepts an origin (`scheme + host + port`) and fails startup if it contains a path.
 
-For the full list of variables, see [Configuration](configuration.md).
+See [Configuration](configuration.md) for all variables.
 
-## Running without Compose
+## Running with `docker run`
 
-To start a single container, run migrations manually first, then start the app:
+Without Compose, run migrations first, then start the container:
 
 ```bash
 # Run migrations first
@@ -136,7 +134,7 @@ docker run --rm \
   owenyoung/jant:1 \
   jant migrate
 
-# Then start the app
+# Start the app
 docker run -d \
   --name jant \
   -p 3000:3000 \
@@ -146,59 +144,49 @@ docker run -d \
   owenyoung/jant:1
 ```
 
-If the container sits behind your own reverse proxy, set `TRUST_PROXY=true`.
+Set `TRUST_PROXY=true` if running behind a reverse proxy.
 
-## Creating the admin account from the command line
+## Headless admin setup
 
-To set up without the browser, such as from a deploy script, run `jant setup` after migrations. It creates the admin account and the site, and finishes onboarding. The password is read from standard input:
+To initialize a site from scripts without the browser, run `jant setup` after migrations (reads the password from stdin):
 
 ```bash
 printf '%s' "$OWNER_PASSWORD" | docker compose run --rm -T jant \
   jant setup --email you@example.com --password-stdin --site-name "My Blog"
 ```
 
-`docker compose run` gives the command the site's `.env` and data directory, so the account goes into the database the site reads, Postgres included.
+`docker compose run` loads `.env` and mounts the data volume, so it targets the same SQLite or Postgres database as the app. `--language` defaults to `en` and `--time-zone` defaults to `UTC` (run `jant setup --help` for all flags). The command is idempotent—already-initialized sites are left untouched.
 
-`--language` defaults to `en` and `--time-zone` to `UTC`; `jant setup --help` lists every option. A site that is already set up is left unchanged, so running the command on every start never puts back a password changed since.
+## Updating
 
-## Updating the site
-
-Back up `./data` first; see [Backups](#backups). Then pull the latest image and restart:
+Back up `./data` first (see [Backups](#backups)), then pull and restart:
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-Every `up` runs `jant-migrate` first and only starts `jant` after migrations succeed. New migrations bundled in the image apply automatically. If migrations fail, `jant` won't start, so the database never sits in a schema-mismatched state.
-
-For repeatable deploys, pin the image tag:
-
-```env
-IMAGE=owenyoung/jant:<version>
-```
-
-[Upgrading](upgrading.md) has what a site on 0.x has to change.
+`jant-migrate` applies any new migrations before `jant` starts. If migrations fail, `jant` stays stopped. To pin a specific release, set `IMAGE=owenyoung/jant:<version>` in `.env`. See [Upgrading](upgrading.md) for 0.x upgrade notes.
 
 ## Common commands
 
 ```bash
 docker compose logs -f       # follow logs
-docker compose ps            # show service status
-docker compose down          # stop the whole stack
+docker compose ps            # service status
+docker compose down          # stop and remove containers
 ```
 
 ## Backups
 
-Under the default Docker setup, a complete backup must include at least:
+Under the default SQLite + local storage setup, back up at least:
 
-- `./data/jant.sqlite` — the database, with `jant.sqlite-wal` next to it if the container didn't stop cleanly
-- `./data/media/` — uploaded media
+- `./data/jant.sqlite` (plus `jant.sqlite-wal` if the container did not stop cleanly)
+- `./data/media/`
 
-For details, see [Backups and recovery](backups.md).
+See [Backups and recovery](backups.md) for automated backup strategies.
 
 ## What's next
 
-- [Configuration](configuration.md) — every environment variable and site behavior
-- [Writing and organizing](writing-and-organizing.md) — start writing once the site is up
-- [Backups and recovery](backups.md) — recovery planning for long-running setups
+- [Configuration](configuration.md): environment variables and site settings
+- [Writing and organizing](writing-and-organizing.md): posts, Threads, and Collections
+- [Backups and recovery](backups.md): database and media backups
