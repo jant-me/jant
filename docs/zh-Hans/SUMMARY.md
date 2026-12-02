@@ -10,6 +10,7 @@
 
 - [简介](overview.md)
 - [开始使用](getting-started.md)
+- [用 AI 助手安装（英文）](../install.md)
 
 ## 运行你的站点
 
