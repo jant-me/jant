@@ -1,27 +1,21 @@
 # Getting started
 
-There are three ways to get a Jant site.
+You can run Jant in three ways:
 
-| Option                                            | Best for                                  | Cost                            |
-| ------------------------------------------------- | ----------------------------------------- | ------------------------------- |
-| **[Self-host on Cloudflare](deployment.md)**      | Long-running site with low maintenance    | Usually $0 within the free tier |
-| **[Self-host with Docker](deployment-docker.md)** | You already have a server                 | Whatever your server costs      |
-| **[Hosted Jant](hosted.md)**                      | You don't want to deal with configuration | $10.46/year                     |
+| Option                                            | Requirements & maintenance                                             | Cost                            |
+| ------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------- |
+| **[Self-host on Cloudflare](deployment.md)**      | Cloudflare account, no server needed, ~15 min one-time setup           | Usually $0 within the free tier |
+| **[Self-host with Docker](deployment-docker.md)** | Your own server and Docker experience; you handle upgrades and backups | Server cost                     |
+| **[Hosted Jant](hosted.md)**                      | No setup; deployment, upgrades, and backups are handled for you        | $10.46/year                     |
 
-All three run the same Jant. Your content can be [exported](export-and-import.md) or synced to your own repo via [GitHub Sync](github-sync.md) at any time.
+All three run the same open-source codebase. You can [export](export-and-import.md) your site or sync it to your own repository with [GitHub Sync](github-sync.md) at any time.
 
-## Not sure which to pick
+## Install with an AI assistant
 
-- **[Self-host on Cloudflare](deployment.md)**: needs a Cloudflare account, no server of your own, about 15 minutes of one-time setup.
-- **[Self-host with Docker](deployment-docker.md)**: needs Docker experience, and the server is yours to maintain.
-- **[Hosted Jant](hosted.md)**: deployment, upgrades, and backups are handled for you.
-
-## Let an AI assistant set it up
-
-Send this line to an AI assistant that can run commands, such as Claude Code or Codex:
+Send this to an AI assistant that can run commands, such as Claude Code or Codex:
 
 ```text
 Read https://jant.me/docs/install.md and help me set up a Jant site.
 ```
 
-[The page it reads](install.md) tells the assistant to ask which of the three you want, follow that guide, and hand back the steps only you can do, such as signing in to Cloudflare and choosing the admin password.
+After reading [install.md](install.md), the assistant confirms where you want to host the site, follows the matching guide, and stops for steps that require your account or credentials (such as signing in to Cloudflare or setting the admin password).
