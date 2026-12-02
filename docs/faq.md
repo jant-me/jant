@@ -1,192 +1,195 @@
 # FAQ
 
-## Is Jant open source?
+## General
 
-Yes. The full source is on [GitHub](https://github.com/jant-me/jant). Hosted and self-hosted run the same code — there are no "hosted-only" features.
+### Is Jant open source?
 
-## Self-hosted or hosted — which should I choose?
+Yes. The full source is on [GitHub](https://github.com/jant-me/jant). Hosted and self-hosted sites run the same code; there are no hosted-only features.
 
-| Your situation                                             | Pick                                        |
-| ---------------------------------------------------------- | ------------------------------------------- |
-| Want near-zero cost and can follow a 15-minute setup guide | [Cloudflare self-hosting](deployment.md)    |
-| Already run your own server with Docker experience         | [Docker self-hosting](deployment-docker.md) |
-| Don't want to handle any deployment details                | [Hosted Jant](hosted.md)                    |
+### Why the name Jant?
 
-All three paths run the same code. Going from hosted to self-hosted (or back) is done through [Export and import](export-and-import.md).
+From _Jantelagen_ (the Law of Jante), a Nordic concept roughly meaning "do not think you are anything special." See [Introduction § About Jant](overview.md#about-jant).
 
-## How do I set up a custom domain?
+### Is multi-author supported?
 
-- **Hosted**: Dashboard → select your site → **Domains** → Add, then follow the DNS prompts. Certificates are provisioned and renewed automatically.
-- **Cloudflare self-hosting**: Workers & Pages → your Worker → Settings → Domains & Routes → Add. See "Bind a custom domain" in [Deploy to Cloudflare](deployment.md#1-bind-a-custom-domain).
-- **Docker self-hosting**: point your reverse proxy at it.
+No. Multi-author publishing requires roles, review workflows, attribution, and notifications, which would push Jant toward a full CMS. If you need multi-author support, use WordPress or Ghost.
 
-## Are comments supported?
+### Are comments supported?
 
-Jant has no built-in comments. To take comments, embed a third-party system such as giscus or Disqus through [code injection](code-injection.md).
+Jant has no built-in comments. To add comments, embed a third-party widget such as giscus or Disqus through [Code injection](code-injection.md).
 
-## Does Jant have standalone pages (like an About page)?
+## Writing, feeds, and appearance
 
-There's no separate "page" type. Set a Note titled `About` to **Hidden from Latest** (off the homepage, direct link still works) and it becomes a standalone page. Jant builds the slug from the title, so the address defaults to `/about`; to use a different one, open the control at the top right of the post (it reads `Now · /…`) and fill in **Custom link**. See [Writing and organizing § Make a standalone page](writing-and-organizing.md#make-a-standalone-page-about).
+### Does Jant have standalone pages (like an About page)?
 
-## How do I share a post only with people who have the link?
+There is no separate page type. Set a Note titled `About` to **Hidden from Latest** so it stays off the homepage while remaining reachable at its direct URL. Jant generates the slug from the title (`/about` by default); to use another path, open the `Now · /…` control at the top right of the post and set **Custom link**. See [Writing and organizing § Make a standalone page](writing-and-organizing.md#make-a-standalone-page-about).
 
-Set it to **Unlisted** in **Publish settings**. Anyone with the address can open it, and the site lists it nowhere: not on Latest, in `/archive`, in search, in a feed, or in the sitemap. See [Writing and organizing § Share a post by link](writing-and-organizing.md#share-a-post-by-link).
+### How do I share a post only with people who have the link?
 
-## How do I publish a post with a past date?
+Set the post to **Unlisted** in **Publish settings**. Anyone with the URL can open it, and it does not appear on Latest, `/archive`, search, feeds, or the sitemap. See [Writing and organizing § Share a post by link](writing-and-organizing.md#share-a-post-by-link).
 
-Each post in the composer has a control at its top right reading `Now · /…`. Open it and set **Published on** to an earlier date; the post drops into the timeline at that point. Handy for backfilling older posts brought over from elsewhere. You can only pick today or earlier; Jant doesn't schedule posts. See [Writing and organizing § Publish settings](writing-and-organizing.md#publish-settings).
+### How do I publish a post with a past date?
 
-## How do I give a post a custom URL?
+Open the `Now · /…` control at the top right of the post in the composer and set **Published on** to an earlier date. The post is ordered into the timeline at that date, which is useful when backfilling older writing. You can pick today or earlier; Jant does not schedule future posts. See [Writing and organizing § Publish settings](writing-and-organizing.md#publish-settings).
 
-Open the same control at the top right of the post and enter the slug you want under **Custom link** before publishing. If the post is already published and you want to change its URL, use **Settings → Advanced → Custom URLs** instead — it 301-redirects the old address so you don't leave a dead link. See [Writing and organizing § Custom URLs](writing-and-organizing.md#custom-urls).
+### How do I give a post a custom URL?
 
-## Can I customize the theme/appearance?
+Before publishing, open the `Now · /…` control at the top right of the post and fill in **Custom link**. To change the URL of an already published post without breaking existing links, use **Settings → Advanced → Custom URLs** instead — it sets up a `301` redirect from the old address. See [Writing and organizing § Custom URLs](writing-and-organizing.md#custom-urls).
 
-Three layers of control: built-in color themes, built-in type styles, and Custom CSS. Custom CSS overrides CSS variables directly — no theme fork, no restart. For the full variable list, see [Theming](theming.md).
+### Can deleted posts be recovered?
 
-## How do I upgrade to a new version?
+No. Deletion is permanent: the post row, its paths, and its attachment media are removed together (inline media embedded in the body is left untouched). Deleting a Thread root also removes the Thread's Collection memberships; deleting only a reply keeps the Thread's memberships intact. The UI asks for confirmation before deleting.
 
-- **Hosted**: automatic, nothing to do.
-- **Cloudflare**: `npm install @jant/core@latest && npm run deploy`. Migrations run automatically as part of deploy.
-- **Docker**: `docker compose pull && docker compose up -d`. The command runs database migrations first, then starts the app.
+### Why does `/feed` default to Featured instead of Latest?
 
-Back up first. [Upgrading](upgrading.md) has the steps for each deployment and what a site on 0.x has to change.
+Jant separates publishing to the site from broadcasting to subscribers. Defaulting `/feed` to Featured lets you post short everyday notes without flooding subscriber feeds. To switch back to publishing everything to `/feed`, change **Settings → General → Feeds → Main RSS feed** to Latest. The three feeds (`/featured/feed`, `/latest/feed`, `/archive/feed`) each cover a distinct slice. See [Writing and organizing § Why the default feed is Featured](writing-and-organizing.md#why-the-default-feed-is-featured).
 
-## Is the Cloudflare free tier really enough?
+### Why doesn't a newly published post appear in RSS right away?
 
-For a typical personal blog, usually yes. Workers free tier gives you 100,000 requests per day, and R2 free tier gives you 10 GB of storage and one million Class A operations per month. One trap: if you don't configure `R2_PUBLIC_URL`, every image load goes through the Worker, which burns through the free tier much faster. See "Post-deploy checklist" in [Deploy to Cloudflare](deployment.md#before-going-live).
+New posts and replies wait five minutes before entering Atom feeds. They appear on the site immediately; only feed delivery waits, giving you time to fix typos or unpublish before feed readers fetch them.
 
-## Can I take my content with me?
+Feed caching and each reader's polling interval can add further delay. To adjust or disable the wait, change `RSS_PUBLISH_DELAY_SECONDS` in **Settings → Advanced → Config Editor** to an integer from `0` to `7200` (`0` disables the delay). See [Configuration § Feed defaults](configuration.md#feed-defaults-optional).
 
-Yes, two ways:
+### Is multi-language supported?
 
-- [`site export`](export-and-import.md#site-export-site-export) — one-shot export to a standard Hugo site directory (ZIP or directory) that you can preview with `hugo serve`.
-- [GitHub sync](github-sync.md) — content stays continuously synced as Markdown to your own Git repository. The repo itself is a complete Hugo site.
+Yes. **Settings → Language** contains three independent controls:
 
-## Cloudflare or Docker — which should I choose?
+- **Content language**: the site's default publishing language, used for `<html lang>` and feed `<language>` metadata.
+- **Multilingual content**: when enabled, each language gets its own URL prefix, homepage, archive, and feed, plus a header switcher and linked translations between posts. See [Multilingual content](multilingual.md).
+- **Dashboard language**: the language of your admin interface (English, Simplified Chinese, and Traditional Chinese; other values fall back to English).
 
-Both run the same code. Cloudflare suits personal sites that want near-zero ops on the free tier. Docker suits people who already have a server and Docker experience, or who want Postgres or local storage. If both options feel new, pick Cloudflare. See [Deploy to Cloudflare](deployment.md) and [Docker self-hosting](deployment-docker.md).
+### Can I customize the theme or appearance?
 
-## Is there a media upload size limit?
+Jant provides three layers of customization: built-in color themes, built-in type styles, and Custom CSS. Custom CSS overrides CSS variables directly with no theme fork or restart. See [Theming](theming.md) for the variable reference.
 
-Non-images default to 1024 MB; tune it with `UPLOAD_MAX_FILE_SIZE_MB`. See [Configuration § Upload size limits](configuration.md#upload-size-limits-optional).
+### Is there a media upload size limit?
 
-## Can deleted posts be recovered?
+Non-image files default to 1024 MB and can be adjusted with `UPLOAD_MAX_FILE_SIZE_MB`. See [Configuration § Upload size limits](configuration.md#upload-size-limits-optional).
 
-No. Deletion is permanent — the post row, its paths, and its attachment media are cleaned up together (inline media embedded in the body is left alone). Deleting a Thread root also deletes the Thread's Collection memberships; deleting only a reply leaves the shared memberships intact. The UI asks for explicit confirmation before deleting.
+## Hosting, deployment, and upgrades
 
-## Is multi-language supported?
+### Self-hosted or hosted — which should I choose?
 
-Yes. **Settings → Language** holds three settings, each doing one thing:
+| Your situation                                     | Pick                                        |
+| -------------------------------------------------- | ------------------------------------------- |
+| Want near-zero cost and don't mind a short setup   | [Cloudflare self-hosting](deployment.md)    |
+| Already run your own server with Docker experience | [Docker self-hosting](deployment-docker.md) |
+| Prefer not to manage deployment or infrastructure  | [Hosted Jant](hosted.md)                    |
 
-- **Content language**: the language the site publishes in. It fills `<html lang>` and the `<language>` field in your feeds, which is what search engines, screen readers, and feed readers consume.
-- **Multilingual content**: turn it on and each language gets its own URL prefix, home page, archive, and feed, with a switcher in the header and posts linkable as versions of one another. See [Multilingual content](multilingual.md).
-- **Dashboard language**: what your own dashboard is displayed in, which only you see. It ships in English, Simplified Chinese, and Traditional Chinese; other values fall back to English.
+All three run the same code. Moving between hosted and self-hosted in either direction uses [Export and import](export-and-import.md).
 
-## Is multi-author supported?
+### Cloudflare or Docker — which should I choose?
 
-No. Multi-author needs roles, review, attribution, notifications — a full set of mechanics that would push the product toward a CMS. If you need those, look at WordPress or Ghost.
+Both run the same code. Cloudflare fits personal sites that want minimal maintenance on the free tier. Docker fits users who already run a server, want Postgres, or prefer local disk storage. If neither is familiar, pick Cloudflare. See [Deploy to Cloudflare](deployment.md) and [Docker self-hosting](deployment-docker.md).
 
-## Why does `/feed` default to Featured instead of Latest?
+### Is the Cloudflare free tier really enough?
 
-Jant treats "publish to the site" and "broadcast to subscribers" as two separate things. The default `/feed` points at Featured so you can write small everyday notes without spamming subscribers. To switch back to traditional behavior, change **Settings → General → Feeds → Main RSS feed** to Latest. The three feeds (`/featured/feed`, `/latest/feed`, `/archive/feed`) each cover a different slice. See [Writing and organizing § Why the default feed is Featured](writing-and-organizing.md#why-the-default-feed-is-featured).
+For a typical personal blog, yes. Cloudflare Workers' free tier includes 100,000 requests per day, and R2 includes 10 GB of storage and 1 million Class A operations per month. Make sure you configure `R2_PUBLIC_URL`; without it, every image request passes through the Worker and uses the free quota much faster. See [Deploy to Cloudflare § Before going live](deployment.md#before-going-live).
 
-## Why doesn't a newly published post appear in RSS right away?
+### SQLite or Postgres — which should I choose (Docker deployment)?
 
-Jant gives new posts and replies a five-minute correction window before they
-can enter its Atom feeds. The content appears on your website immediately;
-only feed delivery waits. This gives you time to fix a mistake or unpublish the
-content before a feed reader can fetch it.
+For a single server, SQLite is sufficient and keeps backups to a single file. If you already run Postgres infrastructure, use Postgres. Switch between them via the scheme of `DATABASE_URL` (`file:` or `postgres:`). See [Configuration § Node and Docker](configuration.md#node-and-docker).
 
-Feed caching and each reader's polling schedule can make the content appear
-later. Change `RSS_PUBLISH_DELAY_SECONDS` in **Settings → Advanced → Config
-Editor** to any whole number from `0` to `7200`; `0` disables the delay. See
-[Configuration § Feed defaults](configuration.md#feed-defaults-optional).
+### How do I set up a custom domain?
 
-## Can I host under a subpath (e.g., `example.com/blog`)?
+- **Hosted**: Dashboard → select your site → **Domains** → Add, then follow the DNS instructions. TLS certificates are provisioned and renewed automatically.
+- **Cloudflare self-hosting**: Workers & Pages → your Worker → Settings → Domains & Routes → Add. See [Deploy to Cloudflare § Bind a custom domain](deployment.md#1-bind-a-custom-domain).
+- **Docker self-hosting**: point your reverse proxy at the container.
 
-Yes. Set `SITE_PATH_PREFIX=/blog`. On Cloudflare you also need to point Workers Routes for `yourdomain.com/blog*` at the Worker. See [Deployment § Deploying under a subpath](deployment.md#deploying-under-a-subpath).
+### Can I host under a subpath (e.g., `example.com/blog`)?
 
-## Feedback channels?
+Yes. Set `SITE_PATH_PREFIX=/blog`. On Cloudflare, also route `yourdomain.com/blog*` to the Worker under Workers Routes. See [Deploy to Cloudflare § Deploying under a subpath](deployment.md#deploying-under-a-subpath).
 
-- [GitHub Issues](https://github.com/jant-me/jant/issues) — bugs and feature requests
-- Email `support#jant.me` (replace `#` with `@`) — hosted account questions
-- Jant author group on WeChat — members discuss Jant, writing, reading, and more, in Chinese. The QR code is on the [contact page](https://jant.me/contact)
+### Why is hosted priced at $10.46/year?
 
-## Can AI agents publish posts?
+$10.46 is Cloudflare's annual `.com` domain registration and renewal price. The price sits in a sweet spot: low enough to renew for years without thinking twice, while covering the infrastructure costs so the hosted service stays sustainable.
 
-Yes. Two entry points, pick by use case:
+### What if the hosted plan's 10 GB of media storage isn't enough?
 
-- **HTTP JSON API**: the default — `POST /api/posts` with a Bearer token. Used by external scripts, scheduled jobs, and third-party integrations.
-- **MCP interface** (`/api/mcp`): when the caller is itself an MCP client.
+Email [support@jant.me](mailto:support@jant.me) to arrange additional storage.
 
-Projects scaffolded with `create-jant` ship `AGENTS.md`, which points agents at the site's `/skill.md`, and `examples/agent-content-automation/` with copy-pasteable curl examples. See [Automation and API](automation-and-api.md).
+### How do I upgrade to a new version?
 
-With [GitHub sync](github-sync.md) enabled, agents can also read and write Markdown directly through the Git repo — for many coding agents this feels more natural than the API.
+- **Hosted**: upgraded automatically.
+- **Cloudflare**: run `npm install @jant/core@latest && npm run deploy` (migrations run during deploy).
+- **Docker**: run `docker compose pull && docker compose up -d` (migrations run before the app starts).
 
-## Can I migrate between hosted and self-hosted?
+Back up before upgrading. See [Upgrading](upgrading.md) for deployment-specific steps and 0.x migration notes.
 
-Yes, both directions are supported. The recommended flow is `site export` → `site import`: export the source to a ZIP, then import into the target with an empty account. Everything goes over the HTTP API and works on both hosted and self-hosted; slugs and URLs are preserved as-is. See [Export and import](export-and-import.md).
+### Will upgrading within 1.x break anything?
 
-`site snapshot` is not the right tool for this case. It needs direct access to the database and object storage, which hosted doesn't expose. Use it only when both ends are self-hosted and you need to preserve internal IDs and storage keys as well.
+Everything promised in [Compatibility](compatibility.md) stays compatible across all 1.x releases. Breaking changes to the second compatibility tier wait for 2.0 and include upgrade notes. See [Upgrading](upgrading.md).
 
-## SQLite or Postgres — which should I choose (Docker deployment)?
+## Data, migration, sync, and automation
 
-For single-machine deployments, SQLite is fine — performance is plenty, and the backup is just one file. If you already have Postgres infrastructure, switching to Postgres makes sense. The choice is controlled by the scheme of `DATABASE_URL` (`file:` or `postgres:`). See [Configuration § Node and Docker](configuration.md#node-and-docker).
+### Can I take my content with me?
 
-## I deleted a file on GitHub, why isn't it deleted in Jant?
+Yes, in two ways:
 
-That's intentional. File deletions on GitHub are ignored by the sync layer to prevent accidental data loss. Posts can only be deleted from the Jant UI; the next sync will then remove the corresponding bundle from the repo. See [GitHub sync § Editing on GitHub](github-sync.md#editing-on-github).
+- [`site export`](export-and-import.md#site-export-site-export) — exports your site as a standard Hugo directory or ZIP that you can preview locally with `hugo serve`.
+- [GitHub sync](github-sync.md) — continuously syncs posts as Markdown into your own Git repository, which is also a complete Hugo site.
 
-## Can I create a new post by adding a `.md` file on GitHub?
+### Can I migrate between hosted and self-hosted?
 
-No. The GitHub → Jant direction only supports updating existing posts, matched by `slug` in front matter. New posts and deletions go through the Jant UI.
+Yes, in both directions. Use `site export` → `site import`: export the source site to a ZIP, then import it into an empty target site. Both commands run over the HTTP API, work on hosted and self-hosted sites, and preserve slugs and URLs. See [Export and import](export-and-import.md).
 
-## What happens if I change `AUTH_SECRET`?
+Do not use `site snapshot` for hosted migrations. Snapshots require direct database and object-storage access, which hosted does not expose; use snapshots only when both ends are self-hosted and you want to preserve internal IDs and storage keys.
 
-Every active session is invalidated immediately and everyone has to sign in again. **Don't rotate this casually** in production unless you suspect a leak. Generate a new value with `openssl rand -base64 32`.
+### How do I move my old blog into Jant (WordPress, Tumblr, etc.)?
 
-## I forgot my password. How do I get back in?
-
-On a self-hosted site, run `jant reset-password` against the site's database. It prints a path such as `/reset?token=…`; open it on your site within 15 minutes and choose a new password.
-
-- Cloudflare, in your project: `npx jant reset-password --remote`. Without `--remote` it resets the local development database.
-- Docker, next to your `compose.yml`: `docker compose exec jant jant reset-password`
-
-See [Command line](cli.md) for the options.
-
-## Will upgrading within 1.x break anything?
-
-What [Compatibility](compatibility.md) promises keeps working in every 1.x release. A change to its second level waits for 2.0, whose upgrade notes say what to do. [Upgrading](upgrading.md) has the steps for each kind of site.
-
-## How do I move my old blog into Jant (WordPress, Tumblr, etc.)?
-
-There's no fixed importer, because every platform exports differently. Once your Jant site exists, send this line to an AI assistant that can run commands, such as Claude Code or Codex, with your site's address in place of `example.com`:
+Jant does not ship a fixed importer because every platform exports differently. Once your Jant site is running, send this prompt to an AI assistant that can run local commands (such as Claude Code or Codex), replacing `example.com` with your site domain:
 
 ```text
 Read https://example.com/skill.md and help me move my old blog here.
 ```
 
-The assistant walks you through the rest, including the export and an API token. See [Export and import](export-and-import.md#coming-from-another-blog-or-cms).
+The assistant walks through exporting the old blog, requesting an API token, and importing posts and media. See [Export and import § Coming from another blog or CMS](export-and-import.md#coming-from-another-blog-or-cms).
 
-## Can I migrate back to WordPress / Ghost?
+### Can I migrate back to WordPress or Ghost?
 
-There's no built-in path, but `site export` produces standard Markdown + YAML front matter, so an AI can write a one-off conversion script to WordPress WXR or Ghost JSON.
+There is no built-in exporter for WordPress or Ghost, but `site export` outputs standard Markdown with YAML front matter, which an AI assistant or short script can convert to WordPress WXR or Ghost JSON.
 
-## Why the name Jant?
+### I deleted a file on GitHub — why isn't it deleted in Jant?
 
-From _Jantelagen_ (the Law of Jante), a Nordic cultural concept of "don't think you're anything special." For the design rationale, see [Introduction](overview.md#about-jant).
+File deletions on GitHub are ignored by design to prevent accidental data loss. Delete posts from the Jant UI; the next sync removes the corresponding bundle from the repository. See [GitHub sync § Editing on GitHub](github-sync.md#editing-on-github).
 
-## Why is hosted priced at $10.46/year?
+### Can I create a new post by adding a `.md` file on GitHub?
 
-$10.46 is what Cloudflare charges to register and renew a `.com` domain for a year. A subscription you keep for years has to be judged on what it costs over those years, and $10.46 looks fair to me.
+No. The GitHub → Jant direction only updates existing posts matched by `slug` in front matter. Creating and deleting posts goes through the Jant UI or API.
 
-## What if the hosted plan's 10 GB of media storage isn't enough?
+### Can AI agents publish posts?
 
-Email [support@jant.me](mailto:support@jant.me) and it can be raised separately.
+Yes. Jant supports three entry points:
+
+- **HTTP JSON API**: the default (`POST /api/posts` with a Bearer token) for scripts, scheduled jobs, and integrations.
+- **MCP** (`/api/mcp`): for clients that speak the MCP tool-calling protocol, authenticated via OAuth 2.1 or a Bearer token.
+- **Site skill** (`/skill.md`): give any AI assistant `https://example.com/skill.md` for a site-bound automation guide.
+
+Projects created with `create-jant` include `AGENTS.md` and `examples/agent-content-automation/`. See [Automation and API](automation-and-api.md). With [GitHub sync](github-sync.md) enabled, coding agents can also edit existing posts directly as Markdown in Git.
+
+## Security, recovery, and support
+
+### I forgot my password. How do I get back in?
+
+On a self-hosted site, run `jant reset-password` against the site's database. It prints a one-time path such as `/reset?token=…`; open it on your site within 15 minutes to set a new password.
+
+- Cloudflare (in your project directory): `npx jant reset-password --remote` (omitting `--remote` targets the local development database).
+- Docker (next to `compose.yml`): `docker compose exec jant jant reset-password`.
+
+See [Command line](cli.md) for all options.
+
+### What happens if I change `AUTH_SECRET`?
+
+Every active session is invalidated immediately and all signed-in sessions must sign in again. Do not rotate `AUTH_SECRET` in production unless you suspect a leak. Generate a replacement with `openssl rand -base64 32`.
+
+### Where can I send feedback or get support?
+
+- [GitHub Issues](https://github.com/jant-me/jant/issues) — bug reports and feature requests
+- Email [support@jant.me](mailto:support@jant.me) — hosted account questions
+- Jant WeChat author group (Chinese) — QR code on the [contact page](https://jant.me/contact)
 
 ## What's next
 
-- [Introduction](overview.md) — what Jant is for
-- [Getting started](getting-started.md) — pick a deployment path
-- [Writing and organizing](writing-and-organizing.md) — once the site is up
+- [Introduction](overview.md) — what Jant does and how it is organized
+- [Getting started](getting-started.md) — choose a deployment path
+- [Writing and organizing](writing-and-organizing.md) — start publishing after setup
