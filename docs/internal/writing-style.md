@@ -108,6 +108,28 @@ filled with specs.
 What the rewrite bought: `博客首页` (the fact that actually opposes a backend form),
 `更加具有人体工学的` (why Tumblr), `这样事后可以持续完善` (what threading is for).
 
+**Second-generation AI tells (pseudo-minimalist prose & translationese).** Passing `check-copy`
+only removes marketing fluff. Models asked to write "concise" docs fall into a quieter set of
+habits that still read machine-written:
+
+- **No personification or clever metaphors for mechanics.** Say how the system works, not a parable
+  about it. Avoid lines like `目录从你的 feed 里读取答案，从没被问过的站点也就没有给出答案`,
+  `提早打招呼也没有损失`, `查本页这张完整的地图`, or `想要一个十年后含义依旧的地址`. State the
+  behavior directly: `默认不收录；开启后目录才会抓取你的 feed`.
+- **Write Chinese as Chinese, not translated English.** Do not carry over English abstract
+  subjects (`the directory reads…`, `this page answers…`), literal prepositions (`falls through to`
+  → `落到…归档页`), or terse English cadence that becomes cryptic in Chinese (`放得下，会整个显示`,
+  `同一套折法`). State the rule or outcome first, then conditions and exceptions.
+- **No unsolicited design defenses in How-to or Reference.** Explain what a feature does, its
+  inputs, defaults, and edge cases. Do not pad every behavior with a philosophical justification
+  or repeat product mottos (`没有计数，没有排名`) across unrelated docs.
+- **One home per concept.** Do not re-explain Featured vs. Latest, Discover, or migration from
+  scratch in five documents. State the one relevant fact for the current task and link to the
+  canonical page.
+- **Keep dashes and colons in check.** If a clause after `——` or `:` merely restates the first
+  half in other words, delete it. Do not chain four clauses with commas when a short second
+  sentence or a list is clearer.
+
 ## 5. Terminology
 
 `packages/core/src/i18n/locales/glossary.zh-Hans.yml` and `glossary.zh-Hant.yml` are the source of

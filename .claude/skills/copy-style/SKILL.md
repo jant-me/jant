@@ -70,6 +70,18 @@ Then three habits to break:
 Give clauses after a colon or dash **one grammatical shape**, or split the sentence. Four different
 shapes strung with commas is a feature list smuggled into prose.
 
+Also watch for **second-generation AI tells** (passing `check-copy` does not catch these):
+
+- **No personification or clever metaphors for mechanics**: state the mechanism directly instead of
+  parables (`目录从你的 feed 里读取答案`, `提早打招呼也没有损失`, `十年后含义依旧的地址`).
+- **Write Chinese and English natively, never translate word-for-word**: drop English abstract
+  subjects and literal phrasing (`落到…归档页`, `放得下，会整个显示`, `由目录所在的地方回答`).
+  Lead with the rule or result, then conditions and edge cases.
+- **No defensive design commentary in How-to / Reference**: state behavior, defaults, and limits;
+  do not repeat product slogans across pages.
+- **One home per concept**: cover a topic once on its own page; elsewhere give one line + link.
+- **No redundant `——` restatements**: if the second half repeats the first half, delete it.
+
 ## 中文
 
 - 人称统一「你」，禁止「您」。能省则省——`已发布` 好过 `你的帖子已发布`。
