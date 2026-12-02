@@ -1,78 +1,88 @@
 # Theming
 
-Jant offers three ways to customize the look, from coarse to fine:
+Site appearance can be customized at three levels:
 
-1. Built-in color themes
-2. Built-in font themes
-3. Custom CSS
+1. **Color theme**: **Settings → Color Theme**
+2. **Font theme**: **Settings → Font Theme**
+3. **Custom CSS**: **Settings → Custom CSS**
 
-Start with **Settings > Color Theme** and **Settings > Font Theme**. When those aren't enough, write overrides in **Settings > Custom CSS**.
-
-All built-in themes include both light and dark palettes. Custom CSS layers on top of the selected theme — so the best approach is usually to treat a built-in theme as your starting point rather than rewriting everything from scratch.
+Every built-in color theme includes both light and dark palettes. Custom CSS loads after the active theme, so you only need to override the variables or selectors you want to change.
 
 ## Code theme
 
-Under **Settings > Color Theme**, compare previews for GitHub (the default), Solarized, and Monochrome, which uses shades of violet. Selecting a theme saves it automatically. Code blocks use the light or dark palette that matches the site's appearance.
+Under **Settings → Color Theme**, choose between GitHub (default), Solarized, and Monochrome (violet shades). Changes save automatically, and code blocks follow the site's light or dark mode.
 
-To highlight a fenced code block, add its language after the opening backticks, such as `js`, `python`, `html`, or `bash`. Existing posts with supported language labels use the selected theme automatically. Blocks without a supported label display as plain code.
+Add a language tag after the opening backticks (such as `js`, `python`, `html`, or `bash`) to enable highlighting. Existing posts with supported language tags update automatically; blocks without a supported tag render as plain code.
+
+## Generate Custom CSS with AI
+
+This page is also served as raw Markdown at `https://jant.me/docs/theming.md`, so an AI assistant can read Jant's exact variables and dark-mode selectors directly.
+
+Send a prompt like this to Claude, ChatGPT, Claude Code, or Codex (adjust the style description or attach a reference screenshot):
+
+```text
+Read https://jant.me/docs/theming.md and write Custom CSS for my Jant blog using only the documented CSS variables, data attributes, and dark mode rules: warm paper background, serif body text, subtle link underlines, supporting both light and dark modes. Do not target undocumented internal classes.
+```
+
+Paste the generated CSS into **Settings → Custom CSS** and save. If your coding agent is already connected via your site's `/skill.md` and an API token, it can update Custom CSS directly through the API.
 
 ## Color variables
 
-Color variables come in two layers:
+Color variables are organized in two layers:
 
-- **Core palette** (`--primary`, `--background`, etc.) controls the overall feel; changing one affects the whole site.
-- **Site-specific colors** (`--site-*`) derive from the core palette by default, letting you fine-tune local areas without disturbing the global palette — for example, recoloring links without touching button colors.
+- **Core palette** (`--primary`, `--background`, etc.): site-wide base colors.
+- **Site-specific colors** (`--site-*`): derived from the core palette by default so you can adjust reading surfaces without changing global UI controls.
 
-Most color variables come in pairs: a background color and its matching foreground (text) color.
+Most palette colors come in background/foreground pairs.
 
 ### Core palette
 
-| Variable                 | What it controls                               |
-| ------------------------ | ---------------------------------------------- |
-| `--background`           | Page background                                |
-| `--foreground`           | Main text color                                |
-| `--primary`              | Functional brand color (buttons, selected UI)  |
-| `--primary-foreground`   | Text on primary-colored elements               |
-| `--secondary`            | Secondary buttons, badges                      |
-| `--secondary-foreground` | Text on secondary elements                     |
-| `--muted`                | Subtle backgrounds (hover states, badges)      |
-| `--muted-foreground`     | Secondary text (dates, captions, placeholders) |
-| `--accent`               | Hover/focus backgrounds (menus, nav items)     |
-| `--accent-foreground`    | Text on accent backgrounds                     |
-| `--card`                 | Card background                                |
-| `--card-foreground`      | Text on cards                                  |
-| `--popover`              | Dropdown / popover background                  |
-| `--popover-foreground`   | Text in popovers                               |
-| `--destructive`          | Danger actions (delete buttons, error states)  |
-| `--success`              | Success indicators                             |
-| `--border`               | Borders and dividers                           |
-| `--input`                | Input field borders                            |
-| `--ring`                 | Focus ring color                               |
+| Variable                 | Controls                                          |
+| ------------------------ | ------------------------------------------------- |
+| `--background`           | Page background                                   |
+| `--foreground`           | Main text color                                   |
+| `--primary`              | Brand / primary action color (buttons, active UI) |
+| `--primary-foreground`   | Text on primary-colored elements                  |
+| `--secondary`            | Secondary buttons and badges                      |
+| `--secondary-foreground` | Text on secondary elements                        |
+| `--muted`                | Subtle backgrounds (hover states, badges)         |
+| `--muted-foreground`     | Secondary text (dates, captions, placeholders)    |
+| `--accent`               | Hover/focus backgrounds (menus, nav items)        |
+| `--accent-foreground`    | Text on accent backgrounds                        |
+| `--card`                 | Card background                                   |
+| `--card-foreground`      | Text on cards                                     |
+| `--popover`              | Dropdown and popover background                   |
+| `--popover-foreground`   | Text in popovers                                  |
+| `--destructive`          | Destructive actions and error states              |
+| `--success`              | Success indicators                                |
+| `--border`               | Borders and dividers                              |
+| `--input`                | Input field borders                               |
+| `--ring`                 | Focus ring color                                  |
 
 ### Site-specific colors
 
-These derive from the core palette by default. Built-in themes set `--site-accent` independently; if you only override the core palette by hand, `--site-accent` falls back to `--primary`.
+Built-in themes set `--site-accent` independently; when overriding only the core palette, `--site-accent` falls back to `--primary`.
 
-| Variable                        | Default                              | What it controls                                                                                          |
-| ------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `--site-accent`                 | `var(--primary)`                     | Editorial accent: quote marks, Thread connector dots, the tint of link cards, hover and focus rings       |
-| `--site-page-bg`                | `var(--background)`                  | Page background, and the surfaces that sit on it                                                          |
-| `--site-subtle-bg`              | `var(--accent)`                      | Soft fill for navigation hover, cards in the feed, and code blocks                                        |
-| `--site-text-primary`           | `var(--foreground)`                  | Primary text                                                                                              |
-| `--site-text-secondary`         | `var(--muted-foreground)`            | Secondary / caption text                                                                                  |
-| `--site-divider`                | `var(--border)`                      | Content dividers                                                                                          |
-| `--site-threadline`             | `var(--border)`                      | Thread connection lines                                                                                   |
-| `--site-reading-body`           | Derived from `--site-text-primary`   | Body text on a post's own page. Built-in themes set it, so changing `--foreground` alone doesn't reach it |
-| `--site-reading-caption`        | Derived from the text colors         | Captions and footnotes on a post's page                                                                   |
-| `--site-content-link`           | `inherit`                            | Link text in posts                                                                                        |
-| `--site-content-link-hover`     | `var(--site-text-primary)`           | Link text on hover                                                                                        |
-| `--site-content-link-underline` | Derived from `--site-text-secondary` | Link underline                                                                                            |
-| `--site-footnote-text`          | `var(--site-reading-caption)`        | Footnote text in the wide-screen rail                                                                     |
-| `--site-footnote-marker`        | Derived from `--site-text-secondary` | Footnote numbers in the rail                                                                              |
-| `--site-search-mark-bg`         | Built-in yellow                      | Search result highlight background                                                                        |
-| `--site-search-mark-color`      | Built-in dark text                   | Search result highlight text                                                                              |
-| `--site-highlight-bg`           | `var(--site-search-mark-bg)`         | Post highlight (`==text==`) background                                                                    |
-| `--site-highlight-color`        | `var(--site-search-mark-color)`      | Post highlight text                                                                                       |
+| Variable                        | Default                              | Controls                                                                                                       |
+| ------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `--site-accent`                 | `var(--primary)`                     | Editorial accent: quote marks, Thread connector dots, link card tint, hover and focus rings                    |
+| `--site-page-bg`                | `var(--background)`                  | Page background and surfaces sitting on it                                                                     |
+| `--site-subtle-bg`              | `var(--accent)`                      | Subtle fill for navigation hover, feed cards, and code blocks                                                  |
+| `--site-text-primary`           | `var(--foreground)`                  | Primary text                                                                                                   |
+| `--site-text-secondary`         | `var(--muted-foreground)`            | Secondary and caption text                                                                                     |
+| `--site-divider`                | `var(--border)`                      | Content dividers                                                                                               |
+| `--site-threadline`             | `var(--border)`                      | Thread connector lines                                                                                         |
+| `--site-reading-body`           | Derived from `--site-text-primary`   | Post detail body text (set directly by built-in themes, so overriding `--foreground` alone will not change it) |
+| `--site-reading-caption`        | Derived from text colors             | Captions and footnotes on post pages                                                                           |
+| `--site-content-link`           | `inherit`                            | Link text inside posts                                                                                         |
+| `--site-content-link-hover`     | `var(--site-text-primary)`           | Link text on hover                                                                                             |
+| `--site-content-link-underline` | Derived from `--site-text-secondary` | Link underline                                                                                                 |
+| `--site-footnote-text`          | `var(--site-reading-caption)`        | Footnote text in the wide-screen rail                                                                          |
+| `--site-footnote-marker`        | Derived from `--site-text-secondary` | Footnote numbers in the rail                                                                                   |
+| `--site-search-mark-bg`         | Built-in yellow                      | Search result highlight background                                                                             |
+| `--site-search-mark-color`      | Built-in dark text                   | Search result highlight text                                                                                   |
+| `--site-highlight-bg`           | `var(--site-search-mark-bg)`         | Post highlight (`==text==`) background                                                                         |
+| `--site-highlight-color`        | `var(--site-search-mark-color)`      | Post highlight text                                                                                            |
 
 ### Example: custom primary and site accent
 
@@ -98,9 +108,9 @@ These derive from the core palette by default. Built-in themes set `--site-accen
 }
 ```
 
-The two dark rules are explained under [Dark mode](#dark-mode).
+See [Dark mode](#dark-mode) for why both dark rules are needed.
 
-### Example: colored thread connectors
+### Example: colored Thread connectors
 
 ```css
 :root {
@@ -110,24 +120,24 @@ The two dark rules are explained under [Dark mode](#dark-mode).
 
 ## Typography variables
 
-| Variable              | Default                      | What it controls                                                  |
-| --------------------- | ---------------------------- | ----------------------------------------------------------------- |
-| `--font-body`         | System sans-serif            | Body text, inputs                                                 |
-| `--font-heading`      | Editorial serif stack        | Post titles and h1–h6                                             |
-| `--font-site-title`   | Editorial serif stack        | Site logo (header)                                                |
-| `--font-ui`           | System sans-serif            | Buttons, navigation, labels, badges (not affected by font themes) |
-| `--font-serif`        | System serif + Noto fallback | Serif accent text                                                 |
-| `--font-blockquote`   | `inherit`                    | Blockquote font family; defaults to the body font                 |
-| `--font-mono`         | System monospace             | Code blocks                                                       |
-| `--type-body-size`    | Content body text size       | Post body text; footnote references and code scale from it        |
-| `--type-footnote-ref` | `75%` of content body text   | Inline footnote reference size                                    |
-| `--fw-regular`        | 400                          | Body text                                                         |
-| `--fw-medium`         | 500                          | Labels, active nav                                                |
-| `--fw-semibold`       | 600                          | Headings, buttons                                                 |
+| Variable              | Default                      | Controls                                                        |
+| --------------------- | ---------------------------- | --------------------------------------------------------------- |
+| `--font-body`         | System sans-serif            | Body text and inputs                                            |
+| `--font-heading`      | Editorial serif stack        | Post titles and `h1`–`h6`                                       |
+| `--font-site-title`   | Editorial serif stack        | Site header title                                               |
+| `--font-ui`           | System sans-serif            | Buttons, navigation, labels, badges (unaffected by font themes) |
+| `--font-serif`        | System serif + Noto fallback | Serif accent text                                               |
+| `--font-blockquote`   | `inherit`                    | Blockquote font family (defaults to body font)                  |
+| `--font-mono`         | System monospace             | Code blocks                                                     |
+| `--type-body-size`    | Content body text size       | Post body size; footnote references and code scale from it      |
+| `--type-footnote-ref` | `75%` of content body text   | Inline footnote reference size                                  |
+| `--fw-regular`        | 400                          | Body text weight                                                |
+| `--fw-medium`         | 500                          | Labels and active nav weight                                    |
+| `--fw-semibold`       | 600                          | Headings and buttons weight                                     |
 
-When you pick a font theme in **Settings > Font Theme**, `--font-heading`, `--font-body`, and a few related font weights switch with it. `--font-ui` is intentionally left out — buttons, navigation, and other interface text always stay system sans-serif for legibility. You can still override any variable in Custom CSS for further tuning.
+Selecting a font theme under **Settings → Font Theme** updates `--font-heading`, `--font-body`, and related weights while keeping `--font-ui` on system sans-serif. Any variable can still be overridden in Custom CSS.
 
-To use external font sources like Google Fonts, load the font files first via [code injection](code-injection.md#custom-fonts), then point the variables at the new fonts in Custom CSS.
+To load external fonts (such as Google Fonts), add the stylesheet via [Code injection](code-injection.md#custom-fonts) and reference the font family here.
 
 ### Example: lighter font weights
 
@@ -140,17 +150,17 @@ To use external font sources like Google Fonts, load the font files first via [c
 
 ## Layout variables
 
-| Variable                   | Default  | What it controls                                                        |
-| -------------------------- | -------- | ----------------------------------------------------------------------- |
-| `--layout-body-max-width`  | `1088px` | Widest the page frame gets: header, content, and footer                 |
-| `--layout-reading-measure` | `35rem`  | Reading column width below `1024px`, where the page frame narrows to it |
-| `--site-feed-rhythm`       | `4.4rem` | Space between posts in a list, and above the first one                  |
-| `--layout-sidenote-width`  | `50%`    | Wide-screen footnote rail width                                         |
-| `--layout-sidenote-gap`    | `10%`    | Gap between prose and footnote rail                                     |
+| Variable                   | Default  | Controls                                                         |
+| -------------------------- | -------- | ---------------------------------------------------------------- |
+| `--layout-body-max-width`  | `1088px` | Maximum width of the page frame (header, content, footer)        |
+| `--layout-reading-measure` | `35rem`  | Reading column width below `1024px`                              |
+| `--site-feed-rhythm`       | `4.4rem` | Vertical spacing between posts in lists and above the first post |
+| `--layout-sidenote-width`  | `50%`    | Wide-screen footnote rail width                                  |
+| `--layout-sidenote-gap`    | `10%`    | Gap between prose and footnote rail                              |
 
 ### Example: wider content area
 
-On a wide screen the reading column is a fixed share of the frame, so a wider frame gives it more room. Below `1024px` the frame narrows to the column and centers, and `--layout-reading-measure` sets the width of both.
+On wide screens, the reading column scales with `--layout-body-max-width`. Below `1024px`, the frame narrows to `--layout-reading-measure` and centers.
 
 ```css
 :root {
@@ -158,22 +168,11 @@ On a wide screen the reading column is a fixed share of the frame, so a wider fr
 }
 ```
 
-### Sidenotes and indented blocks
+### Footnotes and sidenotes
 
-Footnotes use semantic source HTML: superscript noteref links in the body and
-native ordered endnotes after the authored content. On detail pages and public
-timeline lists, Jant uses each post's actual container—not only the viewport—to
-decide whether there is room for a Tufte-style right rail. A small progressive
-client enhancer positions the existing endnote list when a container is at
-least `56rem` wide and the notes fit without excessive overflow. Every timeline
-item is measured independently. Narrow or dense containers, print,
-no-JavaScript clients, and older browsers keep bottom endnotes.
+Footnotes render as superscript links in the body with an ordered endnote list at the bottom of the post. On post pages and public lists, each post container is measured independently: when a container is at least `56rem` wide and the notes fit without overflowing, a client script moves the endnotes into a right-hand sidenote rail. Narrow containers, print, non-JS clients, and older browsers keep bottom endnotes.
 
-Because the enhancer reads each noteref's real position instead of anchoring a
-float to its containing block, padding on blockquotes or other prose blocks no
-longer needs a compensating anchor offset. Rail numbers share the note text's
-size and baseline. Customize its proportions and semantic colors through theme
-tokens:
+Customize rail geometry and colors with theme tokens:
 
 ```css
 :root {
@@ -185,47 +184,39 @@ tokens:
 }
 ```
 
-The rail visually suppresses backlink arrows because each note is already next
-to its first reference. The backlink remains in the semantic HTML for bottom
-endnotes and assistive technology, and becomes visible if a keyboard user
-focuses it.
-
-Theme selectors should prefer `.footnote-endnotes`, `.footnote-list`,
-`.footnote`, `.footnote-ref`, `.footnote-backlinks`, and `.footnote-backref`,
-the arrow link back to a reference. Fragment IDs are opaque and may change in
-any release; never style or parse their compact hash.
+In rail mode, backlink arrows are visually hidden (while remaining in the DOM for assistive technology and keyboard focus). Target `.footnote-endnotes`, `.footnote-list`, `.footnote`, `.footnote-ref`, `.footnote-backlinks`, and `.footnote-backref` in CSS; do not style or parse generated fragment IDs, which may change between releases.
 
 ## Media and avatars
 
-| Variable          | Default  | What it controls            |
-| ----------------- | -------- | --------------------------- |
-| `--media-radius`  | `0.5rem` | Image / video corner radius |
-| `--avatar-size`   | `28px`   | Header avatar size          |
-| `--avatar-radius` | `50%`    | Avatar corner radius        |
+| Variable          | Default  | Controls                      |
+| ----------------- | -------- | ----------------------------- |
+| `--media-radius`  | `0.5rem` | Image and video border radius |
+| `--avatar-size`   | `28px`   | Header avatar size            |
+| `--avatar-radius` | `50%`    | Avatar border radius          |
 
 ## Data attributes
 
-You can target specific pages or elements with these data attributes when writing selectors:
+Use these data attributes to scope custom CSS selectors:
 
-| Attribute            | Where it appears    | Values                                                                                    |
-| -------------------- | ------------------- | ----------------------------------------------------------------------------------------- |
-| `data-theme`         | `<html>`            | Active color theme id (`tufte`, `linen`, `frost`, …)                                      |
-| `data-theme-mode`    | `<html>`            | `auto`, `light`, `dark`                                                                   |
-| `data-page`          | `<body>`            | `home`, `post`, `search`, `archive`, `collection`, `collections`, `featured`, `subscribe` |
-| `data-post`          | `<article>`         | Present on every post                                                                     |
-| `data-format`        | `<article>`         | `note`, `link`, `quote`                                                                   |
-| `data-post-slug`     | `<article>`         | Post slug (handy for debugging and per-post styling)                                      |
-| `data-post-pinned`   | `<article>`         | Present on pinned posts                                                                   |
-| `data-post-featured` | `<article>`         | Present on Featured posts                                                                 |
-| `data-feed`          | Feed container      | Wraps the post list                                                                       |
-| `data-authenticated` | `<body>`            | Present when logged in                                                                    |
-| `data-post-end`      | After a post's page | Empty slot after the post, where [code injection](code-injection.md) mounts comments      |
+| Attribute            | Element           | Values                                                                                     |
+| -------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
+| `data-theme`         | `<html>`          | Active color theme ID (`tufte`, `linen`, `frost`, …)                                       |
+| `data-theme-mode`    | `<html>`          | `auto`, `light`, `dark`                                                                    |
+| `data-page`          | `<body>`          | `home`, `post`, `search`, `archive`, `collection`, `collections`, `featured`, `subscribe`  |
+| `data-post`          | `<article>`       | Present on every post                                                                      |
+| `data-format`        | `<article>`       | `note`, `link`, `quote`                                                                    |
+| `data-post-slug`     | `<article>`       | Post slug                                                                                  |
+| `data-post-pinned`   | `<article>`       | Present on pinned posts                                                                    |
+| `data-post-featured` | `<article>`       | Present on Featured posts                                                                  |
+| `data-feed`          | Feed container    | Wraps the post list                                                                        |
+| `data-authenticated` | `<body>`          | Present when signed in                                                                     |
+| `data-post-end`      | After a post page | Empty mount slot after the post for [code injection](code-injection.md) (such as comments) |
 
-Inside each post there are four more markers: `data-post-body` (the body, or a quote's commentary), `data-post-quote` (a quote's quoted text), `data-post-meta` (the date and the collections), and `data-post-media` (the attachments: images, video, audio, documents, and text files). Together they let you style any one section of a post on its own.
+Four inner markers target sections inside a post: `data-post-body` (post body or Quote commentary), `data-post-quote` (quoted text), `data-post-meta` (date and Collections), and `data-post-media` (attachments).
 
-Posts in the feed, on a post's page, and in a collection carry every attribute and marker above. A search result carries the `<article>` attributes but none of the markers inside: it shows a snippet instead of the post. A tile in the archive's grid view carries `data-post` and `data-format` only.
+Posts in feeds, post pages, and Collections carry all attributes and markers above. Search results carry only the `<article>` attributes; archive grid tiles carry only `data-post` and `data-format`.
 
-### Example: dividers only on the home page
+### Example: dividers on the home page only
 
 ```css
 [data-page="home"] [data-post] {
@@ -260,19 +251,19 @@ Posts in the feed, on a post's page, and in a collection carry every attribute a
 
 ## Dark mode
 
-A site follows the visitor's system preference (light / dark) unless it is set to always light or always dark; `data-theme-mode` on `<html>` says which. A page is dark in two ways, so a dark value takes two rules:
+`data-theme-mode` on `<html>` reflects whether the site is set to `auto` (follow system preference), `light`, or `dark`. Because dark mode can activate either explicitly or via system preference, dark overrides require two matching rules:
 
 ```css
 :root {
   --site-threadline: oklch(0.8 0.05 250);
 }
 
-/* The site is set to dark */
+/* Site set to dark */
 :root[data-theme-mode="dark"] {
   --site-threadline: oklch(0.45 0.05 250);
 }
 
-/* The system is dark, and the site isn't set to light */
+/* System set to dark, site not forced to light */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme-mode="light"]) {
     --site-threadline: oklch(0.45 0.05 250);
@@ -280,16 +271,15 @@ A site follows the visitor's system preference (light / dark) unless it is set t
 }
 ```
 
-Write the selectors as shown. The built-in theme uses the same ones, and custom CSS comes after it, so yours win. A plain `:root` inside the media query is less specific and loses to the theme's dark values.
+Keep the exact selectors above so specificity matches the built-in theme (a bare `:root` inside the media query has lower specificity and will not override built-in dark values).
 
-## Tips
+## Notes
 
-- Override variables first, write selectors second. Jant keeps the variables, data attributes, and classes on this page stable where it can, and a release that changes one says so in its release notes; see [Compatibility](compatibility.md). Jant's stylesheets define many more custom properties and class names; those are internal and can change in any release without notice.
-- Custom CSS comes after the built-in theme and uses the same selectors, so it overrides every variable the theme sets: `:root` for light values, the two rules under [Dark mode](#dark-mode) for dark ones.
-- `oklch()` is convenient for color tuning. A common pattern: keep `--primary` saturated and stable for buttons; let `--site-accent` carry a softer tone for quote marks and Thread connectors. Links take `--site-content-link`.
-- Test in both light and dark. A color set only in `:root` also applies in dark mode wherever neither the theme nor Jant sets a dark value for it.
+- **Prefer variables over selectors**: the variables, data attributes, and footnote classes on this page are the public theming hooks (changes are noted in release notes; see [Compatibility](compatibility.md)). Other custom properties and class names in Jant's stylesheets are internal and may change without notice.
+- **Color tuning**: `oklch()` works well for maintaining consistent contrast—keep `--primary` saturated for controls, use a softer `--site-accent` for quotes and Thread connectors, and tune links with `--site-content-link`.
+- **Check both modes**: any variable overridden only in `:root` also applies in dark mode if neither the theme nor Jant sets a dark value for it.
 
 ## What's next
 
-- [Code injection](code-injection.md) — embed third-party scripts, external fonts, analytics, comments
-- [Export and import](export-and-import.md) — site migration and archiving
+- [Code injection](code-injection.md): external fonts, analytics, and comments
+- [Export and import](export-and-import.md): site migration and archiving
