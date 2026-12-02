@@ -224,6 +224,16 @@ Every page includes feed autodiscovery links in `<head>`. Collection and Archive
 
 All Atom feeds apply a five-minute publication delay by default: new posts and replies appear on the site immediately and enter feeds five minutes later, leaving time for quick edits before readers fetch them. See [Configuration § Feed defaults](configuration.md#feed-defaults-optional).
 
+### Markdown views
+
+Every public page also serves a plain Markdown version with YAML frontmatter by appending `.md` to its path, or by sending `Accept: text/markdown`:
+
+- Post or Collection: `/{slug}.md` (for example, `/sources.md`)
+- Lists: `/latest.md`, `/featured.md`, `/archive.md`, `/collections.md`
+- Site overview: `/llms.txt`
+
+Existing custom URLs take precedence over `.md` routes. On any post, **… → Copy as Markdown** copies the same Markdown output directly.
+
 ### Archive filters
 
 `/archive` and `/archive/feed` accept the same query parameters. By default, a post must match all specified parameters; add `match=any` to match any of them. The filter UI writes these parameters directly into the URL, so filtered views can be bookmarked or subscribed to.

@@ -224,6 +224,16 @@ Feed 地址（完整说明见 [Feed](feeds.md)）：
 
 所有动态 Atom feed 默认有 5 分钟发布缓冲：新帖子和 Reply 会立即显示在网页上，5 分钟后才进入 feed，方便在阅读器抓取前修正错字或撤回。详见[配置 § Feed 默认值](configuration.md#feed-默认值可选)。
 
+### Markdown 视图
+
+所有公开页面均提供带 YAML frontmatter 的纯 Markdown 版本。在路径后追加 `.md`，或在请求头中发送 `Accept: text/markdown` 即可获取：
+
+- 帖子或 Collection：`/{slug}.md`（例如 `/sources.md`）
+- 列表页：`/latest.md`、`/featured.md`、`/archive.md`、`/collections.md`
+- 站点概览：`/llms.txt`
+
+已有自定义 URL 的优先级高于 `.md` 路由。任意帖子的 **… → Copy as Markdown** 菜单可直接复制相同格式的 Markdown。
+
 ### 归档筛选参数
 
 `/archive` 和 `/archive/feed` 接受相同的查询参数。默认要求同时满足全部条件；加上 `match=any` 改为满足任一条件。归档页筛选控件会直接将这些参数写入 URL，可直接收藏或订阅。
