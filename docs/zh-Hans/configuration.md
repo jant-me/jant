@@ -2,51 +2,51 @@
 
 Jant 的配置来自两个地方：
 
-- **环境变量**：控制基础设施和运行时行为
+- **环境变量**：控制基础设施、存储和运行时默认值
 - **设置页面**：站点名称、外观、时区等可在线调整的选项
 
-大多数单站点安装只需要设置一个值：`AUTH_SECRET`，其余按需配置。
+大多数单站点部署只需要设置一个变量：`AUTH_SECRET`，其余按需配置。
 
 ## 环境变量
 
-使用：
+设置位置：
 
-- `wrangler.toml` 存放 Cloudflare 的非敏感配置
-- `.dev.vars` 存放本地 Cloudflare secrets
-- `.env` 或进程环境变量，供 Node 和 Docker 使用
+- `wrangler.toml`：Cloudflare 的非敏感配置
+- `.dev.vars`：本地 Cloudflare 密钥
+- `.env` 或进程环境变量：Node 和 Docker 配置
 
-Jant 启动时会检查读到的值：开关只认 `true` 或 `false`，不分大小写；数字必须是范围内的整数；取值固定的变量必须是其中之一。任何一个不合规，站点都不会提供服务：Node 和 Docker 会退出，并逐个列出出问题的变量；Cloudflare 对每个请求都返回列出这些变量的页面，`/readyz` 也会报告。
+Jant 启动时会校验所有环境变量：布尔开关只接受 `true` 或 `false`（不区分大小写），数字必须是允许范围内的整数，枚举值必须匹配限定选项。任何变量不合法都会阻止站点启动：Node 和 Docker 会退出并列出每个出错的变量；Cloudflare 会在所有请求（包括 `/readyz`）中返回列明这些变量的错误页。
 
 ### 必需项
 
-所有运行时都必须设置这个变量：
+所有运行时都必须设置：
 
 | 变量          | 说明                                                                         |
 | ------------- | ---------------------------------------------------------------------------- |
-| `AUTH_SECRET` | better-auth 用于签名 session cookie 的密钥，至少 32 个字符。不要提交进版本库 |
+| `AUTH_SECRET` | better-auth 签名 session cookie 使用的密钥，至少 32 个字符。不要提交到版本库 |
 
-- Cloudflare 本地开发：放进 `.dev.vars`
-- Cloudflare 生产环境：用 `npx wrangler secret put AUTH_SECRET` 作为 Worker secret 设置
-- Node 和 Docker：放进 `.env` 或进程环境变量
+- Cloudflare 本地开发：写入 `.dev.vars`
+- Cloudflare 生产环境：通过 `npx wrangler secret put AUTH_SECRET` 设置为 Worker secret
+- Node 和 Docker：写入 `.env` 或进程环境变量
 
 ### 公开 URL 和子路径
 
-大多数情况下，这两个变量都不需要设置。Jant 默认从请求的 host 自动推导 origin，并挂载在根路径下。
+大多数情况下这两个变量都无需设置。Jant 默认从请求的 `Host` 自动推导 origin，并挂载在根路径下。
 
-| 变量               | 说明                                                                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------- |
-| `SITE_ORIGIN`      | 固定公开 origin，例如 `https://example.com`。影响 RSS、sitemap、export、auth callbacks 等生成的绝对 URL |
-| `SITE_PATH_PREFIX` | 公开路径前缀，例如 `/blog`。影响所有路由和静态资源路径                                                  |
+| 变量               | 说明                                                                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------- |
+| `SITE_ORIGIN`      | 固定公开 origin，例如 `https://example.com`。用于 RSS、sitemap、导出和认证回调中生成的绝对 URL |
+| `SITE_PATH_PREFIX` | 公开路径前缀，例如 `/blog`。作用于所有路由和静态资源路径                                       |
 
-只有在以下情况才需要设置：
+仅在以下场景需要设置：
 
-- **站点在反向代理后面，而代理没有正确传递 Host，推导出的 origin 不对**：设置 `SITE_ORIGIN=https://example.com`
-- **挂在子路径下**（例如 `example.com/blog`）：设置 `SITE_PATH_PREFIX=/blog`
-- **需要写死域名**
+- **站点位于反向代理之后，代理未正确传递 `Host`**：设置 `SITE_ORIGIN=https://example.com`
+- **站点挂载在子路径下**（如 `example.com/blog`）：设置 `SITE_PATH_PREFIX=/blog`
+- **需要显式固定主域名**
 
 ### Node 和 Docker
 
-在 Node 和 Docker 下，Jant 通过 `DATABASE_URL` 判断数据库运行时：
+在 Node 和 Docker 下，Jant 通过 `DATABASE_URL` 的协议头判断数据库类型：
 
 - `file:` 表示 SQLite
 - `postgres:` 或 `postgresql:` 表示 Postgres
@@ -67,168 +67,146 @@ SITE_ORIGIN=https://your-jant.example
 DATABASE_URL=postgres://USER:PASSWORD@HOST:5432/DBNAME
 ```
 
-Node 和 Docker 的常用变量：
+Node 和 Docker 常用变量：
 
-| 变量                 | 默认值                                        | 说明                                                                          |
-| -------------------- | --------------------------------------------- | ----------------------------------------------------------------------------- |
-| `DATA_DIR`           | `./data`，或 SQLite `DATABASE_URL` 所在的目录 | 默认 SQLite 和本地媒体路径的基础目录                                          |
-| `LOCAL_STORAGE_PATH` | `<DATA_DIR>/media`                            | 覆盖本地媒体目录                                                              |
-| `LOCAL_PUBLIC_URL`   | 未设置                                        | 供 Jant 外部直接提供媒体的公开基地址；留空时，Jant 使用自己的 `/media/*` 路由 |
-| `HOST`               | 裸 Node 下是 `127.0.0.1`                      | `jant start` 的绑定地址                                                       |
-| `PORT`               | `3000`                                        | `jant start` 的绑定端口                                                       |
-| `TRUST_PROXY`        | `false`                                       | 站点地址和客户端 IP 是否采信反向代理传来的转发头                              |
+| 变量                 | 默认值                                      | 说明                                                                         |
+| -------------------- | ------------------------------------------- | ---------------------------------------------------------------------------- |
+| `DATA_DIR`           | `./data`，或 SQLite `DATABASE_URL` 所在目录 | 默认 SQLite 文件和本地媒体目录的基础路径                                     |
+| `LOCAL_STORAGE_PATH` | `<DATA_DIR>/media`                          | 自定义本地媒体存储目录                                                       |
+| `LOCAL_PUBLIC_URL`   | 未设置                                      | 由外部 Web 服务器直接托管媒体时的公开基地址；留空时通过 Jant `/media/*` 访问 |
+| `HOST`               | 裸 Node 下为 `127.0.0.1`                    | `jant start` 绑定的监听地址                                                  |
+| `PORT`               | `3000`                                      | `jant start` 绑定的监听端口                                                  |
+| `TRUST_PROXY`        | `false`                                     | 是否信任反向代理的转发头，用于识别站点地址和客户端 IP                        |
 
-官方 Docker 镜像默认把 `DATA_DIR` 设为 `/var/lib/jant`，而 Docker Compose 通常会把 `TRUST_PROXY=true`。
+官方 Docker 镜像默认将 `DATA_DIR` 设为 `/var/lib/jant`，Docker Compose 通常会将 `TRUST_PROXY` 设为 `true`。
 
 ### Feed 默认值（可选）
 
-| 变量                        | 默认值     | 说明                                                |
-| --------------------------- | ---------- | --------------------------------------------------- |
-| `MAIN_RSS_FEED`             | `featured` | 控制 `/feed` 返回 `featured` 还是 `latest`          |
-| `RSS_FEEDS_ENABLED`         | `true`     | 是否发布站点、归档和 Collection 的 Atom feeds       |
-| `RSS_PUBLISH_DELAY_SECONDS` | `300`      | 帖子及回复发布后，等待多久才进入 Jant 的 Atom feeds |
+| 变量                        | 默认值     | 说明                                            |
+| --------------------------- | ---------- | ----------------------------------------------- |
+| `MAIN_RSS_FEED`             | `featured` | 控制 `/feed` 返回 `featured` 还是 `latest`      |
+| `RSS_FEEDS_ENABLED`         | `true`     | 是否发布站点、归档和合集的 Atom feeds           |
+| `RSS_PUBLISH_DELAY_SECONDS` | `300`      | 帖子和回复发布后等待多久进入 Jant 的 Atom feeds |
 
-`featured` 默认开启是有意为之。Jant 假设很多帖子应该留在站点上，但不一定要自动成为默认订阅 feed 的内容。
+`MAIN_RSS_FEED` 默认设为 `featured`，使日常短记录留在站点上，不会自动推送到默认订阅源。
 
-帖子仍会立即显示在网页上。延迟只影响 Jant 动态生成的 Atom feeds，让作者能在
-feed 阅读器抓取前修改或撤回刚发布的内容。它接受 `0–7200` 的整数，也可以在
-Config Editor 中实时修改；设为 `0` 可关闭延迟。重置运行时覆盖值后，会重新
-使用环境变量。由于 feed 响应还会被缓存，实际延迟可能比配置的最短时间略长。
+`RSS_PUBLISH_DELAY_SECONDS` 只影响 Jant 动态生成的 Atom feeds，帖子仍会立即显示在网页上。延迟时间用于给作者留出窗口，在阅读器抓取前修正错字或撤回。该变量接受 `0–7200` 的整数（设为 `0` 关闭延迟），也可在 Config Editor 中实时调整；重置运行时覆盖值后会回退到环境变量。由于 feed 响应会被缓存，实际延迟可能略长于设定值。
 
-设置 `RSS_FEEDS_ENABLED=false` 后，所有正式和旧版 feed 地址都会返回 `404`，
-页面中的 feed 自动发现、按钮和系统 RSS 导航也会隐藏。Worker 中已经缓存的成功
-响应最多还可能保留 60 秒。
+将 `RSS_FEEDS_ENABLED` 设为 `false` 后，所有正式和旧版 feed 地址均返回 `404`，页面中的自动发现链接和内置订阅入口也会隐藏。Worker 边缘缓存中已命中的响应最多保留 60 秒。
 
 ### Jant Discover（可选）
 
-| 变量                | 默认值                           | 说明                                                  |
-| ------------------- | -------------------------------- | ----------------------------------------------------- |
-| `DISCOVER`          | `off`                            | 这个部署上的站点默认让目录列出什么：`latest` 或 `off` |
-| `DISCOVER_PING_URL` | 你的控制平面，或 Jant 自己的目录 | 站点向哪里提交自己；设为空则不向任何地方提交          |
+| 变量                | 默认值                         | 说明                                                   |
+| ------------------- | ------------------------------ | ------------------------------------------------------ |
+| `DISCOVER`          | `off`                          | 当前部署上站点的默认目录设置：`latest` 或 `off`        |
+| `DISCOVER_PING_URL` | 你的控制平面，或 Jant 官方目录 | 开启收录时通知的目录地址；设为空字符串则不发送任何通知 |
 
-Jant Discover 是 Jant 博客的公开目录。每个 Atom feed 都会声明站点是否加入，没有这个声明就不会被收录，所以从没开启过的站点不会出现在任何目录里，包括你没听说过的目录。
+Jant Discover 是 Jant 博客的公开目录。每个 Atom feed 都会声明站点是否参与收录，目录只收录带有该声明的站点；从未开启过该选项的站点不会出现在任何目录中。
 
-`DISCOVER` 是这个部署上各站点的默认值，不是它们的最终选择。站点自己的「站点可见性」设置优先；这个设置还没选时，`NOINDEX=true` 也优先。自部署单个博客时不用管它；运营一个平台、希望旗下博客默认被收录（除非主人关闭）时，设 `DISCOVER=latest`。设了 `RSS_FEEDS_ENABLED=false` 的站点没有 feed 可读，一律按 `off` 处理。
+`DISCOVER` 只是部署级默认值，而非强制规则。站点自身的「站点可见性」设置优先；在该设置未选择时，`NOINDEX=true` 也优先。自托管单个博客时保持默认即可；仅在运营多站点平台、希望旗下站点默认参与收录（除非作者主动关闭）时设为 `DISCOVER=latest`。关闭了 `RSS_FEEDS_ENABLED=false` 的站点没有 feed，一律视为 `off`。
 
-`DISCOVER_PING_URL` 指定站点向哪个目录提交自己。不设置时，运行了控制平面的部署向控制平面提交，其他部署向 Jant 自己的目录提交，两者不需要手动保持一致。设成别的地址就向那里提交，设为空字符串则不向任何地方提交。每次提交是一个请求，只带一个 feed 地址：站点加入时发送，退出后重新加入或点了「提交我的站点」时再发送一次。结果记入日志，也显示在站点的「站点可见性」设置里。
+`DISCOVER_PING_URL` 指定站点在开启收录时向哪个目录发送通知。留空时，带控制平面的部署会通知该控制平面，独立部署会通知 Jant 官方目录；设为自定义地址则发往该地址，设为空字符串则不发送。每次通知是一个携带 feed 地址的请求，在站点开启收录、重新开启或点击「提交我的站点」时触发，结果会记录日志并显示在「站点可见性」设置页中。
 
-feed 里声明了什么、第三方目录需要遵守什么，见 [Feed](feeds.md#discover)。
+Feed 声明格式见 [Feed § Discover](feeds.md#discover)。
 
 ### 公开 API 访问（可选）
 
-| 变量                 | 默认值 | 说明                                      |
-| -------------------- | ------ | ----------------------------------------- |
-| `PUBLIC_API_ENABLED` | `true` | 是否允许无 session 或 token 读取公开 JSON |
+| 变量                 | 默认值 | 说明                                     |
+| -------------------- | ------ | ---------------------------------------- |
+| `PUBLIC_API_ENABLED` | `true` | 是否允许无需登录或 API 令牌读取公开 JSON |
 
-关闭后，`/api/public/*` 会对所有调用方返回 `404`；已认证客户端可以改用
-`/api/posts`。包括 `/search` 在内的公开 HTML 页面不受影响。
+设为 `false` 后，`/api/public/*` 对所有调用方返回 `404`，已认证客户端可改用 `/api/posts` 等接口。公开 HTML 页面、Markdown 视图（`Accept: text/markdown` 与 `/{path}.md`）、`/llms.txt` 和 `/search` 不受影响。
 
 ### 跨域 API 访问（可选）
 
-| 变量           | 默认值 | 说明                                     |
-| -------------- | ------ | ---------------------------------------- |
-| `CORS_ORIGINS` | `*`    | 允许浏览器从哪些来源调用 API，用逗号分隔 |
+| 变量           | 默认值 | 说明                                   |
+| -------------- | ------ | -------------------------------------- |
+| `CORS_ORIGINS` | `*`    | 允许浏览器从哪些来源调用 API，逗号分隔 |
 
-`*` 允许任何来源。写成 `https://a.example,chrome-extension://<id>` 这样的列表，
-只允许列出的来源；留空则关闭跨域访问。需要 session 或 API token 的接口仍然需要。
+`*` 允许任意来源；填写逗号分隔列表（如 `https://a.example,chrome-extension://<id>`）则仅放行指定来源；设为空值则关闭跨域访问。需要 session 或 API 令牌的端点仍要求认证。
 
 ### 频率限制（可选）
 
-| 变量                        | 默认值 | 说明                                          |
-| --------------------------- | ------ | --------------------------------------------- |
-| `RATE_LIMIT_SEARCH_PER_MIN` | `30`   | 未登录读者每分钟可以搜索的次数。`0` 表示不限  |
-| `RATE_LIMIT_ENABLED`        | `true` | 设为 `false` 关闭所有限制：搜索、登录和初始化 |
+| 变量                        | 默认值 | 说明                                             |
+| --------------------------- | ------ | ------------------------------------------------ |
+| `RATE_LIMIT_SEARCH_PER_MIN` | `30`   | 未登录读者每分钟允许的搜索次数（`0` 表示不限制） |
+| `RATE_LIMIT_ENABLED`        | `true` | 设为 `false` 关闭全部限速（搜索、登录与初始化）  |
 
-搜索限制作用于 `/search` 页面；已登录的作者和 `/api/search` 不受限制。超过限制的读者
-收到 `429`，附带 `Retry-After` 头。
+搜索限速作用于 `/search` 页面和 `/api/public/search`，已登录作者和已认证的 `/api/search` 不受限制。超限时返回 `429` 和 `Retry-After` 响应头。
 
-登录在 10 分钟内允许同一客户端尝试 20 次、同一账户 10 次；初始化允许同一客户端提交
-20 次。客户端按 IP 地址区分：Cloudflare 上用边缘节点报告的地址；Node 上用连接地址，
-设了 `TRUST_PROXY=true` 时用 `X-Forwarded-For` 里的最后一个。
+登录在 10 分钟内允许同一客户端 IP 尝试 20 次、同一账户尝试 10 次；初始化允许同一客户端 IP 提交 20 次。Cloudflare 上使用边缘节点报告的客户端 IP；Node 上使用连接地址，启用 `TRUST_PROXY=true` 时取 `X-Forwarded-For` 中的最后一个地址。
 
 ### 分页（可选）
 
-| 变量                | 默认值           | 说明                             |
-| ------------------- | ---------------- | -------------------------------- |
-| `PAGE_SIZE`         | `25`             | timelines 和 APIs 的默认分页大小 |
-| `SEARCH_PAGE_SIZE`  | 继承 `PAGE_SIZE` | 只覆盖搜索页分页                 |
-| `ARCHIVE_PAGE_SIZE` | 继承 `PAGE_SIZE` | 只覆盖归档页分页                 |
+| 变量                | 默认值           | 说明                        |
+| ------------------- | ---------------- | --------------------------- |
+| `PAGE_SIZE`         | `25`             | 时间线和 API 的默认分页大小 |
+| `SEARCH_PAGE_SIZE`  | 继承 `PAGE_SIZE` | 仅覆盖搜索页分页大小        |
+| `ARCHIVE_PAGE_SIZE` | 继承 `PAGE_SIZE` | 仅覆盖归档页分页大小        |
 
-只有在搜索页或归档页真的需要和全站不同的分页大小时，才去设置 `SEARCH_PAGE_SIZE` 和 `ARCHIVE_PAGE_SIZE`。
-三个值都接受 `1–100` 的整数，也可以在 Config Editor 中实时修改；环境变量仍
-作为部署时的回退值。
+仅在搜索页或归档页需要与其他页面不同的分页数量时设置 `SEARCH_PAGE_SIZE` 或 `ARCHIVE_PAGE_SIZE`。三项均接受 `1–100` 的整数，也可在 Config Editor 中实时修改，环境变量保留为回退值。
 
 ### 归档布局（可选）
 
-| 变量                     | 默认值 | 说明                                      |
-| ------------------------ | ------ | ----------------------------------------- |
-| `ARCHIVE_DEFAULT_LAYOUT` | `list` | `/archive` 打开时的布局：`list` 或 `grid` |
+| 变量                     | 默认值 | 说明                                        |
+| ------------------------ | ------ | ------------------------------------------- |
+| `ARCHIVE_DEFAULT_LAYOUT` | `list` | `/archive` 默认打开的布局：`list` 或 `grid` |
 
-`list` 显示完整帖子，和 Latest、Featured 的时间线一样；`grid` 显示网格目录。读者可以在页面上切换布局，带 `?layout=` 的链接不受这项设置影响，始终用链接里的布局。
+`list` 按时间线展示完整帖子，与 Latest 和 Featured 一致；`grid` 展示网格视图。读者可在页面内切换布局，带 `?layout=` 参数的链接始终遵循链接中的布局。
 
-`?view=grid` 是这种链接以前的写法，仍然可用：`/archive` 会把它重定向到 `?layout=`，已保存的自定义归档 URL 两种写法都能读。
+旧写法 `?view=grid` 仍然有效：`/archive` 会将其重定向到 `?layout=`，已保存的自定义归档 URL 同时兼容两种写法。
 
 ### 默认外观（可选）
 
-| 变量                 | 默认值    | 说明                         |
-| -------------------- | --------- | ---------------------------- |
-| `DEFAULT_THEME`      | `tufte`   | 站点没有选择配色主题时使用的 |
-| `DEFAULT_FONT_THEME` | `classic` | 站点没有选择字体主题时使用的 |
+| 变量                 | 默认值    | 说明                             |
+| -------------------- | --------- | -------------------------------- |
+| `DEFAULT_THEME`      | `tufte`   | 站点未手动选择配色主题时的默认值 |
+| `DEFAULT_FONT_THEME` | `classic` | 站点未手动选择字体主题时的默认值 |
 
-在 **设置 → 外观** 里选过的主题优先。配色主题：`tufte`、`linen`、`frost`、
-`cotton`、`bone`、`parchment`、`dune`、`ink`、`slate`、`sage`、`clay`、`ember`、
-`paper`、`snow`、`espresso`。字体主题：`classic`、`tufte`、`system-sans`、
-`humanist-sans`、`modern-editorial`、`literary`、`geometric`。
+在 **设置 → 外观** 中选定的主题优先级更高。
+
+- 配色主题：`tufte`、`linen`、`frost`、`cotton`、`bone`、`parchment`、`dune`、`ink`、`slate`、`sage`、`clay`、`ember`、`paper`、`snow`、`espresso`
+- 字体主题：`classic`、`tufte`、`system-sans`、`humanist-sans`、`modern-editorial`、`literary`、`geometric`
 
 ### 存储
 
-存储方式取决于运行时：
+默认存储驱动和支持的驱动取决于运行时：
 
 | 运行时             | 默认值  | 支持的驱动    |
 | ------------------ | ------- | ------------- |
 | Cloudflare Workers | `r2`    | `r2`, `s3`    |
 | Node 和 Docker     | `local` | `local`, `s3` |
 
-Node 不支持 `r2`，Cloudflare 不支持 `local`。
+Node 不支持 `r2`，Cloudflare Workers 不支持 `local`。
 
-通过 `STORAGE_DRIVER` 环境变量切换驱动，例如 `STORAGE_DRIVER=s3`。不设置时使用各运行时的默认值。
-
-Node 和 Docker 下 `local` 起步最快，`s3` 更适合长期生产。
+通过 `STORAGE_DRIVER` 环境变量切换驱动（如 `STORAGE_DRIVER=s3`）；未设置时使用各运行时的默认值。在 Node 和 Docker 下，`local` 起步最快，`s3` 更适合长期生产运行。
 
 #### 本地存储（Node / Docker 下最快起步）
 
-本地存储不需要额外驱动配置。
+本地存储无需额外配置，适合本地测试和简单的单机部署。
 
-适合这些场景：
-
-- 想用最简单的方式跑起来
-- 本地测试
-- 单机的小型安装
-
-默认值：
+默认路径：
 
 - `DATA_DIR=./data`
 - `LOCAL_STORAGE_PATH=<DATA_DIR>/media`
 
-如果你想把媒体文件放在别处，可以覆盖这个路径：
+如需将媒体文件存放在其他目录：
 
 ```env
 LOCAL_STORAGE_PATH=/absolute/path/to/jant-media
 ```
 
-只有在另一个 Web 服务器会直接托管这些文件时，才设置 `LOCAL_PUBLIC_URL`。
+仅在由外部 Web 服务器直接托管这些文件时设置 `LOCAL_PUBLIC_URL`。
 
 #### R2（默认）
 
-Cloudflare Workers 默认使用 R2。
+Cloudflare Workers 默认使用 R2，通过 `wrangler.toml` 中的 `[[r2_buckets]]` 绑定配置。
 
 | 变量            | 说明                       |
 | --------------- | -------------------------- |
-| `R2_PUBLIC_URL` | 直接提供媒体文件的公开 URL |
+| `R2_PUBLIC_URL` | 直接对外提供媒体的公开 URL |
 
-R2 本身通过 `wrangler.toml` 中的 `[[r2_buckets]]` 绑定来配置。
-
-强烈建议设置 `R2_PUBLIC_URL`。不设置也能工作，但 Jant 就必须通过 Worker 代理每一次媒体请求。
+建议始终配置 `R2_PUBLIC_URL`。未设置时媒体仍可访问，但每次文件请求都会经由 Worker 代理。
 
 ```toml
 [vars]
@@ -237,22 +215,17 @@ R2_PUBLIC_URL = "https://media.yourdomain.com"
 
 #### S3 兼容存储
 
-适合这些场景：
-
-- Node 或 Docker 下想要更稳的长期存储方案
-- Cloudflare 和 Node 之间共用同一套存储后端
-- 偏好 S3、Backblaze B2、MinIO、DigitalOcean Spaces 或其他兼容服务
-- 需要通过预签名 URL 做浏览器直传
+适用于 Node/Docker 长期生产部署、Cloudflare 与 Node 共用同一存储后端、接入 AWS S3 / Backblaze B2 / MinIO / DigitalOcean Spaces 等服务，或需要预签名 URL 浏览器直传的场景。
 
 | 变量                   | 说明                       |
 | ---------------------- | -------------------------- |
 | `STORAGE_DRIVER`       | 设为 `s3`                  |
-| `S3_ENDPOINT`          | S3 API endpoint            |
-| `S3_BUCKET`            | Bucket 名称                |
-| `S3_REGION`            | Bucket 区域，默认是 `auto` |
-| `S3_PUBLIC_URL`        | 上传文件对外提供的公开 URL |
-| `S3_ACCESS_KEY_ID`     | 访问密钥，必须保密         |
-| `S3_SECRET_ACCESS_KEY` | Secret key，必须保密       |
+| `S3_ENDPOINT`          | S3 API 端点                |
+| `S3_BUCKET`            | 存储桶名称                 |
+| `S3_REGION`            | 存储桶区域（默认 `auto`）  |
+| `S3_PUBLIC_URL`        | 上传文件对外访问的公开 URL |
+| `S3_ACCESS_KEY_ID`     | 访问密钥（必须保密）       |
+| `S3_SECRET_ACCESS_KEY` | 密钥（必须保密）           |
 
 示例：
 
@@ -265,13 +238,11 @@ S3_REGION = "us-east-1"
 S3_PUBLIC_URL = "https://cdn.example.com"
 ```
 
-这些凭证应该放进 secrets 存储，不要提交进版本库。
+`S3_ACCESS_KEY_ID` 和 `S3_SECRET_ACCESS_KEY` 应存放在密钥存储中，不要提交到版本库。
 
 ### 浏览器直传的 CORS
 
-如果你使用 `STORAGE_DRIVER=s3`，bucket 必须为实际上传来源的站点 origin 开启 CORS。
-
-推荐的 CORS 策略：
+使用 `STORAGE_DRIVER=s3` 时，必须为实际发起上传的站点 origin 配置存储桶 CORS：
 
 ```json
 [
@@ -290,7 +261,7 @@ S3_PUBLIC_URL = "https://cdn.example.com"
 ]
 ```
 
-如果你会从多个 origin 上传，就把每个 origin 都显式列出来。
+如果从多个 origin 上传，请逐一列出。
 
 ### 图片变换（可选）
 
@@ -298,9 +269,7 @@ S3_PUBLIC_URL = "https://cdn.example.com"
 | --------------------- | ---------------------- |
 | `IMAGE_TRANSFORM_URL` | 图片变换服务的基础 URL |
 
-如果你使用 Cloudflare 图片变换，请把它指向真正提供图片的域名，并在后面加上 `/cdn-cgi/image`。
-
-示例：
+使用 Cloudflare 图片变换时，指向实际提供图片的域名并附加 `/cdn-cgi/image`：
 
 ```toml
 [vars]
@@ -308,7 +277,7 @@ R2_PUBLIC_URL = "https://media.yourdomain.com"
 IMAGE_TRANSFORM_URL = "https://media.yourdomain.com/cdn-cgi/image"
 ```
 
-或者，当图片仍然通过站点域名代理时：
+如果图片通过站点域名代理提供：
 
 ```toml
 [vars]
@@ -319,41 +288,41 @@ IMAGE_TRANSFORM_URL = "https://yourdomain.com/cdn-cgi/image"
 
 | 变量             | 说明                                              |
 | ---------------- | ------------------------------------------------- |
-| `ASSET_BASE_URL` | 构建产物 JS/CSS 的对外基础 URL（例如独立 CDN 域） |
+| `ASSET_BASE_URL` | 托管构建产物 JS/CSS 的绝对 URL（如独立 CDN 域名） |
 
-默认情况下，Jant 把打包后的资源放在站点同源的 `/_assets/` 下。只有当你想把这些资源部署到独立域名时，才需要设置 `ASSET_BASE_URL`。
+默认情况下，Jant 从站点同源的 `/_assets/` 提供打包后的静态资源。仅在需要将静态资源部署到独立域名时设置 `ASSET_BASE_URL`：
 
 ```toml
 [vars]
 ASSET_BASE_URL = "https://cdn.yourdomain.com"
 ```
 
-**该 CDN 必须允许跨域。** Jant 的客户端代码以 ES module 形式加载（`<script type="module">`），浏览器对跨源 module 脚本会强制执行 CORS——虽然它们看起来和普通 JS 没区别。如果 CDN 不返回 `Access-Control-Allow-Origin`，浏览器会丢弃响应，站点直接加载失败。
+**该 CDN 必须允许跨域请求。** Jant 的客户端代码以 ES module（`<script type="module">`）加载，浏览器对跨域 module 脚本会强制执行 CORS 校验。如果 CDN 未返回 `Access-Control-Allow-Origin`，浏览器会拦截脚本导致站点无法初始化。
 
-资源服务器有两种配置方式，根据你的部署情况二选一：
+可二选一配置响应头：
 
 **方案 A：允许任意来源（最简单）**
 
-```
+```text
 Access-Control-Allow-Origin: *
 ```
 
-打包产物都是内容哈希文件、可公开缓存，因此用 `*` 是安全的。CDN 可以为所有访问者复用同一个缓存响应。
+构建产物均带内容哈希且可公开缓存，使用 `*` 是安全的，CDN 可为所有访客复用同一缓存副本。
 
-**方案 B：限定为你的站点域名**
+**方案 B：限定为站点域名**
 
-```
+```text
 Access-Control-Allow-Origin: https://yourdomain.com
 Vary: Origin
 ```
 
-适合同一个 CDN 给多个站点服务、希望按站点隔离的场景。`Vary: Origin` 必须加上，否则 CDN 可能把上一次的 `Allow-Origin` 头返回给另一个来源的请求。如果你的 CDN 不支持按 `Origin` 分缓存键，请使用方案 A。
+适用于同一 CDN 为多个站点提供服务且希望按站点隔离的场景。必须附带 `Vary: Origin`，避免 CDN 把某一个来源的响应头缓存后返回给其他来源；如果 CDN 不支持按 `Origin` 区分缓存，请改用方案 A。
 
-如果是同源部署（未设置 `ASSET_BASE_URL`），则不涉及任何 CORS 配置。
+同源部署（未设置 `ASSET_BASE_URL`）不需要任何 CORS 配置。
 
-#### Cloudflare R2 / S3（JSON 格式的 CORS 规则）
+#### Cloudflare R2 / S3（JSON CORS 规则）
 
-如果 CDN 是直接对外暴露的存储桶（R2 公开桶，或 S3 + CloudFront），把桶的 CORS 规则设置为：
+若 CDN 为公开存储桶（R2 公开桶或 S3 + CloudFront）：
 
 ```json
 [
@@ -366,7 +335,7 @@ Vary: Origin
 ]
 ```
 
-或限定到你的站点域名：
+或限定到单个站点域名：
 
 ```json
 [
@@ -379,10 +348,10 @@ Vary: Origin
 ]
 ```
 
-- R2：控制台 → 对应桶 → Settings → CORS policy → 粘贴 JSON
-- S3：AWS 控制台 → 桶 → Permissions → Cross-origin resource sharing (CORS)，或用 `aws s3api put-bucket-cors`
+- R2：控制台 → 对应存储桶 → Settings → CORS policy → 粘贴 JSON
+- S3：AWS 控制台 → 存储桶 → Permissions → Cross-origin resource sharing (CORS)，或运行 `aws s3api put-bucket-cors`
 
-#### Caddy / nginx（反向代理的 CDN）
+#### Caddy / nginx（反向代理 CDN）
 
 ```caddy
 # Caddy
@@ -398,54 +367,52 @@ location /_assets/ {
 
 ### Slug（可选）
 
-| 变量             | 默认值 | 说明                                                    |
-| ---------------- | ------ | ------------------------------------------------------- |
-| `SLUG_ID_LENGTH` | `5`    | 对无标题帖子自动生成随机 slug 时使用的长度，`3` 到 `32` |
+| 变量             | 默认值 | 说明                                                 |
+| ---------------- | ------ | ---------------------------------------------------- |
+| `SLUG_ID_LENGTH` | `5`    | 无标题帖子自动生成随机 slug 的长度，范围 `3` 到 `32` |
 
 ### 统计（可选）
 
 | 变量                | 默认值  | 说明                                                                                    |
 | ------------------- | ------- | --------------------------------------------------------------------------------------- |
-| `STATS_DAILY_LIMIT` | `20000` | 一天统计到这个浏览次数后停止，第二天恢复。`0` 表示不限制，Node 和 Docker 部署默认不限制 |
+| `STATS_DAILY_LIMIT` | `20000` | 单日浏览计数上限，达到后暂停至次日恢复（`0` 表示不限制，Node 和 Docker 部署默认不限制） |
 
-这个上限让访问量大的一天也不会超出 Cloudflare 免费档 D1 的每日写入额度。见[统计](stats.md)。
+默认上限可避免高流量单日耗尽 Cloudflare 免费层 D1 的每日写入额度。详见[统计](stats.md)。
 
 ### 上传大小限制（可选）
 
 | 变量                      | 默认值 | 说明                       |
 | ------------------------- | ------ | -------------------------- |
-| `UPLOAD_MAX_FILE_SIZE_MB` | `1024` | 非图片上传的最大大小（MB） |
+| `UPLOAD_MAX_FILE_SIZE_MB` | `1024` | 非图片上传的最大体积（MB） |
 
-图片本身还有更严格的专用限制。这个设置主要影响视频、音频和 PDF 上传。
+图片有单独的更低限制，该设置主要作用于视频、音频和 PDF 上传。
 
 ### 内容摘要和 RSS 限制（可选）
 
-| 变量                     | 默认值 | 说明                         |
-| ------------------------ | ------ | ---------------------------- |
-| `SUMMARY_MAX_PARAGRAPHS` | `5`    | 自动生成摘要时的最大段落数   |
-| `SUMMARY_MAX_CHARS`      | `500`  | 自动生成摘要时的最大字符数   |
-| `RSS_FEED_LIMIT`         | `50`   | RSS feeds 中包含的最大帖子数 |
+| 变量                     | 默认值 | 说明                           |
+| ------------------------ | ------ | ------------------------------ |
+| `SUMMARY_MAX_PARAGRAPHS` | `5`    | 自动生成摘要的最大段落数       |
+| `SUMMARY_MAX_CHARS`      | `500`  | 自动生成摘要的最大字符数       |
+| `RSS_FEED_LIMIT`         | `50`   | 每个 RSS feed 包含的最大帖子数 |
 
-这些值也可以在 Config Editor 中实时修改。段落数范围为 `1–50`，摘要字符数范围
-为 `1–1500`，RSS 条目数范围为 `1–200`。重置运行时覆盖值后，会重新使用环境
-变量。
+三项均可在 Config Editor 中实时修改。允许范围：段落数 `1–50`，摘要字符数 `1–1500`，RSS 条目数 `1–200`。重置运行时覆盖值后会回退到环境变量。
 
 ### Telegram 机器人（可选）
 
-给 Telegram 机器人发消息就能发布笔记。在 **设置 → Telegram** 页面连接账号后，发给机器人的文字都会被发布。
+通过向 Telegram 机器人发消息发布 Note。在 **Settings → Telegram** 绑定账户后，发给机器人的文本消息会直接发布为 Note。
 
-| 变量                      | 默认值 | 说明                                                               |
-| ------------------------- | ------ | ------------------------------------------------------------------ |
-| `TELEGRAM_BOT_TOKENS`     | _无_   | 平台统一管理的机器人池：`<bot_id>:<secret>` 格式的 token，逗号分隔 |
-| `TELEGRAM_WEBHOOK_SECRET` | _无_   | 为池中每个机器人注册 webhook 时共用的 `secret_token`               |
+| 变量                      | 默认值 | 说明                                                       |
+| ------------------------- | ------ | ---------------------------------------------------------- |
+| `TELEGRAM_BOT_TOKENS`     | _无_   | 托管机器人池的 `<bot_id>:<secret>` 令牌列表，逗号分隔      |
+| `TELEGRAM_WEBHOOK_SECRET` | _无_   | 为机器人池中每个机器人注册 webhook 时共用的 `secret_token` |
 
-两个都不设置，就用你自己的机器人：Telegram 设置页会显示 token 输入框，保存 token 时 Jant 自动注册 webhook。
+两项均留空时使用自己的机器人：**Settings → Telegram** 会显示令牌输入框，保存时自动注册 webhook。
 
-设置了它们就是统一管理的机器人池（托管服务，或者想用一个固定机器人的自部署站点）：token 输入框隐藏，用户用绑定码连接。第一个 token 是对外的机器人；多出来的 token 让同一个 Telegram 账号可以连接多个站点。
+设置这两项时启用托管机器人池（用于托管服务或使用固定机器人的自托管站点）：令牌输入框隐藏，用户通过绑定码连接。第一个令牌作为主机器人，额外的令牌允许同一个 Telegram 账户绑定多个站点。
 
-托管模式下（设置了 `HOSTED_CONTROL_PLANE_BASE_URL`），Node 服务器启动时会为池中的机器人注册 webhook，指向控制平面的域名，不需要额外操作。这个检查是幂等的：重启只会重新注册 webhook 有偏差或新加入的机器人。
+托管模式下（设置了 `HOSTED_CONTROL_PLANE_BASE_URL`），Node 服务器启动时会自动将池中机器人的 webhook 注册到控制平面域名。注册是幂等的，重启仅更新新增或配置偏移的机器人。
 
-其他情况（例如 Workers 部署，或要注册到自定义 URL）需要手动注册：
+在 Cloudflare Workers 上部署或需注册到自定义 URL 时，手动执行：
 
 ```sh
 jant telegram register-webhooks --url https://your-site.example
@@ -453,86 +420,61 @@ jant telegram register-webhooks --url https://your-site.example
 
 ### 维护命令（可选）
 
-| 变量                   | 默认值 | 说明                                      |
-| ---------------------- | ------ | ----------------------------------------- |
-| `INTERNAL_ADMIN_TOKEN` | 未设置 | 维护命令和 `/api/internal/*` 接受的 token |
+| 变量                   | 默认值 | 说明                                    |
+| ---------------------- | ------ | --------------------------------------- |
+| `INTERNAL_ADMIN_TOKEN` | 未设置 | 维护命令与 `/api/internal/*` 校验的令牌 |
 
-`jant search reindex`、`jant posts rebuild-html` 和 `jant uploads cleanup` 用这个
-token 调用站点，见 [命令行](cli.md#维护)。不设置时，`/api/internal/*` 返回 `404`。
-用一个足够长的随机值，不要提交到版本控制。
+`jant search reindex`、`jant posts rebuild-html` 和 `jant uploads cleanup` 使用该令牌调用站点（见[命令行 § 维护](cli.md#维护)）。未设置时 `/api/internal/*` 返回 `404`。请使用足够长的随机值，不要提交到版本库。
 
 ### GitHub App（可选）
 
-`GITHUB_APP_ID`、`GITHUB_APP_PRIVATE_KEY`、`GITHUB_APP_SLUG`、
-`GITHUB_APP_CLIENT_ID`、`GITHUB_APP_CLIENT_SECRET` 和
-`GITHUB_APP_WEBHOOK_SECRET` 让 GitHub 同步通过你自己的 GitHub App 连接，
-不用个人访问令牌。见 [GitHub 同步](github-sync.md)。
+`GITHUB_APP_ID`、`GITHUB_APP_PRIVATE_KEY`、`GITHUB_APP_SLUG`、`GITHUB_APP_CLIENT_ID`、`GITHUB_APP_CLIENT_SECRET` 和 `GITHUB_APP_WEBHOOK_SECRET` 用于将 GitHub 同步接入你自己的 GitHub App（替代 Personal Access Token）。详见[GitHub 同步](github-sync.md)。
 
 ### 托管服务
 
-`SITE_RESOLUTION_MODE` 和 `HOSTED_CONTROL_PLANE_*` 变量用于托管服务，也就是一台
-服务器运行多个站点的部署。自部署站点不需要设置。它们任何版本都可能改变，见[兼容性](compatibility.md)。
+`SITE_RESOLUTION_MODE` 和 `HOSTED_CONTROL_PLANE_*` 变量用于多站点托管服务，自托管站点无需设置。这些变量在任何版本都可能变动，见[兼容性](compatibility.md)。
 
 ## Settings 页面设置
 
-这些设置可以在初始化完成后，通过 Jant 的 Settings 页面修改。所有设置都可以通过同名环境变量预置初始值——Settings 里改过的值优先级高于环境变量。初始化时询问站点语言，预先填好 `SITE_LANGUAGE` 并保存所选的值；只有没设 `TIME_ZONE` 时，才用浏览器的时区。
+以下选项在初始化完成后可在 Jant 设置页中修改。每一项都可以通过同名环境变量预置初始值；在设置页保存的值优先于环境变量。首次初始化时，站点语言默认填入 `SITE_LANGUAGE`；仅在未设置 `TIME_ZONE` 时才采用浏览器时区。
 
-| 设置                         | 用途                                      |
-| ---------------------------- | ----------------------------------------- |
-| `SITE_NAME`                  | 站点显示名称                              |
-| `SITE_DESCRIPTION`           | Meta description 和 feed description      |
-| `SITE_LANGUAGE`              | 主要语言代码                              |
-| `DASHBOARD_LANGUAGE`         | 私有管理界面语言                          |
-| `TIME_ZONE`                  | 显示时区，例如 `UTC` 或 `Asia/Shanghai`   |
-| `MAIN_RSS_FEED`              | 决定 `/feed` 返回什么                     |
-| `ARCHIVE_DEFAULT_LAYOUT`     | `/archive` 打开时的布局                   |
-| `PAGE_SIZE`                  | 默认每页条目数（`1–100`）                 |
-| `SEARCH_PAGE_SIZE`           | 每页搜索结果数（`1–100`）                 |
-| `ARCHIVE_PAGE_SIZE`          | 每页归档帖子数（`1–100`）                 |
-| `SUMMARY_MAX_PARAGRAPHS`     | 摘要段落数上限（`1–50`）                  |
-| `SUMMARY_MAX_CHARS`          | 摘要字符数上限（`1–1500`）                |
-| `RSS_FEED_LIMIT`             | 每个 RSS feed 的帖子数（`1–200`）         |
-| `RSS_PUBLISH_DELAY_SECONDS`  | Feed 发布延迟秒数（`0–7200`）             |
-| `SITE_FOOTER`                | 自定义页脚文本                            |
-| `SHOW_JANT_BRANDING_ON_HOME` | 是否在首页显示 Jant 品牌标识              |
-| `NOINDEX`                    | 请求搜索引擎不要收录这个站点              |
-| `PUBLIC_API_ENABLED`         | 是否允许无 session 或 API token 读取 JSON |
-| `RSS_FEEDS_ENABLED`          | 是否发布 Atom feeds 和内置 feed 入口      |
-| `DISCOVER`                   | 站点是否出现在 Jant Discover              |
-| `STATS_ENABLED`              | 是否统计页面浏览，关闭即删除全部计数      |
+| 设置                         | 用途                                    |
+| ---------------------------- | --------------------------------------- |
+| `SITE_NAME`                  | 站点显示名称                            |
+| `SITE_DESCRIPTION`           | Meta description 和 feed description    |
+| `SITE_LANGUAGE`              | 主要语言代码                            |
+| `DASHBOARD_LANGUAGE`         | 后台界面语言                            |
+| `TIME_ZONE`                  | 显示时区，例如 `UTC` 或 `Asia/Shanghai` |
+| `MAIN_RSS_FEED`              | 决定 `/feed` 返回的内容                 |
+| `ARCHIVE_DEFAULT_LAYOUT`     | `/archive` 默认布局                     |
+| `PAGE_SIZE`                  | 默认每页条目数（`1–100`）               |
+| `SEARCH_PAGE_SIZE`           | 每页搜索结果数（`1–100`）               |
+| `ARCHIVE_PAGE_SIZE`          | 每页归档帖子数（`1–100`）               |
+| `SUMMARY_MAX_PARAGRAPHS`     | 摘要段落数上限（`1–50`）                |
+| `SUMMARY_MAX_CHARS`          | 摘要字符数上限（`1–1500`）              |
+| `RSS_FEED_LIMIT`             | 每个 RSS feed 的帖子数（`1–200`）       |
+| `RSS_PUBLISH_DELAY_SECONDS`  | Feed 发布延迟秒数（`0–7200`）           |
+| `SITE_FOOTER`                | 自定义页脚文本                          |
+| `SHOW_JANT_BRANDING_ON_HOME` | 是否在首页显示 Jant 品牌标识            |
+| `NOINDEX`                    | 请求搜索引擎不要收录此站点              |
+| `PUBLIC_API_ENABLED`         | 是否允许无登录或 API 令牌读取公开 JSON  |
+| `RSS_FEEDS_ENABLED`          | 是否发布 Atom feeds 和内置订阅入口      |
+| `DISCOVER`                   | 站点是否出现在 Jant Discover            |
+| `STATS_ENABLED`              | 是否统计页面浏览，关闭即清除全部计数    |
 
-多语言站点还有两项设置：`ADDITIONAL_LANGUAGES` 和 `MULTILINGUAL_ENABLED`。它们由语言页写入，不建议手工设置——它们的值必须和帖子上标记的语言保持一致，见[多语言内容](multilingual.md)。
+多语言站点还包含 `ADDITIONAL_LANGUAGES` 和 `MULTILINGUAL_ENABLED` 两项设置。请通过 **Settings → Language** 管理，不要手动设置，以免与帖子标记的语言不一致（见[多语言内容](multilingual.md)）。
 
-颜色主题、字型主题、自定义 CSS、头像以及其他外观细节，也都在 Settings 里管理。
+配色主题、字体主题、Custom CSS、头像等外观选项同样在设置页中管理。
 
 ### Config Editor
 
-打开 **Settings → Advanced → Config Editor**，或访问 `/settings/config`，
-即可在一个页面里搜索可以在运行时安全修改的设置。boolean、text、number 和
-enum 这类简单值可以直接编辑。内容语言和时区会复用 General 设置中的受限
-选项来源，因此不会保存无效的自由输入。Boolean 和 enum 更改会立即保存；
-text 和 number 更改会在按 Enter 或离开字段时保存，按 Escape 则恢复最近一次
-保存的值。使用 **Reset to default** 会删除数据库覆盖值，恢复环境变量或内置
-默认值。在桌面设备上，重置操作会在悬停或聚焦该行时出现；在触屏设备上则
-始终可见。
+打开 **Settings → Advanced → Config Editor**（`/settings/config`），可以在同一页面搜索并修改运行时安全的设置项。布尔值和枚举修改后立即保存；文本和数字按 `Enter` 或失去焦点时保存，按 `Escape` 恢复为上次保存的值。内容语言和时区复用常规设置中的受限选项列表。点击 **Reset to default** 可清除数据库覆盖值，回退到环境变量或内置默认值（桌面端在悬停或聚焦时显示，触屏设备常驻显示）。
 
-`SITE_NAME`、`SITE_DESCRIPTION` 和 `SITE_FOOTER` 这类站点标识或多行内容会
-链接到 General 设置中的权威控件。Config Editor 只显示安全的当前值或配置
-状态，避免重复主要表单，也不会把长文本或 Markdown 挤进单行输入框。
-
-需要预览、上传、代码编辑器或多字段流程的设置同样搜得到，但入口会带着当前值
-跳到对应的专用 Settings 页面，而不是在 Config Editor 里复制一套简化界面。Theme、Font Theme、Theme Mode 和页眉头像显示这类安全标量也可以在
-Config Editor 中重置；文件和自定义代码仍由原设置页的专门清理流程管理。
-GitHub Sync 和 Telegram 只显示安全的连接状态并跳转到对应集成页面；仓库
-令牌、Bot 令牌、Webhook secret 和临时同步状态仍保持隐藏。
-
-Config Editor 使用显式允许清单。部署基础设施、凭据、集成令牌、生成的资源
-元数据和临时内部状态不会出现在这里。跳转行只会暴露安全状态或显示值，不会
-显示自定义代码或存储键。
+需要多行编辑、预览、文件上传或多步骤配置的设置——例如 `SITE_NAME`、`SITE_DESCRIPTION`、`SITE_FOOTER`、外观配置、自定义代码、GitHub 同步和 Telegram——在搜索结果中只展示只读状态并跳转到对应的专用设置页。简单的外观选项（配色主题、字体主题、明暗模式、页眉头像显示）也可以直接在 Config Editor 中重置。Config Editor 仅收录白名单内的运行时设置，不暴露部署基础设施、密钥、集成令牌、自定义代码和内部状态。
 
 ## 保留路径
 
-这些顶层路径是保留的，帖子、合集和自定义 URL 地址的第一段都不能是其中之一，不分大小写：`archive/2024` 和 `Archive` 被占用，`archives` 可以用。
+以下顶层路径已被系统保留。帖子、合集和自定义 URL 的第一段路径都不能使用这些名称（不区分大小写）：`archive/2024` 和 `Archive` 不可用，`archives` 可用。
 
 ```text
 featured, latest, signin, signout, setup, settings, dash, api, feed, search,
@@ -541,13 +483,13 @@ static, assets, _assets, healthz, readyz, skill.md, robots.txt,
 manifest.webmanifest, favicon.ico, apple-touch-icon.png, sites
 ```
 
-`sitemap.xml` 以及所有 `sitemap-*.xml` 形式的名字也不能用，sitemap 占用了这一组。你的地址都以字母或数字开头，所以第一段以 `_` 或 `.` 开头的路径（包括 `/.well-known/`）都归 Jant 使用，新的系统地址放在这里。开启 [多语言内容](multilingual.md) 后，每个附加语言的前缀（比如 `ja`）也会被保留。
+`sitemap.xml` 及所有 `sitemap-*.xml` 同样保留。由于内容地址始终以字母或数字开头，第一段以 `_` 或 `.` 开头的路径（包括 `/.well-known/`）均归 Jant 使用。开启[多语言内容](multilingual.md)后，每个附加语言的前缀（如 `ja`）也会被保留。
 
 ## 配置文件
 
 ### wrangler.toml
 
-把 Cloudflare 的非敏感配置写进 `wrangler.toml`：
+将 Cloudflare 的非敏感配置写入 `wrangler.toml`：
 
 ```toml
 name = "my-jant-site"
@@ -571,7 +513,7 @@ bucket_name = "my-jant-site-media"
 
 ### .env（Node 和 Docker）
 
-Node 和 Docker 下，把这些值放进 `.env`，或者交给你的进程管理器注入：
+Node 和 Docker 环境下，将配置写入 `.env` 或由进程管理器注入：
 
 ```env
 AUTH_SECRET=your-32-plus-character-secret
@@ -581,17 +523,17 @@ DATABASE_URL=file:./data/jant.sqlite
 # TRUST_PROXY=true
 ```
 
-`jant start` 和各个 `jant` 命令会读取当前目录下的 `.env`。环境里已经设置的变量优先于文件里的值。Docker Compose 用 `env_file` 把这个文件传进容器。
+`jant start` 和其他 `jant` 命令会读取当前目录下的 `.env`，进程环境中已存在的同名变量优先级更高。Docker Compose 通过 `env_file` 传入该文件。
 
-| 变量            | 默认值 | 说明                                                   |
-| --------------- | ------ | ------------------------------------------------------ |
-| `JANT_ENV_FILE` | `.env` | 改为读取的文件，相对当前目录。设为空值则不读取任何文件 |
+| 变量            | 默认值 | 说明                                                     |
+| --------------- | ------ | -------------------------------------------------------- |
+| `JANT_ENV_FILE` | `.env` | 替代 `.env` 读取的文件路径，相对当前目录（为空则不读取） |
 
 模板：[`.env.example`](https://github.com/jant-me/jant/blob/main/.env.example)。
 
 ### .dev.vars（本地开发）
 
-本地 Cloudflare secrets 放进 `.dev.vars`：
+将本地 Cloudflare 密钥写入 `.dev.vars`：
 
 ```env
 AUTH_SECRET=your-32-plus-character-secret
@@ -601,21 +543,21 @@ DEMO_PASSWORD=jant-dev-debug-login
 DEMO_MODE=false
 ```
 
-`DEV_API_TOKEN`、`DEMO_EMAIL` 和 `DEMO_PASSWORD` 都是本地调试辅助项，不属于正常生产环境配置。它们和 `DEMO_MODE` 任何版本都可能改变。
+`DEV_API_TOKEN`、`DEMO_EMAIL` 和 `DEMO_PASSWORD` 仅用于本地调试，不属于生产配置。这些变量与 `DEMO_MODE` 在任何版本都可能变动。
 
 ### Demo Mode
 
-只有在公开共享的 demo 环境里，才把 `DEMO_MODE=true` 打开。
+仅在公开共享的演示环境中启用 `DEMO_MODE=true`。
 
 效果：
 
 - 强制开启 `noindex`
-- 禁用删除账号、修改密码以及一些账号管理操作
-- 仅仅设置 `DEMO_EMAIL` 或 `DEMO_PASSWORD` 并不会自动开启 demo mode
+- 禁用删除账户、修改密码及部分账户管理操作
+- 仅设置 `DEMO_EMAIL` 或 `DEMO_PASSWORD` 不会自动开启演示模式
 
 ### 生产环境 Secrets
 
-Cloudflare 生产环境可以通过 Wrangler 或 Dashboard 设置 secrets：
+在 Cloudflare Workers 生产环境中，通过 Wrangler 或控制台设置密钥：
 
 ```bash
 openssl rand -base64 32
@@ -624,6 +566,6 @@ npx wrangler secret put AUTH_SECRET
 
 ## 接下来
 
-- [写作与内容组织](writing-and-organizing.md) —— 开始用 Jant
-- [主题定制](theming.md) —— 调整外观
-- [备份与恢复](backups.md) —— 准备好长期运行
+- [写作与内容组织](writing-and-organizing.md)：开始日常发布
+- [主题定制](theming.md)：调整配色、字体与自定义 CSS
+- [备份与恢复](backups.md)：做好长期运行备份
