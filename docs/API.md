@@ -7,7 +7,7 @@ Jant exposes a compact HTTP API for automations, content migration, settings too
 - Timestamps: Unix seconds
 - Auth: session cookies, Bearer API tokens, or an internal admin token for `/api/internal/*`
 
-For static export and round-trip import, also see [Export and Import](export-and-import.md). For backup planning, see [Backups](backups.md).
+For an overview and quickstart examples, see [Automation and API](automation-and-api.md). For static export and round-trip import, see [Export and import](export-and-import.md). For backup planning, see [Backups and recovery](backups.md). When having an AI assistant build an integration, point it to your site's `https://your-site.com/skill.md` or this page's raw Markdown at `https://jant.me/docs/API.md`.
 
 `/api/auth/*` is handled by better-auth and is primarily intended for browser auth flows, so it is not covered here.
 
@@ -60,7 +60,7 @@ Auth labels in this document:
 For scripts and integrations, create an API token from Settings:
 
 1. Sign in to Jant.
-2. Open `Settings -> API Tokens`.
+2. Open **Settings → API Tokens**.
 3. Create a token and copy it immediately.
 
 Use it as a Bearer token:
@@ -136,7 +136,7 @@ Auth resolution for both surfaces:
 
 - pass `Authorization: Bearer jnt_...` (issued under Settings → API Tokens), or
 - on local hosts, send the same value with `DEV_API_TOKEN` from `.dev.vars`.
-- the public posts and Threads endpoints under `/api/public/*` work without a token while `PUBLIC_API_ENABLED=true`.
+- the public read endpoints under `/api/public/*` (posts, Threads, collections, search, and read-only MCP) work without a token while `PUBLIC_API_ENABLED=true`.
 - `GET /api/discover/posts` works without a token while the site is listed in Discover, independent of `PUBLIC_API_ENABLED`.
 
 ### MCP
@@ -3289,6 +3289,8 @@ Notes:
 ## Common Workflows
 
 ### Publish a post with an uploaded image
+
+For small single-file uploads in scripts, one-shot `POST /api/upload` is shorter. Use the three-step session below for large files or browser direct uploads:
 
 1. Start an upload session:
 
