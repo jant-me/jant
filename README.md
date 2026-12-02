@@ -1,38 +1,46 @@
 # Jant
 
-[English](README.md) · [简体中文](README.zh-Hans.md)
+[English](README.md) · [简体中文](README.zh-Hans.md) · [Docs](https://jant.me/docs)
 
-> Live demo: [demo.jant.me](https://demo.jant.me) (demo credentials are pre-filled, data resets daily)
+> Live demo: [demo.jant.me](https://demo.jant.me) (credentials pre-filled, resets daily)
 >
-> You can also look at the author's blog as a real-world example: [www.owenyoung.com](https://www.owenyoung.com/)
+> Live example: [www.owenyoung.com](https://www.owenyoung.com/)
 
-Jant is a Tumblr-style blog for one author. It sits between a traditional blog and social media: posting feels as light as a status update, and what you post stays yours, the way a blog does. It has three basic formats, Note, Link, and Quote, and posts can be connected into Threads or grouped into Collections.
+Jant is a single-author personal blog built for lightweight, frequent publishing. It combines three native post formats (**Note**, **Link**, and **Quote**), **Threads** for connected thoughts, and **Collections** for organizing posts by topic — with everything hosted on your own domain and exportable as plain Markdown.
 
 ![Jant Home](https://jant-me-media.jant.me/assets/jant-home-800-0816.webp)
 
-The name comes from _Jantelagen_ — a concept from a 1933 Nordic satirical novel, often summarized as "don't show off, don't compare."
+The name comes from _Jantelagen_ (the Law of Jante), a Nordic concept often summarized as "don't show off, don't compare."
 
-If you're still on the fence about whether to start a blog, [this essay](docs/why-blog.md) might give you a reason.
+Still weighing whether a personal blog is worth keeping? Read [Why blog today?](docs/why-blog.md).
 
-## How to deploy
+## Deployment options
 
 | Option                                                 | Best for                               | Cost                         |
 | ------------------------------------------------------ | -------------------------------------- | ---------------------------- |
-| **[Self-host on Cloudflare](docs/deployment.md)**      | Running with very low maintenance cost | Usually within the free tier |
-| **[Self-host with Docker](docs/deployment-docker.md)** | You already have a server              | Whatever your server costs   |
-| **[Hosted Jant](docs/hosted.md)**                      | You don't want to deal with deployment | $10.46/year                  |
+| **[Self-host on Cloudflare](docs/deployment.md)**      | Minimal maintenance with no server     | Usually within the free tier |
+| **[Self-host with Docker](docs/deployment-docker.md)** | Running on your own server             | Your server cost             |
+| **[Hosted Jant](docs/hosted.md)**                      | Skipping deployment and infrastructure | $10.46/year                  |
 
-All three run the same open-source code. You can move content between them via [export and import](docs/export-and-import.md) or [GitHub Sync](docs/github-sync.md).
+All three run the same open-source code. Move between them anytime with [Export and import](docs/export-and-import.md) or [GitHub Sync](docs/github-sync.md).
 
 ## Quick start
+
+### Install with an AI assistant
+
+Send this prompt to Claude Code, Codex, or another assistant that can run commands:
+
+```text
+Read https://jant.me/docs/install.md and help me set up a Jant site.
+```
+
+See [Install with an AI assistant](docs/install.md).
 
 ### Deploy on Cloudflare
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/jant-me/jant-starter)
 
-The fastest path is the Cloudflare one-click deploy button — it starts from the Jant starter repo and walks you through the required fields. Full instructions in [Deploy on Cloudflare](docs/deployment.md).
-
-### Create with the CLI
+Or scaffold a project locally with the CLI:
 
 ```bash
 npm create jant@latest my-site
@@ -40,56 +48,51 @@ cd my-site
 npm run dev
 ```
 
-Open `http://localhost:3000` and complete the first-run setup in the browser.
+Open `http://localhost:3000` to finish first-run setup, then run `npm run deploy` to provision D1 and R2 and deploy to Cloudflare Workers. Full guide: [Deploy on Cloudflare](docs/deployment.md).
 
 ### Deploy with Docker
 
-- Docker image: [`owenyoung/jant`](https://hub.docker.com/r/owenyoung/jant)
+- Image: [`owenyoung/jant`](https://hub.docker.com/r/owenyoung/jant)
 - Guide: [Deploy with Docker](docs/deployment-docker.md)
 
 ### Use Hosted Jant
 
-The official hosted service [jant.me](https://jant.me) runs the same code as the self-hosted versions, with automatic HTTPS, custom domains, and media storage on top. See [Use Hosted Jant](docs/hosted.md).
+[jant.me](https://jant.me) runs the same open-source code with automatic HTTPS, custom domains, and managed media storage. See [Use Hosted Jant](docs/hosted.md).
 
-## Features
+## Key features
 
 ### Publishing and broadcasting are separate
 
-Most blog systems treat "published" and "broadcast" as a single decision — you post something, and it lands in your RSS feed, your subscribers' readers, and your homepage timeline at the same moment. Jant separates publishing from broadcasting: each post chooses its distribution — hidden from Latest, shown on Latest, or marked Featured to enter `/feed` and push to RSS.
+Most blogs couple publishing with subscriber delivery: hitting publish pushes every entry straight to RSS and the homepage. Jant separates the two. Every post chooses its visibility (`Public`, `Hidden from Latest`, `Unlisted`, or `Private`), and an independent **Featured** flag decides what enters the default `/feed`. Everyday notes stay on the site without flooding subscribers.
 
-### Writing experience
+### Fast, low-friction writing
 
-A traditional blog gives you a form: title, body, category, tags, excerpt, SEO, cover image. That's an interface for managing content, not for writing. Jant takes the cue from Twitter and Threads instead — title is optional, you can extend any post into a Thread later, and publishing is a single action.
+Traditional blogs open onto a CMS form (title, excerpt, categories, tags, SEO, cover image). Jant's composer keeps publishing to a single step: titles are optional, any post can be extended into a Thread later, and **Note**, **Link**, and **Quote** are first-class formats rather than workarounds on one article template.
 
 ![Jant compose screen](https://jant-me-media.jant.me/assets/jant-compose-800-0816.webp)
 
-Jant also borrows one of Tumblr's instincts: Note, Link, and Quote are three native formats, not subtypes wedged into a single article template.
+### Bidirectional GitHub Sync
 
-### GitHub Sync
+Every edit in Jant commits as Markdown to your GitHub repository, and edits pushed to GitHub sync back to the site. Each post retains a full Git history.
 
-Every edit in Jant commits as Markdown to your own GitHub repo, and edits made on GitHub flow back to the site. Each post carries a full Git history.
+The synced repository is also a complete Hugo site with theme, config, and navigation that builds independently with `hugo build`:
 
-More importantly, **the repo itself is a complete Hugo site** — with theme, config, and navigation — that you can `hugo build` independently. One sync gives you all of these at once:
-
-- **An AI-friendly file interface**: a directory of plain Markdown is more natural than an API or MCP for an AI agent — read, edit, commit, no API client required.
-- **A backup**: detached from Jant, the repo still builds into the same site. Media files stay in your storage and aren't in the repo, so [back them up](docs/backups.md) as well.
-- **A static-hosting fallback**: hook it up to GitHub Actions, Cloudflare Pages, or Netlify and host it as a static site.
+- **File-based AI workflow**: coding agents can read, edit, and commit Markdown directly in Git.
+- **Portable backup**: rebuild the site independently of Jant (media stays in object storage; see [Backups and recovery](docs/backups.md)).
+- **Static fallback**: deploy the repository directly to Cloudflare Pages, GitHub Pages, or Netlify anytime.
 
 See [GitHub Sync](docs/github-sync.md) and [Export and import](docs/export-and-import.md).
 
-### Full list
+### Feature summary
 
-- Three formats: Note, Link, Quote
-- Threads: a continuous train of thought can keep going, with no need to pad it into an essay
-- Collections: curated by topic — closer to a bookshelf than to tags
-- Media attachments: images, video, audio, Markdown, documents, code snippets
-- Ratings: rate books, films, podcasts, and articles
-- Featured / Latest split: publishing is not the same as broadcasting
-- Search, archive page, RSS
-- Built-in themes, font themes, custom CSS
-- Bidirectional GitHub Sync: content auto-commits to your repo, and the repo itself is a Hugo site
-- API and MCP: automate publishing, imports, and maintenance — built for [AI agents](docs/automation-and-api.md)
-- Hugo static site export: you can [leave with your content](docs/export-and-import.md) anytime
+- **Formats**: Note, Link, Quote, plus optional star ratings for books, films, podcasts, and articles
+- **Organization**: Threads, curated Collections, rule-based Smart Collections, custom URLs with automatic `301` redirects
+- **Visibility & feeds**: 4 visibility levels, separate Featured flag, Atom feeds per view/Collection/filter, Jant Discover support
+- **Media**: images, video, audio, Markdown, documents, and code attachments
+- **Multilingual**: per-language URL prefixes, feeds, language switcher, and linked post translations
+- **Appearance & analytics**: built-in color and font themes, Custom CSS, code injection, lightweight privacy-first Stats
+- **AI & automation**: HTTP JSON API, MCP (`/api/mcp` with OAuth 2.1 and Bearer tokens), `/skill.md`, `/llms.txt`, native Markdown views (`/{path}.md` and `Accept: text/markdown`), Telegram bot publishing
+- **Data ownership**: bidirectional GitHub Sync and one-shot Hugo static site export
 
 ## Documentation
 
@@ -98,6 +101,7 @@ See [GitHub Sync](docs/github-sync.md) and [Export and import](docs/export-and-i
 - [Why blog today?](docs/why-blog.md)
 - [Introduction](docs/overview.md)
 - [Getting started](docs/getting-started.md)
+- [Install with an AI assistant](docs/install.md)
 
 ### Run your site
 
@@ -105,10 +109,15 @@ See [GitHub Sync](docs/github-sync.md) and [Export and import](docs/export-and-i
 - [Deploy with Docker](docs/deployment-docker.md)
 - [Use Hosted Jant](docs/hosted.md)
 - [Configuration](docs/configuration.md)
+- [Command line](docs/cli.md)
+- [Upgrading](docs/upgrading.md)
 
 ### Use your site
 
 - [Writing and organizing](docs/writing-and-organizing.md)
+- [Multilingual content](docs/multilingual.md)
+- [Feeds](docs/feeds.md)
+- [Stats](docs/stats.md)
 - [GitHub Sync](docs/github-sync.md)
 - [Theming](docs/theming.md)
 - [Code injection](docs/code-injection.md)
@@ -122,11 +131,13 @@ See [GitHub Sync](docs/github-sync.md) and [Export and import](docs/export-and-i
 ### Reference
 
 - [FAQ](docs/faq.md)
+- [Compatibility](docs/compatibility.md)
 - [API Reference](docs/API.md)
+- [Reading a Jant feed](docs/feed-reading.md)
 
 ## Development
 
-The Jant repo uses [mise](https://mise.jdx.dev/) to manage development dependencies and tasks.
+Jant uses [mise](https://mise.jdx.dev/) to manage development toolchains and tasks:
 
 ```bash
 git clone https://github.com/jant-me/jant.git
@@ -136,7 +147,7 @@ pnpm install
 mise run dev
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the contribution workflow.
 
 ## License
 

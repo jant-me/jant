@@ -1,40 +1,48 @@
 # Jant
 
-[English](README.md) · [简体中文](README.zh-Hans.md)
+[English](README.md) · [简体中文](README.zh-Hans.md) · [文档站](https://jant.me/zh-hans/docs)
 
-> 在线演示：[demo.jant.me](https://demo.jant.me)（演示账号已自动填充，数据每日清空）
+> 在线演示：[demo.jant.me](https://demo.jant.me)（演示账户已自动填充，数据每日清空）
 >
-> 你也可以查看作者的博客作为参考：[www.owenyoung.com](https://www.owenyoung.com/)
+> 实际站点示例：[www.owenyoung.com](https://www.owenyoung.com/)
 >
-> 可以加入 [Jant 作者群](https://jant.me/zh-hans/contact#wechat)，群内会讨论 Jant、写作和阅读等话题。
+> 交流与反馈：欢迎加入 [Jant 作者群](https://jant.me/zh-hans/contact#wechat)
 
-Jant 是一个为单作者设计的轻博客，介于传统博客和社交媒体之间：表达像发动态一样轻，内容又像博客一样归你自己。它有 Note、Link、Quote 三种基本格式，帖子可以串成 Thread，也可以归到 Collection 里。
+Jant 是一个为单作者设计的个人轻博客系统。它提供三种原生内容格式（**Note**、**Link**、**Quote**），支持用 **Thread** 串联连续思考、用 **合集（Collection）** 按主题归类内容，所有数据运行在你自己的域名下并可随时导出为纯 Markdown。
 
-<img width="1386" height="1680" alt="image" src="https://github.com/user-attachments/assets/578c65c8-d357-426b-9211-92424afd1ec4" />
+<img width="1386" height="1680" alt="Jant 首页示例" src="https://github.com/user-attachments/assets/578c65c8-d357-426b-9211-92424afd1ec4" />
 
-名字来自 _Jantelagen_（詹代法则）——出自一部 1933 年的北欧讽刺小说，常被概括为"别炫耀、别攀比"。
+名字来自 _Jantelagen_（扬特法则）——出自 1933 年的北欧讽刺小说，常被概括为「别炫耀、别攀比」。
 
-如果你还没想好要不要写博客，[这篇文章](docs/zh-Hans/why-blog.md)或许能给你一个理由。
+如果你还在考虑要不要开一个博客，可以先读[为什么今天仍然值得写博客？](docs/zh-Hans/why-blog.md)。
 
 ## 部署方式
 
-| 方式                                                   | 适合谁                   | 成本             |
-| ------------------------------------------------------ | ------------------------ | ---------------- |
-| **[Cloudflare 自托管](docs/zh-Hans/deployment.md)**    | 想用极低维护成本运行的人 | 通常在免费额度内 |
-| **[Docker 自托管](docs/zh-Hans/deployment-docker.md)** | 有自己服务器的人         | 你的服务器成本   |
-| **[Jant 托管](docs/zh-Hans/hosted.md)**                | 不想处理部署的人         | $10.46 / 年起    |
+| 方式                                                   | 适合谁               | 成本             |
+| ------------------------------------------------------ | -------------------- | ---------------- |
+| **[Cloudflare 自托管](docs/zh-Hans/deployment.md)**    | 希望免服务器、低维护 | 通常在免费额度内 |
+| **[Docker 自托管](docs/zh-Hans/deployment-docker.md)** | 已有自己的服务器     | 你的服务器成本   |
+| **[Jant 托管](docs/zh-Hans/hosted.md)**                | 不想处理部署与运维   | $10.46/年        |
 
-三种方式跑的是同一份开源代码，内容可以通过 [导入导出](docs/zh-Hans/export-and-import.md) 或 [GitHub 同步](docs/zh-Hans/github-sync.md) 迁移。
+三种方式运行的是同一份开源代码，随时可以通过[导出与导入](docs/zh-Hans/export-and-import.md)或[GitHub 同步](docs/zh-Hans/github-sync.md)互相迁移。
 
 ## 快速开始
+
+### 用 AI 助手安装
+
+把下面这句话发给 Claude Code、Codex 等可以执行命令的 AI 助手：
+
+```text
+阅读 https://jant.me/docs/install.md 并帮我部署一个 Jant 站点。
+```
+
+详见[用 AI 助手安装（英文）](docs/install.md)。
 
 ### 部署到 Cloudflare
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/jant-me/jant-starter)
 
-最快的路径是用 Cloudflare 一键部署按钮——它会从 Jant starter 仓库开始，引导你填写所需字段。完整说明见 [使用 Cloudflare 部署](docs/zh-Hans/deployment.md)。
-
-### 用 CLI 创建
+也可以先用 CLI 在本地创建项目：
 
 ```bash
 npm create jant@latest my-site
@@ -42,56 +50,51 @@ cd my-site
 npm run dev
 ```
 
-打开 `http://localhost:3000`，在浏览器里完成初始设置。
+打开 `http://localhost:3000` 完成本地初始化，随后运行 `npm run deploy` 即可自动创建 D1 和 R2 并部署到 Cloudflare Workers。完整步骤见[使用 Cloudflare 部署](docs/zh-Hans/deployment.md)。
 
 ### 使用 Docker 部署
 
-- Docker 镜像：[`owenyoung/jant`](https://hub.docker.com/r/owenyoung/jant)
+- 镜像：[`owenyoung/jant`](https://hub.docker.com/r/owenyoung/jant)
 - 指南：[使用 Docker 部署](docs/zh-Hans/deployment-docker.md)
 
 ### 使用 Jant 托管
 
-官方托管 [jant.me](https://jant.me) 和自托管跑的是同一份代码，额外提供自动 HTTPS、自定义域名和媒体存储。详见 [使用 Jant 托管](docs/zh-Hans/hosted.md)。
+官方托管服务 [jant.me](https://jant.me/zh-hans) 运行与自托管完全相同的代码，开箱提供自动 HTTPS、自定义域名与媒体存储。详见[使用 Jant 托管](docs/zh-Hans/hosted.md)。
 
-## 功能
+## 核心特性
 
 ### 发布与推送分离
 
-大多数博客系统把"已发布"和"推送到 RSS"当成同一个决定——发出去就意味着同时进入 RSS。Jant 把发布和推送到 RSS 分开：每篇帖子都可以选择分发方式——不出现在 Latest、出现在 Latest，或标为 Featured 进入 `/feed` 并推送到 RSS。
+大多数博客系统把「发布」和「推送给订阅者」绑在一起——一发出去就同时进入首页和 RSS。Jant 将两者分开：每篇帖子独立选择可见性（`Public`、`Hidden from Latest`、`Unlisted` 或 `Private`），同时由独立的 **Featured** 开关决定是否进入默认 `/feed`。日常短记录留在站点上，不打扰订阅者。
 
-### 写作体验
+### 轻量直接的写作体验
 
-传统博客（比如 Wordpress) 会为用户 提供一个后台系统，如果你要发布一片文章，你需要填写一系列表单：标题、正文、分类、标签、摘要和 SEO 等，但是这是企业管理内容的界面，不是个人写东西的界面。Jant 借鉴了 Twitter 和 Threads 的做法——标题可选，随时追加成 Thread，发布只需要一个动作。
+传统博客（如 WordPress）打开是一套面向内容管理的表单：标题、摘要、分类、标签、SEO、封面图。Jant 保持单步发布的轻快感：标题可选，任意帖子随时可以继续回复成 Thread，**Note**、**Link** 和 **Quote** 是三种原生格式，而不是硬塞进同一套文章模板里的变体。
 
 ![Jant 撰写界面](https://jant-me-media.jant.me/assets/jant-compose-800-0816.webp)
 
-另外，Jant 借鉴了 Tumblr 的一个直觉：Note、Link、Quote 是三种原生格式，不是套在统一文章模板里的子类型。
+### GitHub 双向同步
 
-### GitHub 同步
+在 Jant 中的每次编辑都会自动以 Markdown 提交到你自己的 GitHub 仓库；在 GitHub 上修改已有文章也会同步回站点。每篇帖子都保留完整的 Git 历史。
 
-每次在 Jant 里编辑，内容都会自动以 Markdown commit 到你自己的 GitHub 仓库；在 GitHub 上修改文件也会同步回站点。每篇帖子都拥有完整的 Git 版本历史。
+同步仓库本身也是一个完整的 Hugo 站点（含主题、配置和导航），可以脱离 Jant 直接执行 `hugo build`：
 
-更重要的是，**这个仓库本身就是一个完整的 Hugo 站点**——带主题、配置、导航，可以独立 `hugo build`。一份同步同时是：
+- **面向 AI 的文件接口**：编程助手可以直接在 Git 仓库里读写和提交 Markdown。
+- **独立备份**：脱离 Jant 仍可构建完整站点（媒体文件存放在对象存储中，请另行[备份](docs/zh-Hans/backups.md)）。
+- **静态托管退路**：随时接入 Cloudflare Pages、GitHub Pages 或 Netlify 作为静态站点托管。
 
-- **AI 可读的文件接口**：纯 Markdown 目录比 API 或 MCP 更自然，AI agent 直接读改提交，不需要 API 客户端。
-- **备份**：脱离 Jant 也能 build 出和站点一致的产物。媒体文件留在你的存储里，不进仓库，要另外[备份](docs/zh-Hans/backups.md)。
-- **静态托管的退路**：接 GitHub Actions、Cloudflare Pages、Netlify 任意一个就能当静态站点 host。
+详见[GitHub 同步](docs/zh-Hans/github-sync.md)和[导出与导入](docs/zh-Hans/export-and-import.md)。
 
-详见 [GitHub 同步](docs/zh-Hans/github-sync.md) 和 [导出与导入](docs/zh-Hans/export-and-import.md)。
+### 完整功能一览
 
-### 完整列表
-
-- 三种格式：Note、Link、Quote
-- Threads：连续的想法可以延续，不必凑成长文
-- Collections：按主题策展，更像书架而不是标签
-- 媒体附件：图片、视频、音频、Markdown、文档、代码片段
-- 评分：给书、电影、播客、文章打分
-- Featured / Latest 分离：发布不等于推送
-- 搜索、归档页、RSS
-- 内建主题、字体主题、自定义 CSS
-- GitHub 双向同步：内容自动 commit 到你的仓库，仓库本身就是 Hugo 站点
-- API 与 MCP：自动化发布、导入、维护，适合 [AI agent 调用](docs/zh-Hans/automation-and-api.md)
-- Hugo 静态站点导出：你随时可以[带着内容](docs/zh-Hans/export-and-import.md)离开
+- **内容格式**：Note、Link、Quote，支持给书籍、电影、播客、文章打星级评分
+- **内容组织**：Thread、策展合集（Collection）、按规则自动归类的智能合集、支持自动 `301` 跳转的自定义 URL
+- **可见性与订阅**：4 种可见性级别、独立的 Featured 开关、按页面/合集/筛选条件生成的 Atom feeds、Jant Discover 收录
+- **媒体附件**：图片、视频、音频、Markdown、文档与代码片段
+- **多语言**：按语言分前缀、独立订阅源、语言切换器与帖子译文关联
+- **外观与统计**：内置配色与字体主题、Custom CSS、代码注入、无 Cookie 轻量浏览统计
+- **AI 与自动化**：HTTP JSON API、MCP（`/api/mcp`，支持 OAuth 2.1 和 Bearer 令牌）、`/skill.md`、`/llms.txt`、原生 Markdown 视图（`/{path}.md` 与 `Accept: text/markdown`）、Telegram 机器人发帖
+- **数据主权**：GitHub 双向同步与一键导出为 Hugo 静态站点
 
 ## 文档
 
@@ -100,6 +103,7 @@ npm run dev
 - [为什么今天仍然值得写博客？](docs/zh-Hans/why-blog.md)
 - [简介](docs/zh-Hans/overview.md)
 - [开始使用](docs/zh-Hans/getting-started.md)
+- [用 AI 助手安装（英文）](docs/install.md)
 
 ### 运行你的站点
 
@@ -107,10 +111,15 @@ npm run dev
 - [使用 Docker 部署](docs/zh-Hans/deployment-docker.md)
 - [使用 Jant 托管](docs/zh-Hans/hosted.md)
 - [配置](docs/zh-Hans/configuration.md)
+- [命令行](docs/zh-Hans/cli.md)
+- [升级](docs/zh-Hans/upgrading.md)
 
 ### 使用你的站点
 
 - [写作与内容组织](docs/zh-Hans/writing-and-organizing.md)
+- [多语言内容](docs/zh-Hans/multilingual.md)
+- [Feed](docs/zh-Hans/feeds.md)
+- [统计](docs/zh-Hans/stats.md)
 - [GitHub 同步](docs/zh-Hans/github-sync.md)
 - [主题定制](docs/zh-Hans/theming.md)
 - [代码注入](docs/zh-Hans/code-injection.md)
@@ -124,11 +133,13 @@ npm run dev
 ### 参考
 
 - [常见问题](docs/zh-Hans/faq.md)
+- [兼容性](docs/zh-Hans/compatibility.md)
 - [API 参考（英文）](docs/API.md)
+- [读取 Jant feed（英文）](docs/feed-reading.md)
 
 ## 开发
 
-Jant 仓库使用 [mise](https://mise.jdx.dev/) 管理开发依赖和任务。
+Jant 使用 [mise](https://mise.jdx.dev/) 管理开发环境和任务：
 
 ```bash
 git clone https://github.com/jant-me/jant.git
