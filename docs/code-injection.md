@@ -1,25 +1,37 @@
 # Code injection
 
-Code injection embeds external resources like analytics, fonts, comments, and widgets into your site. Find it under **Settings > Advanced > Code Injection**.
+Code injection embeds external HTML, CSS, or scripts—such as comments, analytics, and custom fonts—under **Settings → Advanced → Code Injection**.
 
-Two injection slots:
+Two slots are available:
 
-| Slot        | Injection point  | Best for                                                                       |
-| ----------- | ---------------- | ------------------------------------------------------------------------------ |
-| Site Header | Before `</head>` | Things that must load early: analytics, custom meta tags, fonts, CSS           |
-| Site Footer | Before `</body>` | Things that must not block rendering: chat widgets, comments, deferred scripts |
+| Slot        | Inserted before | Typical use                                         |
+| ----------- | --------------- | --------------------------------------------------- |
+| Site Header | `</head>`       | Analytics, custom `<meta>` tags, fonts, stylesheets |
+| Site Footer | `</body>`       | Comments, chat widgets, deferred scripts            |
 
-Injected content appears on **every public page** — every route outside settings. It is written into the HTML verbatim, which means:
+Injected HTML is rendered verbatim on every page:
 
-- Injected scripts can read and write everything in the visitor's browser — cookies, localStorage, form input. Only paste sources you trust.
-- A broken tag will break the page. Check the browser console after editing.
-- Injected scripts affect first-paint performance. If something can be deferred, keep it out of the header.
+- Scripts have full access to the browser context (cookies, `localStorage`, form inputs). Only embed trusted sources.
+- Malformed tags can break page layout; check the browser console after saving.
+- Header scripts can delay first paint; place non-critical scripts in **Site Footer**.
+
+## Generate code snippets with AI
+
+This page is also served as raw Markdown at `https://jant.me/docs/code-injection.md`, so an AI assistant can follow Jant's exact mount slot (`[data-post-end]`), canonical URL handling for Threads, and header/footer placement rules.
+
+Send a prompt like this to Claude, ChatGPT, Claude Code, or Codex (replace the requirement with whatever service you are embedding):
+
+```text
+Read https://jant.me/docs/code-injection.md and write a Site Footer snippet for my Jant blog to embed <comment / analytics / widget service>. Mount post-only widgets into [data-post-end], use the canonical path for Threads, and tell me which slot (Site Header or Site Footer) to paste it into.
+```
+
+Paste the result into **Settings → Advanced → Code Injection** and save. If your coding agent is already connected via your site's `/skill.md` and an API token, it can update the setting directly.
 
 ## giscus (GitHub Discussions comments)
 
-When configuring on [giscus.app](https://giscus.app), set **Page ↔ Discussions Mapping** to "Discussion title contains a specific term". Put any placeholder in the term box — the script below overrides it dynamically. Note the `data-repo`, `data-repo-id`, `data-category`, and `data-category-id` values giscus gives you.
+On [giscus.app](https://giscus.app), set **Page ↔ Discussions Mapping** to "Discussion title contains a specific term" with any placeholder term (the script below sets it dynamically). Copy the generated `data-repo`, `data-repo-id`, `data-category`, and `data-category-id` values.
 
-Paste the following into **Site Footer**:
+Paste into **Site Footer**:
 
 ```html
 <script>
@@ -52,19 +64,18 @@ Paste the following into **Site Footer**:
 </script>
 ```
 
-Key points:
+How it works:
 
-- Mounting through the `[data-post-end]` slot inherits the body column width and left alignment automatically. The element is absent on non-post pages, which acts as a built-in page guard.
-- `data-mapping="specific"` paired with the dynamic `term` turns giscus's "search discussions by term" mode into an exact match.
-- The `term` reads from `<link rel="canonical">`'s path, not `location.pathname`. In Jant, all child URLs inside a thread share one canonical (pointing at the thread root), so the whole thread maps to a single discussion.
-- `data-strict="1"` disables GitHub's fuzzy search, so different threads aren't accidentally collapsed into the same discussion.
-- `data-theme="preferred_color_scheme"` follows Jant's light / dark mode automatically.
+- `[data-post-end]` mounts comments inside the post column and only exists on post pages.
+- `term` uses `<link rel="canonical">` rather than `location.pathname`, so every reply URL in a Thread maps to the same Discussion.
+- `data-mapping="specific"` with `data-strict="1"` disables fuzzy matching so separate Threads never merge into one Discussion.
+- `data-theme="preferred_color_scheme"` tracks light and dark mode automatically.
 
-The first time someone visits a thread, giscus won't find a matching Discussion and shows "This post has no discussions yet". Once the first comment is posted, GitHub creates a Discussion automatically with the canonical path as its title, and later visits hit it.
+A Discussion is created automatically on GitHub once the first comment is posted.
 
 ## Disqus
 
-Paste the following into **Site Footer** and replace `YOUR-SHORTNAME` with your Disqus shortname:
+Paste into **Site Footer** and replace `YOUR-SHORTNAME` with your Disqus shortname:
 
 ```html
 <script>
@@ -94,13 +105,11 @@ Paste the following into **Site Footer** and replace `YOUR-SHORTNAME` with your 
 </script>
 ```
 
-Using the canonical path for `page.identifier` instead of `location.pathname` lets every child URL inside a thread share the same comment thread.
+Using the canonical path for `page.identifier` ensures all reply URLs in a Thread share one comment thread.
 
 ## Site analytics
 
-Jant counts page views on its own; see [Stats](stats.md). An external service adds what Jant does not keep: unique visitors, countries, devices.
-
-Analytics scripts are usually load-time sensitive — put them in **Site Header**.
+Jant includes built-in page view counts (see [Stats](stats.md)). Add an external analytics script in **Site Header** if you also want unique visitors, geography, or device metrics.
 
 **Plausible**:
 
@@ -139,11 +148,9 @@ Analytics scripts are usually load-time sensitive — put them in **Site Header*
 </script>
 ```
 
-Replace `G-XXXXXXXXXX` with the Measurement ID from GA4 Admin → Data Streams. GA4 is heavier than Plausible or Umami and writes cookies for cross-session tracking; if you want to avoid cookies, go with Plausible or Umami.
+Replace `G-XXXXXXXXXX` with your Measurement ID from GA4 **Admin → Data Streams**. Unlike Plausible and Umami, GA4 sets cookies for cross-session tracking.
 
-None of these need event configuration — `pageview` is reported on every full page load, and Jant is a server-rendered multi-page site, so it works out of the box.
-
-If you only want to track public pages and skip settings, add a guard:
+Because Jant is server-rendered, standard pageview tracking works without extra SPA configuration. To exclude `/settings` pages (or your own signed-in visits), guard the script before injecting it:
 
 ```html
 <script>
@@ -159,7 +166,7 @@ If you only want to track public pages and skip settings, add a guard:
 
 ## Custom fonts
 
-When the built-in font themes aren't enough, load fonts from Google Fonts or self-hosted sources. Put the font declaration in **Site Header**:
+Load Google Fonts or self-hosted stylesheets in **Site Header**:
 
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -170,7 +177,7 @@ When the built-in font themes aren't enough, load fonts from Google Fonts or sel
 />
 ```
 
-Then apply the fonts to Jant's typography variables in **Custom CSS**:
+Then assign them to Jant's typography variables under **Settings → Custom CSS**:
 
 ```css
 :root {
@@ -179,9 +186,9 @@ Then apply the fonts to Jant's typography variables in **Custom CSS**:
 }
 ```
 
-For the full variable list, see [Theming § Typography variables](theming.md#typography-variables).
+See [Theming § Typography variables](theming.md#typography-variables) for the full list.
 
 ## What's next
 
-- [Theming](theming.md) — list of CSS variables and font variables
-- [FAQ](faq.md) — comments comparison, multilingual sites, SEO
+- [Theming](theming.md): CSS and typography variables
+- [FAQ](faq.md): comments, multilingual sites, and SEO

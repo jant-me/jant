@@ -1,25 +1,37 @@
 # 代码注入
 
-代码注入用来把统计、字体、评论、widget 这类外部资源嵌进站点，路径 **Settings → 高级 → 代码注入**。
+代码注入用于在站点中嵌入第三方 HTML、CSS 或脚本（如评论、外部统计和自定义字体），位置在 **Settings → 高级 → 代码注入**。
 
-两个注入槽：
+提供两个注入位置：
 
-| 槽位     | 注入位置       | 适合放什么                                                |
-| -------- | -------------- | --------------------------------------------------------- |
-| 网站头部 | `</head>` 之前 | 必须早加载的内容：网站统计、自定义 meta 标签、字体、CSS   |
-| 网站页脚 | `</body>` 之前 | 不能阻塞渲染的内容：聊天 widget、评论组件、延迟加载的脚本 |
+| 位置     | 插入点         | 适用场景                                     |
+| -------- | -------------- | -------------------------------------------- |
+| 网站头部 | `</head>` 之前 | 统计脚本、自定义 `<meta>` 标签、字体、样式表 |
+| 网站页脚 | `</body>` 之前 | 评论组件、聊天插件、延迟加载脚本             |
 
-注入的内容会出现在**每个公开页面**，也就是 settings 之外的所有路由。它直接以原样写入 HTML——这意味着：
+注入内容会原样输出到站点每个页面：
 
-- 注入的脚本能读写访客浏览器里的一切——cookie、localStorage、表单输入。只贴你信得过的来源。
-- 错写的标签会破坏页面结构。改完后建议在浏览器里看一眼控制台。
-- 注入的脚本会影响首屏性能。能延迟加载的就别放头部。
+- 脚本拥有完整的浏览器上下文权限（cookie、`localStorage`、表单输入），只嵌入可信来源。
+- 标签未闭合会破坏页面结构，保存后建议检查浏览器控制台。
+- 头部脚本可能拖慢首屏渲染，非关键脚本放在**网站页脚**。
+
+## 用 AI 生成注入代码
+
+本页同时提供纯 Markdown 版本（`https://jant.me/docs/code-injection.md`），可以直接交给 AI 按 Jant 的挂载插槽（`[data-post-end]`）、Thread 的 canonical 路径和头尾位置规范生成代码。
+
+向 Claude、ChatGPT、Claude Code 或 Codex 发送类似提示词（按需替换要接入的服务）：
+
+```text
+阅读 https://jant.me/docs/code-injection.md 并为我的 Jant 博客生成接入 <评论 / 统计 / 字体服务> 的注入代码。只在帖子页显示的组件挂载到 [data-post-end]，评论按 canonical 路径关联 Thread，并说明应粘贴到网站头部还是网站页脚。
+```
+
+将生成的代码粘贴到 **Settings → 高级 → 代码注入** 对应位置保存即可。如果 AI 助手已通过站点的 `/skill.md` 和 API 令牌连接，也可以直接由它更新设置。
 
 ## giscus（GitHub Discussions 评论）
 
-在 [giscus.app](https://giscus.app) 配置时，**Page ↔ Discussions Mapping** 选 "Discussion title contains a specific term"，term 框随便填一个占位符——下面的脚本会动态覆盖它。记下 giscus 给的 `data-repo`、`data-repo-id`、`data-category`、`data-category-id`。
+在 [giscus.app](https://giscus.app) 配置时，将 **Page ↔ Discussions Mapping** 设为 `Discussion title contains a specific term`，term 填任意占位值（下方脚本会动态覆盖）。记下生成的 `data-repo`、`data-repo-id`、`data-category` 和 `data-category-id`。
 
-把下面的代码贴进 **网站页脚**：
+将以下代码粘贴到**网站页脚**：
 
 ```html
 <script>
@@ -52,19 +64,18 @@
 </script>
 ```
 
-要点：
+说明：
 
-- 通过 `[data-post-end]` 插槽挂载，自动跟正文列宽和左边对齐；非帖子页面没有这个元素，等于内置的页面守卫。
-- `data-mapping="specific"` 配合动态 term，把 giscus 的「按术语搜讨论」模式当成精确匹配用。
-- term 取自 `<link rel="canonical">` 的路径，而不是 `location.pathname`。Jant 中同一条 thread 的所有 child URL 共用一个 canonical（指向根帖），这样整条 thread 落到同一份讨论上。
-- `data-strict="1"` 关闭 GitHub 模糊搜索，避免把不同 thread 误匹配到一起。
-- `data-theme="preferred_color_scheme"` 跟随 Jant 的浅 / 深色模式自动切换。
+- `[data-post-end]` 插槽自动对齐正文栏宽，且仅出现在帖子详情页。
+- `term` 读取 `<link rel="canonical">` 而非 `location.pathname`，保证同一条 Thread 的所有回复链接对应同一个 Discussion。
+- `data-mapping="specific"` 配合 `data-strict="1"` 关闭模糊匹配，避免不同 Thread 混到同一个 Discussion。
+- `data-theme="preferred_color_scheme"` 自动跟随浅色 / 深色模式。
 
-第一次访问某条 thread 时，giscus 找不到匹配的 Discussion，会显示 "This post has no discussions yet"。第一个评论提交后 GitHub 自动创建一条 Discussion，标题就是 canonical 路径，之后访问命中。
+提交第一条评论时，GitHub 会自动以 canonical 路径为标题创建对应 Discussion。
 
 ## Disqus
 
-把下面的代码贴进 **网站页脚**，把 `YOUR-SHORTNAME` 换成你的 Disqus shortname：
+将以下代码粘贴到**网站页脚**，并把 `YOUR-SHORTNAME` 替换为你的 Disqus shortname：
 
 ```html
 <script>
@@ -94,13 +105,11 @@
 </script>
 ```
 
-`page.identifier` 用 canonical 路径而不是 `location.pathname`，让 thread 内的所有 child URL 共享同一份评论。
+`page.identifier` 使用 canonical 路径，保证同一条 Thread 内的所有子链接共用同一组评论。
 
 ## 网站统计
 
-Jant 自带页面浏览量统计，见[统计](stats.md)。外部统计服务能补上 Jant 不保存的数据：独立访客、国家、设备。
-
-统计代码通常对加载时机敏感，放 **网站头部**。
+Jant 内置页面浏览量统计（见[统计](stats.md)）。如需独立访客、地域、设备等指标，可将第三方统计代码放入**网站头部**。
 
 **Plausible**：
 
@@ -139,11 +148,9 @@ Jant 自带页面浏览量统计，见[统计](stats.md)。外部统计服务能
 </script>
 ```
 
-把 `G-XXXXXXXXXX` 换成 GA4 后台 → 管理 → 数据流里的 Measurement ID。GA4 比 Plausible / Umami 重一些，并且会写入用于跨会话识别的 Cookie；如果不希望用 Cookie，建议用 Plausible 或 Umami。
+将 `G-XXXXXXXXXX` 替换为 GA4 后台 **管理 → 数据流** 中的 Measurement ID。GA4 会写入跨会话 Cookie；如希望免 Cookie 统计，优先选用 Plausible 或 Umami。
 
-上面这些都不需要单独配置事件——`pageview` 在每次完整页面加载时自动上报，Jant 是服务端渲染的多页站，默认就工作。
-
-如果只想统计公开页面、跳过 settings，可以加一层守卫：
+Jant 为服务端渲染多页应用，无需额外配置 SPA 路由事件。若只想统计公开页面并跳过 `/settings`，可在加载前加条件判断：
 
 ```html
 <script>
@@ -159,7 +166,7 @@ Jant 自带页面浏览量统计，见[统计](stats.md)。外部统计服务能
 
 ## 自定义字体
 
-如果内建字型主题不够用，可以从 Google Fonts 或自托管字体加载。**网站头部** 放字体声明：
+在**网站头部**加载 Google Fonts 或自托管字体样式表：
 
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -170,7 +177,7 @@ Jant 自带页面浏览量统计，见[统计](stats.md)。外部统计服务能
 />
 ```
 
-然后在 **Custom CSS** 里把字体应用到 Jant 的排版变量上：
+再到 **Settings → Custom CSS** 中覆盖排版变量：
 
 ```css
 :root {
@@ -179,9 +186,9 @@ Jant 自带页面浏览量统计，见[统计](stats.md)。外部统计服务能
 }
 ```
 
-变量列表见 [主题定制](theming.md#排版变量)。
+完整变量见[主题定制 § 排版变量](theming.md#排版变量)。
 
 ## 接下来
 
-- [主题定制](theming.md) —— CSS 变量、字体变量列表
-- [常见问题](faq.md) —— 评论方案对比、多语言、SEO
+- [主题定制](theming.md)：CSS 变量与排版变量
+- [常见问题](faq.md)：评论、多语言与 SEO
