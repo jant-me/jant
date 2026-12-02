@@ -54,7 +54,12 @@ none of it. The tell is a beat: reveal, pause, payoff.
 Substantive paragraphs survive; the model takes over in the connective tissue. House pattern for a
 list intro is _count, don't console_:
 
-✅ 在 Jant 中，帖子有三种可见性，默认是 Latest：
+✅ 发布和推送彼此独立。帖子有四种可见性：
+
+**House voice (Blot.im / Bear Blog)**: product docs (everything outside `why-blog.md`) use a calm,
+plain, product-first voice — no founder diary (`我以前……`, personal blog links), no bureaucratic
+jargon (`涉及账号和凭据的步骤`), no negative triad slogans (`没有 X，没有 Y，没有 Z`), and no
+PRD-spec dumps in overview pages. State what it is and how it works directly.
 
 Then three habits to break:
 

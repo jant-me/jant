@@ -175,7 +175,7 @@ There's no built-in path, but `site export` produces standard Markdown + YAML fr
 
 ## Why the name Jant?
 
-From _Jantelagen_ (the Law of Jante), a Nordic cultural concept of "don't think you're anything special." For the design rationale, see [Introduction](overview.md#about-the-name).
+From _Jantelagen_ (the Law of Jante), a Nordic cultural concept of "don't think you're anything special." For the design rationale, see [Introduction](overview.md#about-jant).
 
 ## Why is hosted priced at $10.46/year?
 
