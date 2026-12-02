@@ -1,41 +1,46 @@
 # Backups and recovery
 
-This page covers backup and recovery strategy for production deployments. For the syntax, flags, and archive layout of the export/import commands shipped by `@jant/core`, see [Export and import](export-and-import.md).
+A complete Jant backup covers **both the database and media storage**. Without the database, posts, Collections, settings, and media metadata are lost; without media storage, the binary files referenced by those records are lost.
 
-One core constraint: **a complete Jant backup must cover both the database and media storage**. Without the database you lose posts, collections, settings, and media metadata. Without media you keep the records pointing at the files but lose the files themselves. Neither one alone restores a working site.
+Backup scope:
 
-A complete backup spans these layers:
-
-- **Content**: `post` / `collection` / `nav_item` / `path_registry` / media records
+- **Content**: `post`, `collection`, `nav_item`, `path_registry`, media records
 - **Configuration**: `site_setting`
-- **Auth**: `user` / `session` / `account` / `api_token` / `verification`
-- **Binary**: the uploaded media files themselves (a local directory or an S3-compatible bucket)
+- **Auth**: `user`, `session`, `account`, `api_token`, `verification`
+- **Binary**: uploaded media files (local disk or S3-compatible bucket)
+
+For CLI flags and archive formats, see [Export and import](export-and-import.md).
+
+## Back up or restore with an AI assistant
+
+This page is also served as raw Markdown at `https://jant.me/docs/backups.md`. To have an AI coding tool (such as Claude Code or Codex) run a backup, write a scheduled backup script, or walk through a restore, open your site directory and send:
+
+```text
+Read https://jant.me/docs/backups.md and help me back up (or restore) this Jant site. Detect my deployment setup first (Cloudflare, Docker, or Node/Postgres/S3), make sure both the database and media are covered, and ask for confirmation before running any destructive command (--replace, rm, dropdb, or service stop).
+```
 
 ## Deleted media recycle window
 
-Jant keeps a built-in safety net for media deletions. When media is deleted — whether by a user, the compose-orphan cleanup sweep, or a post deletion — the database row is removed and the object's **original key is freed immediately**, so the original URL 404s right away (a buggy or accidental deletion surfaces at once rather than silently).
+When media is deleted (manually, via orphan cleanup, or by deleting a post), the database row is removed and the original storage key is freed immediately so the URL returns 404 right away.
 
-On storage backends that support server-side copy (S3-compatible, including Cloudflare R2 via its S3 API), the bytes are not lost: they are first moved to an internal `trash/` key recorded in the `storage_purge` table, and physically deleted only after a **30-day retention window** by the upload cleanup sweep (`jant uploads cleanup`). Within those 30 days the object is recoverable from its trash key. This matters most on object stores without versioning (for example Cloudflare R2 by default), which offer no undelete of their own.
+- **S3-compatible storage (including R2 via S3 API)**: objects are moved to an internal `trash/` key recorded in `storage_purge` and permanently deleted after a **30-day retention window** by `jant uploads cleanup`. Objects can be recovered from `trash/` during those 30 days.
+- **R2 Workers binding and local disk**: deletion is immediate with no recycle window.
 
-On backends **without** server-side copy (the R2 Workers binding, local disk), deletion is immediate with no recycle window.
-
-This is a recovery convenience, **not** a substitute for the database + media backups below: it only protects the bytes for a bounded window, doesn't help if the storage backend itself is lost, and doesn't cover full-site teardown (which deletes objects immediately).
+This only guards against accidental deletion for 30 days—it does not replace full backups and does not apply to full-site teardown.
 
 ## Choosing the right tool
 
-| Need                                        | Use                                             |
+| Goal                                        | Tool                                            |
 | ------------------------------------------- | ----------------------------------------------- |
 | Move content between Jant sites             | `site export` / `site import`                   |
-| Restore the same IDs and storage keys as-is | `site snapshot export` / `site snapshot import` |
-| Recover from production data loss           | Database backup + media backup                  |
+| Restore exact IDs and storage keys          | `site snapshot export` / `site snapshot import` |
+| Recover from production infrastructure loss | Database backup + media backup                  |
 
-`site export` and `site snapshot` are content-layer backups. They don't replace a backup plan for the underlying database and object storage themselves.
+Commands below auto-detect the runtime by default. In production, pass `--remote` or `--node` explicitly (see [Export and import § Runtime targets](export-and-import.md#runtime-targets)).
 
-The commands below use the auto-detected runtime (local D1 or Node) by default. In production, pass `--remote` / `--node` explicitly. For flag semantics and environment variables, see [Export and import § Runtime targets](export-and-import.md#runtime-targets) and [Configuration](configuration.md).
+## Site snapshot
 
-## site snapshot
-
-A snapshot is decoupled from the underlying deployment, which makes it useful as a portable recovery archive. The examples below cover the auto-detected runtime (D1 or Node, decided by environment variables) and remote Cloudflare D1:
+Snapshots are portable across deployments:
 
 ```bash
 mkdir -p backups
@@ -43,31 +48,26 @@ npx jant site snapshot export --output ./backups/jant-site-snapshot-$(date +%F).
 npx jant site snapshot export --remote --config ./wrangler.toml --output ./backups/jant-site-snapshot-$(date +%F).zip
 ```
 
-Node + Postgres deployments should set the target explicitly rather than relying on auto-detection:
+For Node + Postgres, pass `--node` explicitly:
 
 ```bash
 DATABASE_URL=postgres://... npx jant site snapshot export --node --output ./backups/jant-site-snapshot-$(date +%F).zip
 ```
 
-Restore requires explicit `--replace`:
+Restoring requires `--replace` to prevent accidental overwrites:
 
 ```bash
 npx jant site snapshot import --path ./backups/jant-site-snapshot-2026-03-30.zip --replace
 npx jant site snapshot import --remote --config ./wrangler.toml --path ./backups/jant-site-snapshot-2026-03-30.zip --replace
 ```
 
-Without `--replace`, the command refuses to run, preventing accidental overwrites. With `--replace`, content-scope tables in the target database are wiped and rewritten from the archive (`post`, `collection`, `nav_item`, `collection_directory_item`, `thread_collection`, `media`, `path_registry`). Auth tables — `user`, `session`, `api_token`, etc. — are not touched. For archive layout and the `--skip-objects` and `--allow-missing-objects` options, see [Export and import § Site snapshot](export-and-import.md#site-snapshot-site-snapshot).
+`--replace` wipes and reloads content tables (`post`, `collection`, `nav_item`, `collection_directory_item`, `thread_collection`, `media`, `path_registry`) without touching auth tables (`user`, `session`, `api_token`, etc.). See [Export and import § Site snapshot](export-and-import.md#site-snapshot-site-snapshot) for `--skip-objects` and `--allow-missing-objects`.
 
 ## Docker and Node
 
-### Default Docker Compose layout
+### Docker Compose (default layout)
 
-The repo's bundled `compose.yml` puts local data at:
-
-- `data/jant.sqlite`
-- `data/media/`
-
-Archiving a running SQLite file directly can produce an inconsistent snapshot. Stop the service before packing. SQLite writes to `jant.sqlite-wal` first and moves those writes into `jant.sqlite` when Jant closes the database, which a stop does. If the process was killed instead, the latest writes are still in `jant.sqlite-wal`, so the archive takes every `jant.sqlite*` file:
+Default data paths are `data/jant.sqlite` and `data/media/`. Stop the stack before archiving so SQLite flushes `jant.sqlite-wal` cleanly, and include `jant.sqlite*` in case any WAL file remains:
 
 ```bash
 docker compose down
@@ -76,7 +76,7 @@ tar -czf ./backups/jant-full-$(date +%F).tar.gz data/jant.sqlite* data/media
 docker compose up -d
 ```
 
-Clean the old data before restoring. `tar -xzf` only overwrites same-named files: leftover objects in `data/media/` would survive and turn into stale data, and a leftover `jant.sqlite-wal` would be applied on top of the restored database and corrupt it:
+Remove existing data before restoring so stale files in `data/media/` or a leftover `jant.sqlite-wal` cannot corrupt the restored database:
 
 ```bash
 docker compose down
@@ -85,19 +85,19 @@ tar -xzf ./backups/jant-full-2026-03-30.tar.gz
 docker compose up -d
 ```
 
-### Bare Node + SQLite + local media
+### Node + SQLite + local media
 
-In the default layout, the SQLite file lives at `DATA_DIR` (default `./data`) and the media directory at `LOCAL_STORAGE_PATH` (default `<DATA_DIR>/media`). Stop the process manager, then archive whatever paths your config actually uses, with every `jant.sqlite*` file as above:
+Stop the process manager, then archive `DATA_DIR` (default `./data`) and `LOCAL_STORAGE_PATH` (default `<DATA_DIR>/media`), including all `jant.sqlite*` files:
 
 ```bash
-set -a; source .env; set +a   # load DATA_DIR / LOCAL_STORAGE_PATH
+set -a; source .env; set +a
 mkdir -p backups
 tar -czf "./backups/jant-full-$(date +%F).tar.gz" \
   "${DATA_DIR:-./data}"/jant.sqlite* \
   "${LOCAL_STORAGE_PATH:-${DATA_DIR:-./data}/media}"
 ```
 
-If `DATABASE_URL` overrides the SQLite path explicitly (for example `DATABASE_URL=file:/var/lib/jant/custom.sqlite`), archive whatever path the URL points at, along with the `-wal` file next to it. Before restoring, delete the database file and its `-wal` and `-shm` files, as in the Docker steps.
+If `DATABASE_URL` points to a custom SQLite path, archive that file along with its `-wal` file. Delete the database file and its `-wal`/`-shm` files before restoring.
 
 ### Node + Postgres
 
@@ -107,13 +107,13 @@ mkdir -p backups
 pg_dump "$DATABASE_URL" > ./backups/jant-db-$(date +%F).sql
 ```
 
-If you're still on local media storage, archive the directory pointed at by `LOCAL_STORAGE_PATH` (default `<DATA_DIR>/media`):
+If using local media storage, back up `LOCAL_STORAGE_PATH` separately:
 
 ```bash
 tar -czf ./backups/jant-media-$(date +%F).tar.gz data/media
 ```
 
-Stop the Jant process before restoring, and make sure the target database is empty — `pg_dump` doesn't include `CREATE DATABASE` by default, so you may need `dropdb && createdb` first. Concurrent writes will corrupt a database that's mid-restore:
+Before restoring, stop Jant and ensure the target database is empty (`dropdb && createdb` if needed):
 
 ```bash
 psql "$DATABASE_URL" < ./backups/jant-db-2026-03-30.sql
@@ -121,9 +121,7 @@ psql "$DATABASE_URL" < ./backups/jant-db-2026-03-30.sql
 
 ### Node + S3-compatible storage
 
-When media lives in S3, Backblaze B2, MinIO, Cloudflare R2, or any other S3-compatible object store, the backup splits into a database half and an object half.
-
-Jant uses `S3_ENDPOINT` / `S3_BUCKET` / `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` at runtime, while the AWS CLI uses the `AWS_*` credential chain or `~/.aws/credentials`. The two **don't share state** — your backup script needs to either set credentials for the AWS CLI separately, or point at a pre-configured profile with `--profile`.
+Back up the database and object bucket separately. Jant reads `S3_*` variables while AWS CLI uses `AWS_*` or `~/.aws/credentials`, so configure AWS CLI credentials or `--profile` independently:
 
 ```bash
 set -a; source .env; set +a
@@ -141,71 +139,58 @@ aws s3 sync "s3://$S3_BUCKET" "./backups/media-$(date +%F)/" \
   --profile your-s3-compatible-profile
 ```
 
-Reverse restore (push the local copy back to the bucket):
+To restore objects from a local copy:
 
 ```bash
 aws s3 sync "./backups/media-2026-03-30/" "s3://$S3_BUCKET"
 ```
 
-If versioning is enabled on the bucket, **prefer console-based restore** — `aws s3 sync` doesn't pass `--delete` by default, but any later mistake can still propagate a "missing" file from your local copy back to production. In production, prefer the object store's own versioning or cross-region replication; treat local sync as a supplementary offline copy.
+When bucket versioning or cross-region replication is enabled, prefer restoring directly in the storage console rather than syncing from a local copy.
 
 ## Cloudflare Workers
 
-Backup strategy for D1 + R2 deployments has two layers:
+Use both layers for D1 + R2 deployments:
 
-1. **Off-platform copies**: regularly export SQL and snapshots so a platform-level outage still leaves you with a recoverable archive.
-2. **In-platform recovery**: D1 time-travel / point-in-time restore, plus R2 lifecycle and cross-bucket replication policies.
+1. **Off-platform exports**: schedule SQL and snapshot exports via `--remote` (requires `wrangler login` or `CLOUDFLARE_API_TOKEN`):
 
-Off-platform copies use `--remote`. The target D1 and R2 binding are read from `wrangler.toml` (in scripted contexts, point at a specific file with `--config`):
+   ```bash
+   mkdir -p backups
+   npx jant db export --remote --config ./wrangler.toml --output ./backups/jant-db-$(date +%F).sql
+   npx jant site snapshot export --remote --config ./wrangler.toml --output ./backups/jant-site-snapshot-$(date +%F).zip
+   ```
 
-```bash
-mkdir -p backups
-npx jant db export --remote --config ./wrangler.toml --output ./backups/jant-db-$(date +%F).sql
-npx jant site snapshot export --remote --config ./wrangler.toml --output ./backups/jant-site-snapshot-$(date +%F).zip
-```
+2. **In-platform recovery**: D1 Time Travel for point-in-time database restore, plus R2 lifecycle/replication policies.
 
-`--remote` runs through the `wrangler` CLI, so the current shell needs `wrangler login` already completed or `CLOUDFLARE_API_TOKEN` set.
-
-`db export` gives you a standalone database SQL file. `site snapshot export` gives you a content archive that includes the referenced objects. Neither replaces D1's recovery flow or R2's object retention policy.
+`db export` produces raw SQL rows only; `site snapshot export` bundles content and referenced objects.
 
 ## Recovery checklist
 
 ### Cloudflare
 
-1. **Database**: within D1's time-travel window, roll the database back to a moment before the loss with `npx wrangler d1 time-travel restore <db> --timestamp=<time>`. For a snapshot, use `npx jant site snapshot import --remote --replace`. A SQL file from `db export` holds rows, not tables, so it goes into a new, empty database:
-   1. Create one with `npx wrangler d1 create <db>-restored`, and put its `database_id` in `wrangler.toml`.
-   2. Create its tables with `npx jant migrate --remote`, using the `@jant/core` version that wrote the export.
-   3. Load the rows with `npx wrangler d1 execute <db>-restored --remote --file=./backups/jant-db-<date>.sql`.
-   4. Deploy, as in step 3, so the Worker uses the new database.
-2. **Objects**: refill missing objects from R2 versioning or your offline copy.
-3. **Deploy**: no redeploy needed if bindings haven't changed; only update `wrangler.toml` and redeploy when D1 or R2 has changed.
-4. **Verify**: home page, collection pages, media URLs, settings page.
+1. **Database**:
+   - Within D1's Time Travel window: `npx wrangler d1 time-travel restore <db> --timestamp=<time>`.
+   - From a snapshot: `npx jant site snapshot import --remote --replace`.
+   - From a `db export` SQL file (contains rows without schema):
+     1. Create an empty database: `npx wrangler d1 create <db>-restored` and update `database_id` in `wrangler.toml`.
+     2. Create tables with `npx jant migrate --remote` using the matching `@jant/core` version.
+     3. Import rows: `npx wrangler d1 execute <db>-restored --remote --file=./backups/jant-db-<date>.sql`.
+     4. Redeploy the Worker so it binds to the new database.
+2. **Media**: restore missing objects from R2 versioning or offline backup.
+3. **Redeploy**: only needed if D1 or R2 bindings in `wrangler.toml` changed.
+4. **Verify**: check the homepage, Collections, media URLs, and Settings.
 
 ### Docker or Node
 
-1. Stop the app.
-2. Restore the database file or database service (see the matching section above for `psql < ...` or `tar -xzf`; clean old data first).
-3. Restore the media files or media bucket.
-4. Start the app.
-5. Verify posts, collections, uploads, and the feed.
+1. Stop Jant.
+2. Clear old data and restore the database (`tar -xzf` or `psql`).
+3. Restore local media or S3 objects.
+4. Start Jant.
+5. Verify posts, Collections, uploads, and feeds.
 
-## Recovery drill
-
-Run a complete restore in a staging environment at least once. Record both RPO (the data loss you can tolerate) and RTO (the recovery time you can tolerate).
-
-Drill steps:
-
-1. Restore the database in a clean environment.
-2. Restore media.
-3. Start Jant.
-4. Open the home page, the settings page, and a sample of post URLs.
-5. Verify attachments and collection pages.
-6. Record duration and data loss; adjust the plan against your RPO / RTO targets.
-
-A backup that hasn't been fully restored in a blank environment doesn't count as a working backup.
+Test a full restore into a clean environment at least once to confirm your backup files are usable.
 
 ## What's next
 
-- [Export and import](export-and-import.md) — syntax, flags, and archive structure for export/import commands
-- [Automation and API](automation-and-api.md) — scripting and scheduling backups
-- [GitHub sync](github-sync.md) — content-layer Git history copy
+- [Export and import](export-and-import.md): export/import flags and archive layout
+- [Automation and API](automation-and-api.md): scripting and scheduling tasks
+- [GitHub Sync](github-sync.md): continuous Git backup of post Markdown
