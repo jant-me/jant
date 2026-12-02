@@ -1,76 +1,94 @@
 # Automation and API
 
-If you want scripts, scheduled jobs, or agents to operate your own Jant site, this is the entry point. By the end you should know how to issue a token, which endpoints to call, and how to debug failures.
+Jant exposes an HTTP JSON API, an MCP endpoint, and built-in discovery files so scripts, scheduled jobs, and AI agents can read and manage a site. For complete request bodies, response schemas, and field definitions, see the [API Reference](API.md).
 
-Jant provides two channels:
+Projects created with `create-jant` include `AGENTS.md` (which points agents at the site's `/skill.md`, `npx jant --help`, and these docs) and `examples/agent-content-automation/README.md` with runnable curl examples.
 
-- **HTTP JSON API**: general-purpose, works with curl.
-- **MCP interface** (`/api/mcp`): for agents that already speak the tool-calling protocol.
+## Choosing an interface
 
-For full field definitions and request bodies, see the [API Reference](API.md).
+- **HTTP JSON API** — the default choice for scripts, scheduled jobs, external integrations, and bulk operations.
+- **MCP** (`/api/mcp` and `/api/public/mcp`) — for clients that already speak the MCP tool-calling protocol and want Jant exposed as a tool set.
+- **AI assistant via `/skill.md`** — for an AI assistant working with a specific site. Give it `https://example.com/skill.md` for a site-bound guide to reading, publishing, organizing, and migrating content. To migrate from another blog, see [Export and import](export-and-import.md#coming-from-another-blog-or-cms).
+- **Local CLI** — for setup, migrations, deployment, password resets, snapshots, and database exports (`setup`, `migrate`, `deploy`, `reset-password`, `site export`, `site import`, `site snapshot`, `db export`). `site export` and `site import` call the site's HTTP API with an API token; the other commands read and write the database directly. See [Command line](cli.md).
 
-A project created with `create-jant` also has `AGENTS.md`, which points an agent at the running site's `/skill.md`, at `npx jant --help`, and at these docs, and `examples/agent-content-automation/README.md` with ready-to-run requests.
+## Connect an AI assistant
 
-## Which path first
+If you want a coding or writing assistant to publish posts, organize collections, or build an automation script against your site, give it your site's `/skill.md` URL:
 
-- Scripts, scheduled jobs, external integrations: use the **HTTP API**.
-- The caller is itself an MCP client: use **MCP**.
-- An AI assistant working with one site: hand it that site's `/skill.md` URL (for example, `https://example.com/skill.md`), a site-bound guide to reading, publishing, organizing, and migrating content through HTTP or MCP. To move an old blog in, see [Export and import](export-and-import.md#coming-from-another-blog-or-cms).
+```text
+Read https://example.com/skill.md and help me set up a script to publish notes to my Jant site. Ask me before writing anything.
+```
 
-Default to HTTP. MCP only beats it when the caller already speaks the tool-calling protocol.
+Replace `example.com` with your site domain. For writing custom HTTP integrations against the full spec, you can also point the assistant to `https://jant.me/docs/automation-and-api.md` and `https://jant.me/docs/API.md`.
 
-## Local CLI
+Every Jant site also publishes machine-readable discovery endpoints automatically:
 
-Setting up, deploying, moving, and backing up a site stay on the CLI: `setup`, `migrate`, `deploy`, `reset-password`, `site export`, `site import`, `site snapshot`, `db export`, and so on. `site export` and `site import` call the site's API with an API token; the rest read and write the database directly. See [Command line](cli.md).
-
-Content automation (publishing posts, uploading media, updating settings) goes through HTTP or MCP.
+- `/skill.md` — site-bound instructions for AI agents
+- `/llms.txt` — site overview and available machine-readable endpoints
+- `/{path}.md` and `Accept: text/markdown` — Markdown representation of public pages
+- `/.well-known/agent-skills/index.json` and `/.well-known/api-catalog` — standard discovery indexes
 
 ## HTTP API
 
 ### Issuing a token
 
-1. Sign in to the site and open **Settings → API Tokens**.
-2. Click **New Token** and give it a recognizable name — that's how you identify it later when revoking.
-3. Copy the string that starts with `jnt_`. **It's shown only once** — if you lose it, issue a new one.
+1. Sign in to your site and open **Settings → API Tokens**.
+2. Click **New Token** and give it a clear name so you can identify it later.
+3. Copy the string starting with `jnt_`. It is shown only once; if you lose it, delete the entry and issue a new one.
 
-To revoke, delete the row on the same page; revocation takes effect immediately. Today every token is site-scoped with full read/write — no scopes, no expiry. Both may show up later; this page will be updated when they do.
+Deleting a token on the same page revokes it immediately. Tokens currently grant site-wide read and write access with no scopes or expiry.
 
-For local development, `DEV_API_TOKEN` from `packages/core/.dev.vars` works the same way.
+In local development, `DEV_API_TOKEN` in `packages/core/.dev.vars` works the same way.
 
 ### Authentication
 
-Send the header:
+Send the token in the `Authorization` header:
 
-```
+```text
 Authorization: Bearer jnt_...
 ```
 
-A few public read endpoints don't need a token by default: `GET /api/public/threads`, `GET /api/public/threads/:slug`, `GET /api/public/threads/:slug/posts`, `GET /api/public/posts/:slug`, `GET /api/public/collections`, `GET /api/public/collections/:slug`, `GET /api/public/search`, and the read-only MCP endpoint `POST /api/public/mcp`. When `PUBLIC_API_ENABLED=false`, `/api/public/*` returns `404` to every caller. Public HTML pages, Markdown views (`Accept: text/markdown` and `/{path}.md`), `/llms.txt`, and `/search` remain available.
+Public read endpoints work without a token by default:
+
+- `GET /api/public/threads`
+- `GET /api/public/threads/:slug`
+- `GET /api/public/threads/:slug/posts`
+- `GET /api/public/posts/:slug`
+- `GET /api/public/collections`
+- `GET /api/public/collections/:slug`
+- `GET /api/public/search`
+- `POST /api/public/mcp`
+
+Setting `PUBLIC_API_ENABLED=false` makes `/api/public/*` return `404` for every caller. Public HTML pages, Markdown views (`Accept: text/markdown` and `/{path}.md`), `/llms.txt`, and `/search` remain available.
 
 ### Common endpoints
 
-| Endpoint                  | Methods                   | Purpose                                                                                                      |
-| ------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `/api/posts`              | GET / POST / PUT / DELETE | List, read, create, update, delete posts                                                                     |
-| `/api/threads`            | GET                       | List Threads, read one, and page through its posts, drafts and private Threads included                      |
-| `/api/public/threads`     | GET                       | Public read of Threads — the homepage's list by default, with the archive's filters (no token)               |
-| `/api/public/posts`       | GET                       | Public read of one published post by slug (no token). Lists of posts are Thread lists: `/api/public/threads` |
-| `/api/public/collections` | GET                       | Public read of Collections, Smart Collections, and directory layout (no token)                               |
-| `/api/public/search`      | GET                       | Full-text search of published public posts (no token, metered by `RATE_LIMIT_SEARCH_PER_MIN`)                |
-| `/api/public/mcp`         | POST                      | Anonymous read-only MCP JSON-RPC for public Threads, Collections, and search                                 |
-| `/api/upload`             | POST                      | One-shot multipart upload, single file per call — preferred for scripts                                      |
-| `/api/media`              | GET / PUT / DELETE        | List, read, update the alt text of, and delete uploaded files; give a video its poster                       |
-| `/api/uploads`            | POST → PUT → POST         | Multipart upload session — for large files or unstable networks                                              |
-| `/api/attachments`        | GET                       | Fetch raw attachment content by id                                                                           |
-| `/api/collections`        | GET / POST / PUT / DELETE | Collections                                                                                                  |
-| `/api/smart-collections`  | GET / POST / PUT / DELETE | Smart collections — collections whose members come from conditions                                           |
-| `/api/settings`           | GET / PUT                 | Site settings                                                                                                |
-| `/api/search`             | GET                       | Full-text search of published posts, private ones included                                                   |
-| `/api/mcp`                | POST                      | MCP JSON-RPC (`initialize` / `tools/list`, etc.)                                                             |
+| Endpoint                  | Methods                   | Purpose                                                                                             |
+| ------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| `/api/posts`              | GET / POST / PUT / DELETE | List, read, create, update, and delete posts                                                        |
+| `/api/threads`            | GET                       | List Threads, read one, and page through its posts, including drafts and private Threads            |
+| `/api/public/threads`     | GET                       | Public read of Threads (homepage list by default, with archive filters; no token)                   |
+| `/api/public/posts`       | GET                       | Public read of one published post by slug (no token). For lists of posts, use `/api/public/threads` |
+| `/api/public/collections` | GET                       | Public read of Collections, Smart Collections, and directory layout (no token)                      |
+| `/api/public/search`      | GET                       | Full-text search of published public posts (no token; metered by `RATE_LIMIT_SEARCH_PER_MIN`)       |
+| `/api/public/mcp`         | POST                      | Anonymous read-only MCP JSON-RPC for public Threads, Collections, and search                        |
+| `/api/upload`             | POST                      | Single-request multipart upload, one file per call (preferred for scripts)                          |
+| `/api/media`              | GET / PUT / DELETE        | List, read, update alt text, set a video poster, and delete uploaded files                          |
+| `/api/uploads`            | POST → PUT → POST         | Three-step multipart upload session for large files or unstable connections                         |
+| `/api/attachments`        | GET                       | Fetch raw attachment content by id                                                                  |
+| `/api/collections`        | GET / POST / PUT / DELETE | Manage Collections                                                                                  |
+| `/api/smart-collections`  | GET / POST / PUT / DELETE | Manage Smart Collections (rule-based membership)                                                    |
+| `/api/settings`           | GET / PUT                 | Read and update site settings                                                                       |
+| `/api/search`             | GET                       | Full-text search across published posts, including private ones                                     |
+| `/api/mcp`                | POST                      | Authenticated MCP JSON-RPC (`initialize`, `ping`, `tools/list`, `tools/call`)                       |
 
-`/api/upload` and `/api/uploads` differ by a single `s` but mean different things — the first is a one-shot single-file multipart upload, the second is a three-step init/part/complete session. Default to `/api/upload`; reach for `/api/uploads` only when files are large or the connection is unreliable.
+`/api/upload` and `/api/uploads` are separate endpoints: `/api/upload` uploads a single file in one multipart request, while `/api/uploads` runs a three-step `init → part → complete` session. Use `/api/upload` by default and switch to `/api/uploads` only for large files or unreliable networks.
 
-### Minimal example: post a note
+### Basic examples
+
+Most content automation comes down to three calls: creating a post, uploading media, and updating settings.
+
+Create a note:
 
 ```bash
 curl -X POST "$JANT_URL/api/posts" \
@@ -82,9 +100,9 @@ curl -X POST "$JANT_URL/api/posts" \
   }'
 ```
 
-`examples/agent-content-automation/` has a `quote` post and a settings update to start from. Every field, including `collectionIds`, `publishedAt`, `slug`, `pinned`, and `featured`, is in the [API reference](API.md#create-a-post).
+For additional fields such as `collectionIds`, `publishedAt`, `slug`, `pinned`, and `featured`, see [Create a post](API.md#create-a-post). `examples/agent-content-automation/` includes a `quote` post and a settings payload ready to adapt.
 
-### Upload an image
+Upload an image:
 
 ```bash
 curl -X POST "$JANT_URL/api/upload" \
@@ -93,7 +111,7 @@ curl -X POST "$JANT_URL/api/upload" \
   -F "alt=Cover image"
 ```
 
-### Update settings
+Update site settings:
 
 ```bash
 curl -X PUT "$JANT_URL/api/settings" \
@@ -104,7 +122,7 @@ curl -X PUT "$JANT_URL/api/settings" \
 
 ### Error responses
 
-Every failure under `/api` returns JSON with a fixed shape:
+Every error under `/api` returns a JSON body with a fixed shape:
 
 ```json
 {
@@ -117,31 +135,33 @@ Every failure under `/api` returns JSON with a fixed shape:
 }
 ```
 
-`details` is present only on 400 validation failures and names the fields that failed. Common status codes:
+`details` is included only on `400` validation errors and lists the failing fields. Common status codes:
 
-| Status | `code`                         | Meaning and handling                                                                 |
-| ------ | ------------------------------ | ------------------------------------------------------------------------------------ |
-| 400    | `VALIDATION_ERROR`             | Request body failed validation; fix per `details`                                    |
-| 401    | `UNAUTHORIZED`                 | Missing or invalid token; reissue and update env vars                                |
-| 403    | `FORBIDDEN`                    | Token is valid but lacks access to the resource                                      |
-| 404    | `NOT_FOUND`                    | Resource doesn't exist                                                               |
-| 409    | `CONFLICT` and friends         | State conflict (slug collision, hosted media quota, etc.)                            |
-| 500    | `EXTERNAL_SERVICE_ERROR`, etc. | Server error; retry, and if it keeps failing, send the request details for debugging |
+| Status | `code`                         | Meaning and handling                                                            |
+| ------ | ------------------------------ | ------------------------------------------------------------------------------- |
+| 400    | `VALIDATION_ERROR`             | Request body failed validation; inspect `details` and fix the input             |
+| 401    | `UNAUTHORIZED`                 | Missing or invalid token; reissue a token and update your environment variables |
+| 403    | `FORBIDDEN`                    | Token is valid but cannot access this resource                                  |
+| 404    | `NOT_FOUND`                    | Resource does not exist                                                         |
+| 409    | `CONFLICT` and variants        | State conflict (duplicate slug, hosted media quota exceeded, and similar)       |
+| 500    | `EXTERNAL_SERVICE_ERROR`, etc. | Server error; retry, and keep request details if the failure persists           |
 
 ### Rate limiting
 
-The API has no hard rate limit. The search limit, `RATE_LIMIT_SEARCH_PER_MIN` in [Configuration](configuration.md), applies to signed-out readers on the `/search` page, not to `/api/search`. A single Cloudflare Workers instance has limited concurrency, though — for bulk writes, keep calls sequential and add a small gap between writes when needed. If rate limits are added to the API later, they'll return `429` with `Retry-After`, and this section will be updated.
+Authenticated API routes have no hard rate limit. `RATE_LIMIT_SEARCH_PER_MIN` in [Configuration](configuration.md) meters `/search` and `/api/public/search`, not authenticated `/api/search`.
+
+A single Cloudflare Workers instance has limited concurrency, so keep bulk writes sequential and add a brief pause between requests when importing large batches. If rate limits are added to authenticated routes in the future, responses will return `429` with a `Retry-After` header.
 
 ## MCP interface
 
-For agents that already support MCP. The transport is HTTP JSON-RPC:
+Jant exposes MCP over HTTP JSON-RPC:
 
-- **Path**: `/api/mcp` (authenticated author tools) and `/api/public/mcp` (anonymous read-only tools when `PUBLIC_API_ENABLED=true`)
-- **Authentication**: MCP clients can connect with OAuth 2.1 (`/.well-known/oauth-protected-resource` → `/_/oauth/authorize`, minting a revocable token in **Settings → API Tokens**), or send `Authorization: Bearer jnt_...`; same-origin browser extensions can reuse the session cookie.
-- **Protocol header**: `MCP-Protocol-Version: 2025-06-18`. A request without it is read as that version; any other version answers `400`. This page is updated when the version changes.
+- **Paths**: `/api/mcp` for authenticated author tools, and `/api/public/mcp` for anonymous read-only tools when `PUBLIC_API_ENABLED=true`.
+- **Authentication**: OAuth 2.1 (`/.well-known/oauth-protected-resource` → `/_/oauth/authorize`, which creates a revocable token listed under **Settings → API Tokens**), `Authorization: Bearer jnt_...`, or the session cookie for same-origin browser extensions.
+- **Protocol header**: `MCP-Protocol-Version: 2025-06-18`. Requests omitting this header default to that version; any other version returns `400`.
 - **Methods**: `initialize`, `ping`, `tools/list`, `tools/call`.
 
-The tools cover posts, Threads, media, attachments, collections, settings, and search, and each does what its HTTP endpoint does. Navigation, custom URLs, smart collections, the collections directory, pinning a Thread in a collection, translations, avatar and icon uploads, and export are HTTP-only. Get the exact tool names and parameters from `tools/list`.
+MCP tools cover posts, Threads, media, attachments, Collections, settings, and search, matching the behavior of their HTTP counterparts. Navigation, custom URLs, Smart Collections, the Collections directory, pinning a Thread in a Collection, translations, avatar and icon uploads, and export are HTTP-only. Call `tools/list` for current tool names and input schemas.
 
 Minimal initialization request:
 
@@ -153,22 +173,9 @@ curl -X POST "$JANT_URL/api/mcp" \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'
 ```
 
-When to use MCP: the caller already has an MCP client; you want Jant exposed as a set of tools rather than handwritten fetch calls.
-
-When not to use MCP: simple shell scripts; one-off bulk content imports; anything that doesn't need tool discovery or the tool-calling protocol.
-
-## Recommended starting point: get these three calls working first
-
-If the goal is just "let an agent reliably publish posts, upload images, and change settings," getting these three HTTP calls working is enough:
-
-1. `POST /api/posts`
-2. `POST /api/upload`
-3. `PUT /api/settings`
-
-Once those are stable, layer on MCP, multi-tool orchestration, or more complex content workflows.
-
 ## What's next
 
-- [API Reference](API.md) — full fields, request bodies, error formats
+- [API Reference](API.md) — complete endpoints, fields, and error formats
+- [Command line](cli.md) — local setup, deployment, migration, and backup commands
 - [FAQ](faq.md)
-- `examples/agent-content-automation/README.md` in the generated project — runnable end-to-end examples
+- `examples/agent-content-automation/README.md` in a generated project — runnable end-to-end examples
