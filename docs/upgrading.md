@@ -1,10 +1,18 @@
 # Upgrading
 
-## Before you upgrade
+## Before upgrading
 
-Back up the database and media; see [Backups and recovery](backups.md). On a 0.x release, go through [Upgrading from 0.x](#upgrading-from-0x) first.
+Back up your database and media first (see [Backups and recovery](backups.md)). If upgrading from a 0.x release, review [Upgrading from 0.x](#upgrading-from-0x) before deploying.
 
-## Upgrade
+## Upgrade with an AI assistant
+
+This page is also served as raw Markdown at `https://jant.me/docs/upgrading.md`. If you use an AI coding tool that can run commands (such as Claude Code or Codex), open your site directory and send:
+
+```text
+Read https://jant.me/docs/upgrading.md and help me upgrade this Jant site to the latest version. Check which deployment method and current version I am on first, remind me to back up, handle any 0.x migration steps if needed, and confirm before deploying.
+```
+
+## Upgrade steps
 
 ### Cloudflare
 
@@ -12,7 +20,7 @@ Back up the database and media; see [Backups and recovery](backups.md). On a 0.x
 npm install @jant/core@latest
 ```
 
-Commit `package.json` and the lockfile and push to `main`, or run `npm run deploy`.
+Commit `package.json` and the lockfile, then push to `main` or run `npm run deploy`.
 
 ### Docker Compose
 
@@ -21,9 +29,9 @@ docker compose pull
 docker compose up -d
 ```
 
-### Docker without Compose
+### Docker (without Compose)
 
-Pull the new image and run the migrations, then start a new container from the image:
+Pull the new image, run migrations, then recreate the app container from the new image:
 
 ```bash
 docker pull owenyoung/jant:1
@@ -36,26 +44,26 @@ Install the new `@jant/core`, run `jant migrate`, then restart `jant start`.
 
 ### Hosted Jant
 
-The service upgrades your site.
+Hosted sites upgrade automatically.
 
 ## Upgrading from 0.x
 
-### Everyone
+### All deployments
 
 Check these environment variables:
 
-- Switches such as `NOINDEX` take `true` or `false`, not `1` or `yes`.
+- Boolean flags such as `NOINDEX` require `true` or `false` (not `1` or `yes`).
 - `RATE_LIMIT_DISABLED=true` is now `RATE_LIMIT_ENABLED=false`.
-- `SITE_ORIGIN` holds only the origin, such as `https://example.com`. A subpath goes in `SITE_PATH_PREFIX`.
-- An empty `CORS_ORIGINS` turns cross-origin access off. Remove the line to allow every origin.
+- `SITE_ORIGIN` accepts only an origin (such as `https://example.com`); move any subpath to `SITE_PATH_PREFIX`.
+- An empty `CORS_ORIGINS` disables cross-origin access; remove the line to allow all origins.
 
-If you let Jant Discover list only your featured posts, the upgrade turns that off. To stay listed, tick **Allow Jant Discover to list my site** again under **Settings → General**.
+If your site previously used Discover in Featured-only mode, upgrading disables Discover; re-enable **Allow Jant Discover to list my site** under **Settings → General** if you want to remain listed.
 
-If a post's address is `/subscribe`, the upgrade gives that address to the Subscribe page.
+Any existing post at `/subscribe` is superseded by the built-in Subscribe page.
 
 ### Cloudflare sites
 
-In the same commit as the new `@jant/core`, replace the deploy workflow and `AGENTS.md` with the current ones:
+In the same commit as the `@jant/core` upgrade, replace the deploy workflow and `AGENTS.md`:
 
 ```bash
 curl -fsSL -o .github/workflows/deploy.yml https://raw.githubusercontent.com/jant-me/jant-starter/main/.github/workflows/deploy.yml
@@ -63,13 +71,13 @@ curl -fsSL -o AGENTS.md https://raw.githubusercontent.com/jant-me/jant-starter/m
 rm -rf .agents/skills .claude/skills
 ```
 
-For a pnpm or Yarn project, copy the workflow from a new project made with the same package manager.
+For pnpm or Yarn projects, copy the matching workflow from a freshly scaffolded project using the same package manager.
 
-Add `keep_vars = true` near the top of `wrangler.toml`, before the first `[section]`, then check that the variables you set in the Cloudflare dashboard are still there.
+Add `keep_vars = true` near the top of `wrangler.toml` (before the first `[section]`), then confirm your Cloudflare dashboard variables are still intact.
 
 ### Docker and Node
 
-- Without Compose, behind a reverse proxy, set `TRUST_PROXY=true`.
+- Without Compose behind a reverse proxy, set `TRUST_PROXY=true`.
 - Rename `.env.node` to `.env`.
 
 ### Custom CSS
@@ -82,9 +90,9 @@ Add `keep_vars = true` near the top of `wrangler.toml`, before the first `[secti
 | `--content-max-width` | `--layout-body-max-width` |
 | `--content-gap`       | `--site-feed-rhythm`      |
 
-`data-page` is on `<body>`, so a selector that joined it with another attribute needs a space: `[data-page="post"] article[data-post]`.
+`data-page` now lives on `<body>`, so compound selectors need a descendant space: `[data-page="post"] article[data-post]`.
 
-### Scripts
+### Scripts and API
 
 | Before                               | Now                            |
 | ------------------------------------ | ------------------------------ |
@@ -93,6 +101,6 @@ Add `keep_vars = true` near the top of `wrangler.toml`, before the first `[secti
 | `jant site export <url>`             | `jant site export --url <url>` |
 | `jant site export --directory <dir>` | `--output <dir>`               |
 | `/api/upload/:id`                    | `/api/media/:id`               |
-| `GET /api/public/posts` (the list)   | `GET /api/public/threads`      |
+| `GET /api/public/posts` (list)       | `GET /api/public/threads`      |
 
-`GET /api/search` needs an API token, and `nextCursor` goes back as it came. The [release notes](https://github.com/jant-me/jant/releases) for 0.8 to 0.11 list every API change.
+`GET /api/search` requires an API token, and `nextCursor` must be passed back opaque as returned. See the 0.8–0.11 [release notes](https://github.com/jant-me/jant/releases) for all API changes.
