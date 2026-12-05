@@ -667,40 +667,22 @@ export class JantSmartCollectionDialog extends LitElement {
   // --- Keyboard ------------------------------------------------------------
 
   #onKeydown = (event: KeyboardEvent) => {
-    if (!this._open) return;
+    if (!this._open || event.key !== "Escape") return;
 
-    if (event.key === "Escape") {
-      event.preventDefault();
-      event.stopPropagation();
-      if (this._collectionMenuOpen) {
-        this.#setCollectionMenuOpen(false, true);
-        return;
-      }
-      if (this._yearInputOpen) {
-        this._yearInputOpen = false;
-        void this.updateComplete.then(() => {
-          this.querySelector<HTMLButtonElement>("[data-year-add]")?.focus();
-        });
-        return;
-      }
-      this.#close(false);
+    event.preventDefault();
+    event.stopPropagation();
+    if (this._collectionMenuOpen) {
+      this.#setCollectionMenuOpen(false, true);
       return;
     }
-
-    if (event.key === "Enter") {
-      const target = event.target as HTMLElement | null;
-      if (target?.tagName === "TEXTAREA") return;
-      if (target?.hasAttribute("data-year-input")) return;
-      if (target?.hasAttribute("data-collection-search")) return;
-      if (
-        target?.tagName === "BUTTON" &&
-        !target.hasAttribute("data-save-btn")
-      ) {
-        return;
-      }
-      event.preventDefault();
-      void this.#save();
+    if (this._yearInputOpen) {
+      this._yearInputOpen = false;
+      void this.updateComplete.then(() => {
+        this.querySelector<HTMLButtonElement>("[data-year-add]")?.focus();
+      });
+      return;
     }
+    this.#close(false);
   };
 
   connectedCallback() {
@@ -1051,7 +1033,6 @@ export class JantSmartCollectionDialog extends LitElement {
             <button
               type="button"
               class="btn"
-              data-save-btn
               ?disabled=${this._saving || this.#blockingIssue() !== null}
               @click=${() => void this.#save()}
             >

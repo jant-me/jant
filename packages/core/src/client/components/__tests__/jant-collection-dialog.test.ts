@@ -240,6 +240,37 @@ describe("JantCollectionDialog", () => {
     );
   });
 
+  it.each(["title", "slug", "sort"])(
+    "leaves the create dialog open on Enter in the %s field",
+    async (field) => {
+      const element = mountDialog();
+      void element.open({});
+      await settle(element);
+      await typeTitle(element, "Reading");
+
+      if (field === "slug") {
+        findButton(element, "Edit link")?.click();
+        await settle(element);
+      }
+      expect(findButton(element, "Save")?.disabled).toBe(false);
+      const control = element.querySelector(`[data-field='${field}']`);
+      if (!control) throw new Error(`Expected the ${field} field`);
+      const keydown = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      control.dispatchEvent(keydown);
+      await settle(element);
+
+      expect(keydown.defaultPrevented).toBe(false);
+      expect(
+        requests.find((request) => request.method === "POST"),
+      ).toBeUndefined();
+      expect(element.querySelector("dialog")?.open).toBe(true);
+    },
+  );
+
   it("creates a collection and reports where it landed", async () => {
     const element = mountDialog();
     const result = element.open({});

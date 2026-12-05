@@ -464,37 +464,51 @@ describe("JantSmartCollectionDialog", () => {
     await expect(closed).resolves.toBe(false);
   });
 
-  it("saves on Enter, but not from inside the description", async () => {
-    const element = mountDialog();
-    void element.open({ prefill: { title: "Quotes" } });
-    await settle(element);
+  it.each([
+    ["title", "[data-field='title']"],
+    ["link", "[data-field='slug']"],
+    ["description", "textarea"],
+    ["sort order", "#smart-collection-sort"],
+    ["layout", "#smart-collection-layout"],
+  ])(
+    "leaves the create dialog open on Enter in %s",
+    async (field, selector) => {
+      const element = mountDialog();
+      void element.open({ prefill: { title: "Quotes" } });
+      await settle(element);
 
-    const textarea = element.querySelector<HTMLTextAreaElement>("textarea");
-    textarea?.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    );
-    await settle(element);
-    expect(
-      requests.some(
-        (request) =>
-          request.method === "POST" && !request.url.includes("/preview"),
-      ),
-    ).toBe(false);
+      const buttons = [...element.querySelectorAll("button")];
+      if (field === "link") {
+        buttons
+          .find((button) => button.textContent?.trim() === "Edit link")
+          ?.click();
+        await settle(element);
+      }
+      expect(
+        buttons.find((button) => button.textContent?.trim() === "Save")
+          ?.disabled,
+      ).toBe(false);
+      const control = element.querySelector(selector);
+      if (!control) throw new Error(`Expected the ${field} field`);
+      const keydown = new KeyboardEvent("keydown", {
+        key: "Enter",
+        bubbles: true,
+        cancelable: true,
+      });
+      control.dispatchEvent(keydown);
+      await settle(element);
 
-    const input = element.querySelector<HTMLInputElement>(
-      "[data-field='title']",
-    );
-    input?.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    );
-    await settle(element);
-    expect(
-      requests.some(
-        (request) =>
-          request.method === "POST" && !request.url.includes("/preview"),
-      ),
-    ).toBe(true);
-  });
+      expect(keydown.defaultPrevented).toBe(false);
+      expect(
+        requests.find(
+          (request) =>
+            request.method === "POST" &&
+            request.url === "/api/smart-collections",
+        ),
+      ).toBeUndefined();
+      expect(element.querySelector("dialog")?.open).toBe(true);
+    },
+  );
 
   it("holds Save shut until there is a title and a free address", async () => {
     const element = mountDialog();
@@ -532,66 +546,6 @@ describe("JantSmartCollectionDialog", () => {
       (button) => button.textContent?.trim() === "Save",
     );
     expect(save?.disabled).toBe(true);
-
-    // Enter must not walk around the button it agrees with.
-    element
-      .querySelector("[data-field='title']")
-      ?.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-      );
-    await settle(element);
-
-    expect(
-      requests.some(
-        (request) =>
-          request.method === "POST" && !request.url.includes("/preview"),
-      ),
-    ).toBe(false);
-  });
-
-  it("says why it cannot save when Enter is pressed on an empty form", async () => {
-    const element = mountDialog();
-    void element.open({});
-    await settle(element);
-
-    element
-      .querySelector("[data-field='title']")
-      ?.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-      );
-    await settle(element);
-
-    // In one line the alert can lay out, not a bare text node in a grid whose
-    // first column is zero wide.
-    const alert = element.querySelector("[role='alert'] section p");
-    expect(alert?.textContent?.trim()).toBe(
-      "A smart collection needs a title and a link.",
-    );
-  });
-
-  it("drops a complaint the author has already answered", async () => {
-    const element = mountDialog();
-    void element.open({});
-    await settle(element);
-
-    element
-      .querySelector("[data-field='title']")
-      ?.dispatchEvent(
-        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-      );
-    await settle(element);
-    expect(element.querySelector("[role='alert']")).not.toBeNull();
-
-    const input = element.querySelector<HTMLInputElement>(
-      "[data-field='title']",
-    );
-    if (input) {
-      input.value = "Quotes";
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    }
-    await settle(element);
-
-    expect(element.querySelector("[role='alert']")).toBeNull();
   });
 
   it("shows the whole link, folded away until asked", async () => {
