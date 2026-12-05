@@ -667,22 +667,38 @@ export class JantSmartCollectionDialog extends LitElement {
   // --- Keyboard ------------------------------------------------------------
 
   #onKeydown = (event: KeyboardEvent) => {
-    if (!this._open || event.key !== "Escape") return;
+    if (!this._open) return;
+    // Let IME consume keys during composition (e.g. CJK candidate selection).
+    if (event.isComposing || event.keyCode === 229) return;
 
-    event.preventDefault();
-    event.stopPropagation();
-    if (this._collectionMenuOpen) {
-      this.#setCollectionMenuOpen(false, true);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (this._collectionMenuOpen) {
+        this.#setCollectionMenuOpen(false, true);
+        return;
+      }
+      if (this._yearInputOpen) {
+        this._yearInputOpen = false;
+        void this.updateComplete.then(() => {
+          this.querySelector<HTMLButtonElement>("[data-year-add]")?.focus();
+        });
+        return;
+      }
+      this.#close(false);
       return;
     }
-    if (this._yearInputOpen) {
-      this._yearInputOpen = false;
-      void this.updateComplete.then(() => {
-        this.querySelector<HTMLButtonElement>("[data-year-add]")?.focus();
-      });
-      return;
+
+    if (
+      (event.metaKey || event.ctrlKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key === "Enter"
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      void this.#save();
     }
-    this.#close(false);
   };
 
   connectedCallback() {

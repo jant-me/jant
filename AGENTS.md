@@ -45,7 +45,7 @@ These principles explain _why_ the codebase is structured the way it is. When yo
 
 - **External links are intentional**: links that open in a new tab need `rel="noopener noreferrer"`. No `nofollow` on normal editorial links; reserve it for ads, sponsored placements, or future user-generated content.
 
-- **Keyboard-first interactions**: every dialog, panel, and overlay supports `Escape` to close, `Enter` to confirm, `Tab` for focus navigation. `<dialog>` native cancel events may not fire when inner elements (TipTap/ProseMirror) intercept `Escape` at keydown — handle keyboard events on the component directly, not only via native dialog events.
+- **Keyboard-first interactions**: every dialog, panel, and overlay supports `Escape` to close and `Tab` for focus navigation. Confirm dialogs and single-input prompts confirm on `Enter`; multi-field form/editor dialogs leave bare `Enter` to the active control and submit via the primary button or `Cmd/Ctrl+Enter`. Always guard keyboard shortcuts against IME composition (`isComposing || keyCode === 229`). `<dialog>` native cancel events may not fire when inner elements (TipTap/ProseMirror) intercept `Escape` at keydown — handle keyboard events on the component directly, not only via native dialog events.
 
 - **Dismiss transient UI predictably**: menus, popovers, and dropdowns close on outside click/tap and `Escape`, and opening one closes peers of the same kind. Wire dismissal explicitly (never rely on browser defaults like `<details>`) and cover it with a test.
 

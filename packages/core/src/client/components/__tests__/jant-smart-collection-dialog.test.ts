@@ -510,6 +510,67 @@ describe("JantSmartCollectionDialog", () => {
     },
   );
 
+  it("saves on Cmd/Ctrl+Enter, including from the description", async () => {
+    const element = mountDialog();
+    const closed = element.open({ prefill: { title: "Quotes" } });
+    await settle(element);
+
+    const textarea = element.querySelector<HTMLTextAreaElement>("textarea");
+    textarea?.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        metaKey: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await settle(element);
+
+    expect(
+      requests.some(
+        (request) =>
+          request.method === "POST" && !request.url.includes("/preview"),
+      ),
+    ).toBe(true);
+    await expect(closed).resolves.toBe(true);
+  });
+
+  it("ignores Escape and Cmd/Ctrl+Enter during IME composition", async () => {
+    const element = mountDialog();
+    void element.open({ prefill: { title: "Quotes" } });
+    await settle(element);
+
+    const input = element.querySelector<HTMLInputElement>(
+      "[data-field='title']",
+    );
+    input?.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Escape",
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    input?.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        ctrlKey: true,
+        isComposing: true,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    await settle(element);
+
+    expect(element.querySelector("dialog")?.open).toBe(true);
+    expect(
+      requests.some(
+        (request) =>
+          request.method === "POST" && !request.url.includes("/preview"),
+      ),
+    ).toBe(false);
+  });
+
   it("holds Save shut until there is a title and a free address", async () => {
     const element = mountDialog();
     void element.open({});
@@ -546,6 +607,70 @@ describe("JantSmartCollectionDialog", () => {
       (button) => button.textContent?.trim() === "Save",
     );
     expect(save?.disabled).toBe(true);
+
+    // Cmd/Ctrl+Enter must not walk around the disabled Save button.
+    element.querySelector("[data-field='title']")?.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        metaKey: true,
+        bubbles: true,
+      }),
+    );
+    await settle(element);
+
+    expect(
+      requests.some(
+        (request) =>
+          request.method === "POST" && !request.url.includes("/preview"),
+      ),
+    ).toBe(false);
+  });
+
+  it("says why it cannot save when Cmd/Ctrl+Enter is pressed on an empty form", async () => {
+    const element = mountDialog();
+    void element.open({});
+    await settle(element);
+
+    element.querySelector("[data-field='title']")?.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        metaKey: true,
+        bubbles: true,
+      }),
+    );
+    await settle(element);
+
+    const alert = element.querySelector("[role='alert'] section p");
+    expect(alert?.textContent?.trim()).toBe(
+      "A smart collection needs a title and a link.",
+    );
+  });
+
+  it("drops a complaint the author has already answered", async () => {
+    const element = mountDialog();
+    void element.open({});
+    await settle(element);
+
+    element.querySelector("[data-field='title']")?.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        metaKey: true,
+        bubbles: true,
+      }),
+    );
+    await settle(element);
+    expect(element.querySelector("[role='alert']")).not.toBeNull();
+
+    const input = element.querySelector<HTMLInputElement>(
+      "[data-field='title']",
+    );
+    if (input) {
+      input.value = "Quotes";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    await settle(element);
+
+    expect(element.querySelector("[role='alert']")).toBeNull();
   });
 
   it("shows the whole link, folded away until asked", async () => {

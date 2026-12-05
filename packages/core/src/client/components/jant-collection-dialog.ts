@@ -538,15 +538,32 @@ export class JantCollectionDialog extends LitElement {
   // --- Keyboard ------------------------------------------------------------
 
   /**
-   * Handle Escape on the component because the description editor can
-   * intercept it before the browser dispatches a dialog `cancel` event.
+   * Handle Escape and Cmd/Ctrl+Enter on the component because the description
+   * editor can intercept Escape before the browser dispatches a dialog `cancel`
+   * event. Bare Enter never submits so multi-field editing is not interrupted.
    */
   #onKeydown = (event: KeyboardEvent) => {
-    if (!this._open || event.key !== "Escape") return;
+    if (!this._open) return;
+    // Let IME consume keys during composition (e.g. CJK candidate selection).
+    if (event.isComposing || event.keyCode === 229) return;
 
-    event.preventDefault();
-    event.stopPropagation();
-    this.#close({ changed: false });
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.#close({ changed: false });
+      return;
+    }
+
+    if (
+      (event.metaKey || event.ctrlKey) &&
+      !event.altKey &&
+      !event.shiftKey &&
+      event.key === "Enter"
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      void this.#save();
+    }
   };
 
   connectedCallback() {
