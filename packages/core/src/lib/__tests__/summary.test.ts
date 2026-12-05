@@ -1049,6 +1049,33 @@ describe("extractSummaryHtml", () => {
       `<blockquote><p>${"A".repeat(400)}</p></blockquote>`,
     );
   });
+
+  it("keeps rules inside the excerpt without spending a block on them", () => {
+    const paragraph = (text: string) => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    });
+    const rule = { type: "horizontalRule" };
+    const content = [paragraph("Intro"), rule, paragraph("Excerpt")];
+    const doc = (...nodes: object[]) =>
+      JSON.stringify({ type: "doc", content: nodes });
+    const html = "<p>Intro</p><hr><p>Excerpt</p>";
+
+    expect(
+      extractSummaryHtml(doc(...content, paragraph("Rest"), rule), 2),
+    ).toEqual({ html, hasMore: true, breakAtIndex: 3 });
+    expect(
+      extractSummaryHtml(
+        doc(...content, { type: "moreBreak" }, rule, paragraph("Rest")),
+        1,
+      ),
+    ).toEqual({ html, hasMore: true, breakAtIndex: 3 });
+    expect(extractSummaryHtml(doc(...content, rule), 2)).toEqual({
+      html: html + "<hr>",
+      hasMore: false,
+      breakAtIndex: 4,
+    });
+  });
 });
 
 describe("extractSummaryHtml lead", () => {

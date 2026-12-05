@@ -154,11 +154,9 @@ export function toMediaView(media: Media, ctx: MediaContext): MediaView {
 /**
  * Splice a zero-width marker into rendered body HTML at a summary boundary.
  *
- * The summary HTML is not a byte-prefix of `bodyHtml` — structural nodes
- * (horizontalRule, moreBreak, image) appear in `bodyHtml` but are excluded from
- * the summary, so slicing `bodyHtml` by summary length lands mid-tag and
- * corrupts the markup. Instead we split a full-document render at the exact
- * source boundary. The full render plan keeps repeated-footnote backlinks
+ * Summary HTML can omit nodes such as images, so slicing `bodyHtml` by
+ * summary length can land mid-tag and corrupt the markup. We split a full
+ * document render at the source boundary, keeping repeated-footnote backlinks
  * byte-compatible across the split.
  *
  * @param bodyJson - Tiptap JSON string for the post body

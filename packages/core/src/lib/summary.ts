@@ -52,9 +52,9 @@ const SUMMARY_CONTAINER_TYPES = new Set([
 
 /**
  * Leaf block node types that carry user-visible content for summary extraction.
- * Structural nodes (horizontalRule, moreBreak) are excluded. Images are not
- * content blocks either: they never count toward a summary's limits, and only
- * an HTML summary that asks for them keeps any (see `SummaryOptions`).
+ * Horizontal rules and images do not count toward a summary's limits.
+ * HTML summaries keep horizontal rules ahead of the cut and can opt in to
+ * images (see `SummaryOptions`).
  */
 const SUMMARY_LEAF_TYPES = new Set([
   "paragraph",
@@ -73,9 +73,11 @@ interface SummaryLeaf {
 
 function collectSummaryWalk(nodes: TiptapNode[]): {
   leaves: SummaryLeaf[];
+  rules: { path: number[]; precedingLeafCount: number }[];
   moreBreakPath: number[] | null;
 } {
   const leaves: SummaryLeaf[] = [];
+  const rules: { path: number[]; precedingLeafCount: number }[] = [];
   let moreBreakPath: number[] | null = null;
 
   const visit = (list: TiptapNode[], prefix: number[]): void => {
@@ -86,6 +88,10 @@ function collectSummaryWalk(nodes: TiptapNode[]): {
       if (node.type === "moreBreak") {
         if (!moreBreakPath) moreBreakPath = path;
         return;
+      }
+      if (node.type === "horizontalRule") {
+        rules.push({ path, precedingLeafCount: leaves.length });
+        continue;
       }
       if (SUMMARY_LEAF_TYPES.has(node.type)) {
         const text = extractPlainText(node).trim();
@@ -106,7 +112,7 @@ function collectSummaryWalk(nodes: TiptapNode[]): {
   };
 
   visit(nodes, []);
-  return { leaves, moreBreakPath };
+  return { leaves, rules, moreBreakPath };
 }
 
 function hasPathPrefix(
@@ -404,7 +410,7 @@ export interface SummaryOptions {
    * kept block but before the next dropped one counts as ahead of it — and
    * the rest are left for the full page. Images never count toward the block
    * or character limit, so keeping one never pushes text out. Default
-   * `false`: the excerpt is text only.
+   * `false`: the excerpt omits images.
    */
   includeImages?: boolean;
   /**
@@ -513,12 +519,14 @@ export function extractSummaryHtml(
     return renderTiptapDocument(subDoc, renderOptions);
   };
 
-  const { leaves, moreBreakPath } = collectSummaryWalk(nodes);
+  const { leaves, rules, moreBreakPath } = collectSummaryWalk(nodes);
 
-  // Check for moreBreak — take all content leaves (and, if requested, top-level
-  // images) ahead of it.
+  // The walk stopped at the moreBreak, so keep every leaf and rule it found.
   if (moreBreakPath) {
-    const selectedPaths: number[][] = leaves.map((leaf) => leaf.path);
+    const selectedPaths = [
+      ...leaves.map((leaf) => leaf.path),
+      ...rules.map((rule) => rule.path),
+    ];
     const moreTopIdx = moreBreakPath[0] ?? 0;
     if (includeImages) {
       for (let i = 0; i < moreTopIdx; i++) {
@@ -602,13 +610,16 @@ export function extractSummaryHtml(
     firstExcludedLeafIdx = selectedLeafIndices.pop()!;
   }
 
-  const selectedPaths: number[][] = selectedLeafIndices.map(
-    (idx) => leaves[idx]!.path,
+  const selectedPaths = [
+    ...selectedLeafIndices.map((idx) => leaves[idx]!.path),
+    ...rules
+      .filter((rule) => rule.precedingLeafCount <= firstExcludedLeafIdx)
+      .map((rule) => rule.path),
+  ];
+  const lastTopIdx = selectedPaths.reduce(
+    (last, path) => Math.max(last, path[0] ?? -1),
+    -1,
   );
-  const lastTopIdx =
-    selectedPaths.length > 0
-      ? (selectedPaths[selectedPaths.length - 1]![0] ?? -1)
-      : -1;
   let breakPath =
     firstExcludedLeafIdx < leaves.length
       ? liftBreakPath(leaves[firstExcludedLeafIdx]!.path, selectedPaths)

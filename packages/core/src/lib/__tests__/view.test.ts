@@ -206,39 +206,39 @@ describe("toPostView", () => {
     expect(view.summaryHasMore).toBe(true);
   });
 
-  it("injects #continue anchor at the block boundary when body has a leading <hr>", () => {
-    // Regression: structural nodes like `horizontalRule` appear in bodyHtml
-    // but are excluded from the summary. Slicing bodyHtml by summary.length
-    // landed mid-tag (e.g. inside </h2>), producing corrupted markup like
-    // `<h2>...&lt;<span id="continue"></span>/h2&gt;`.
-    const textA = "A".repeat(300);
-    const textB = "B".repeat(300);
+  it("keeps the divider between paragraphs in a truncated article preview", () => {
+    const intro = "开".repeat(30);
+    const excerpt = "文".repeat(200);
+    const rest = "后".repeat(100);
+    const paragraph = (text: string) => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    });
     const body = JSON.stringify({
       type: "doc",
       content: [
+        paragraph(intro),
         { type: "horizontalRule" },
-        {
-          type: "paragraph",
-          content: [{ type: "text", text: textA }],
-        },
-        {
-          type: "paragraph",
-          content: [{ type: "text", text: textB }],
-        },
+        paragraph(excerpt),
+        paragraph(rest),
+        { type: "horizontalRule" },
       ],
     });
-    const p1 = `<p>${textA}</p>`;
-    const p2 = `<p>${textB}</p>`;
-    const bodyHtml = `<hr>${p1}${p2}`;
+    const leadHtml = `<p>${intro}</p><hr><p>${excerpt}</p>`;
+    const restHtml = `<p>${rest}</p><hr>`;
     const view = toPostView(
-      makePostWithMedia({ title: "Article", body, bodyHtml }),
+      makePostWithMedia({
+        title: "Article",
+        body,
+        bodyHtml: leadHtml + restHtml,
+      }),
       EMPTY_CTX,
     );
+    expect(view.summaryHtml).toBe(leadHtml);
     expect(view.summaryHasMore).toBe(true);
-    expect(view.bodyHtml).toBe(`<hr>${p1}<span id="continue"></span>${p2}`);
-    // Must not corrupt tags by splitting them mid-character.
-    expect(view.bodyHtml).not.toContain("&lt;");
-    expect(view.bodyHtml).not.toContain("&gt;");
+    expect(view.bodyHtml).toBe(
+      `${leadHtml}<span id="continue"></span>${restHtml}`,
+    );
   });
 
   it("places the #continue anchor at the moreBreak boundary", () => {
