@@ -1049,6 +1049,145 @@ describe("extractSummaryHtml", () => {
       `<blockquote><p>${"A".repeat(400)}</p></blockquote>`,
     );
   });
+
+  it("keeps horizontal rules inside the excerpt without spending a block on them", () => {
+    const paragraph = (text: string) => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    });
+    const rule = { type: "horizontalRule" };
+    const doc = (...content: object[]) =>
+      JSON.stringify({ type: "doc", content });
+    const excerptNodes = [paragraph("Intro"), rule, paragraph("Excerpt")];
+    const html = "<p>Intro</p><hr><p>Excerpt</p>";
+
+    // Truncated: rule between kept blocks stays, rule after cut is omitted.
+    expect(
+      extractSummaryHtml(doc(...excerptNodes, paragraph("Rest"), rule), 2),
+    ).toEqual({ html, hasMore: true, breakAtIndex: 3 });
+
+    // Explicit moreBreak: keeps rules ahead of the marker.
+    expect(
+      extractSummaryHtml(
+        doc(...excerptNodes, { type: "moreBreak" }, rule, paragraph("Rest")),
+        1,
+      ),
+    ).toEqual({ html, hasMore: true, breakAtIndex: 3 });
+
+    // Untruncated: preserves trailing rule too so summary matches full body.
+    expect(extractSummaryHtml(doc(...excerptNodes, rule), 2)).toEqual({
+      html: `${html}<hr>`,
+      hasMore: false,
+      breakAtIndex: 4,
+    });
+  });
+
+  it("pulls a horizontal rule at the truncation fold into the hidden tail", () => {
+    const paragraph = (text: string) => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    });
+    const rule = { type: "horizontalRule" };
+    const doc = (...content: object[]) =>
+      JSON.stringify({ type: "doc", content });
+
+    // Rule directly between the last kept block and the first excluded block.
+    expect(
+      extractSummaryHtml(doc(paragraph("Intro"), rule, paragraph("Rest")), 1),
+    ).toEqual({
+      html: "<p>Intro</p>",
+      hasMore: true,
+      breakAtIndex: 1,
+    });
+
+    // Consecutive rules + empty paragraph right before the fold all move behind it.
+    expect(
+      extractSummaryHtml(
+        doc(
+          paragraph("Intro"),
+          rule,
+          rule,
+          { type: "paragraph" },
+          paragraph("Rest"),
+        ),
+        2,
+      ),
+    ).toEqual({
+      html: "<p>Intro</p>",
+      hasMore: true,
+      breakAtIndex: 1,
+    });
+  });
+
+  it("does not emit an empty container for a rule opening an excluded blockquote", () => {
+    const doc = JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Intro" }] },
+        {
+          type: "blockquote",
+          content: [
+            { type: "horizontalRule" },
+            { type: "paragraph", content: [{ type: "text", text: "Rest" }] },
+          ],
+        },
+      ],
+    });
+
+    expect(extractSummaryHtml(doc, 1)).toEqual({
+      html: "<p>Intro</p>",
+      hasMore: true,
+      breakAtIndex: 1,
+    });
+  });
+
+  it("pulls an inner horizontal rule behind a nested blockquote cut", () => {
+    const doc = JSON.stringify({
+      type: "doc",
+      content: [
+        {
+          type: "blockquote",
+          content: [
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "A".repeat(400) }],
+            },
+            { type: "horizontalRule" },
+            {
+              type: "paragraph",
+              content: [{ type: "text", text: "B".repeat(400) }],
+            },
+          ],
+        },
+      ],
+    });
+
+    const result = extractSummaryHtml(doc, 5, 500, 200);
+    expect(result).toEqual({
+      html: `<blockquote><p>${"A".repeat(400)}</p></blockquote>`,
+      hasMore: true,
+      breakAtIndex: 0,
+      breakPath: [0, 1],
+    });
+  });
+
+  it("returns null for bodies containing only horizontal rules", () => {
+    const onlyRule = JSON.stringify({
+      type: "doc",
+      content: [{ type: "horizontalRule" }],
+    });
+    expect(extractSummaryHtml(onlyRule)).toBeNull();
+
+    const ruleBeforeMore = JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "horizontalRule" },
+        { type: "moreBreak" },
+        { type: "paragraph", content: [{ type: "text", text: "Rest" }] },
+      ],
+    });
+    expect(extractSummaryHtml(ruleBeforeMore)).toBeNull();
+  });
 });
 
 describe("extractSummaryHtml lead", () => {
@@ -1080,6 +1219,24 @@ describe("extractSummaryHtml lead", () => {
     expect(result!.html).not.toContain("First section");
     expect(result!.hasMore).toBe(true);
     expect(result!.breakAtIndex).toBe(2);
+  });
+
+  it("does not leave a horizontal rule dangling before a heading cut", () => {
+    const doc = JSON.stringify({
+      type: "doc",
+      content: [
+        paragraph("Intro"),
+        { type: "horizontalRule" },
+        heading("1. Breadth"),
+        paragraph("First section"),
+      ],
+    });
+    const result = extractSummaryHtml(doc, 5, 500, 0, {}, LEAD);
+    expect(result).toEqual({
+      html: "<p>Intro</p>",
+      hasMore: true,
+      breakAtIndex: 1,
+    });
   });
 
   it("keeps the headings a post opens with", () => {
@@ -1298,5 +1455,32 @@ describe("extractSummaryHtml with includeImages", () => {
       docOf(img("a"), p("Intro"), { type: "moreBreak" }, p("Rest")),
     );
     expect(manual!.html).toBe("<p>Intro</p>");
+  });
+
+  it("handles horizontal rules alongside includeImages without dangling dividers", () => {
+    const rule: Node = { type: "horizontalRule" };
+
+    // Rule sits between kept paragraph and kept image: keep it.
+    expect(withImages(docOf(p("Short"), rule, img("a"), img("b")))).toEqual({
+      html: `<p>Short</p><hr>${fig("a")}`,
+      hasMore: true,
+      breakAtIndex: 3,
+    });
+
+    // Rule sits after the kept image while a second image is omitted: omit it.
+    expect(withImages(docOf(p("Short"), img("a"), rule, img("b")))).toEqual({
+      html: `<p>Short</p>${fig("a")}`,
+      hasMore: true,
+      breakAtIndex: 2,
+    });
+
+    // Rule sits right at a char-limit fold ahead of an image: both stay after the fold.
+    expect(
+      withImages(docOf(p("A".repeat(450)), rule, img("a"), p("B".repeat(100)))),
+    ).toEqual({
+      html: `<p>${"A".repeat(450)}</p>`,
+      hasMore: true,
+      breakAtIndex: 1,
+    });
   });
 });

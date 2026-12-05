@@ -52,9 +52,10 @@ const SUMMARY_CONTAINER_TYPES = new Set([
 
 /**
  * Leaf block node types that carry user-visible content for summary extraction.
- * Structural nodes (horizontalRule, moreBreak) are excluded. Images are not
- * content blocks either: they never count toward a summary's limits, and only
- * an HTML summary that asks for them keeps any (see `SummaryOptions`).
+ * Horizontal rules and images never count toward a summary's limits: HTML
+ * summaries preserve horizontal rules inside the kept range (pulling any rule
+ * that sits right at a truncation fold into the hidden tail) and can opt in to
+ * images (see `SummaryOptions`).
  */
 const SUMMARY_LEAF_TYPES = new Set([
   "paragraph",
@@ -73,9 +74,11 @@ interface SummaryLeaf {
 
 function collectSummaryWalk(nodes: TiptapNode[]): {
   leaves: SummaryLeaf[];
+  rules: number[][];
   moreBreakPath: number[] | null;
 } {
   const leaves: SummaryLeaf[] = [];
+  const rules: number[][] = [];
   let moreBreakPath: number[] | null = null;
 
   const visit = (list: TiptapNode[], prefix: number[]): void => {
@@ -86,6 +89,10 @@ function collectSummaryWalk(nodes: TiptapNode[]): {
       if (node.type === "moreBreak") {
         if (!moreBreakPath) moreBreakPath = path;
         return;
+      }
+      if (node.type === "horizontalRule") {
+        rules.push(path);
+        continue;
       }
       if (SUMMARY_LEAF_TYPES.has(node.type)) {
         const text = extractPlainText(node).trim();
@@ -106,7 +113,17 @@ function collectSummaryWalk(nodes: TiptapNode[]): {
   };
 
   visit(nodes, []);
-  return { leaves, moreBreakPath };
+  return { leaves, rules, moreBreakPath };
+}
+
+function comparePaths(a: readonly number[], b: readonly number[]): number {
+  const len = Math.min(a.length, b.length);
+  for (let i = 0; i < len; i++) {
+    const left = a[i] ?? 0;
+    const right = b[i] ?? 0;
+    if (left !== right) return left - right;
+  }
+  return a.length - b.length;
 }
 
 function hasPathPrefix(
@@ -404,7 +421,7 @@ export interface SummaryOptions {
    * kept block but before the next dropped one counts as ahead of it — and
    * the rest are left for the full page. Images never count toward the block
    * or character limit, so keeping one never pushes text out. Default
-   * `false`: the excerpt is text only.
+   * `false`: the excerpt omits images.
    */
   includeImages?: boolean;
   /**
@@ -513,10 +530,11 @@ export function extractSummaryHtml(
     return renderTiptapDocument(subDoc, renderOptions);
   };
 
-  const { leaves, moreBreakPath } = collectSummaryWalk(nodes);
+  const { leaves, rules, moreBreakPath } = collectSummaryWalk(nodes);
 
   // Check for moreBreak — take all content leaves (and, if requested, top-level
-  // images) ahead of it.
+  // images) ahead of it, plus any horizontal rules in that range once there is
+  // real content to accompany them.
   if (moreBreakPath) {
     const selectedPaths: number[][] = leaves.map((leaf) => leaf.path);
     const moreTopIdx = moreBreakPath[0] ?? 0;
@@ -528,6 +546,7 @@ export function extractSummaryHtml(
       }
     }
     if (selectedPaths.length === 0) return null;
+    selectedPaths.push(...rules);
     const breakPath = liftBreakPath(moreBreakPath, selectedPaths);
     return {
       html: renderSelected(selectedPaths),
@@ -602,26 +621,41 @@ export function extractSummaryHtml(
     firstExcludedLeafIdx = selectedLeafIndices.pop()!;
   }
 
-  const selectedPaths: number[][] = selectedLeafIndices.map(
+  const contentPaths: number[][] = selectedLeafIndices.map(
     (idx) => leaves[idx]!.path,
   );
-  const lastTopIdx =
-    selectedPaths.length > 0
-      ? (selectedPaths[selectedPaths.length - 1]![0] ?? -1)
-      : -1;
-  let breakPath =
-    firstExcludedLeafIdx < leaves.length
-      ? liftBreakPath(leaves[firstExcludedLeafIdx]!.path, selectedPaths)
-      : [lastTopIdx + 1];
-  const cutTopIdx =
-    firstExcludedLeafIdx < leaves.length ? (breakPath[0] ?? 0) : nodes.length;
+  const lastLeafPath = contentPaths.at(-1) ?? null;
+  const lastLeafTopIdx = lastLeafPath ? (lastLeafPath[0] ?? -1) : -1;
+
+  // Like trailing empty paragraphs above, don't leave a horizontal rule
+  // dangling right above a truncation fold: pull the boundary ahead of any
+  // rule sitting between the last kept leaf and the first excluded leaf so
+  // the divider reveals together with the hidden section.
+  let rawBreakPath: number[] | null = null;
+  const excludedLeaf = leaves[firstExcludedLeafIdx];
+  if (excludedLeaf) {
+    const excludedLeafPath = excludedLeaf.path;
+    const firstTrailingRule = lastLeafPath
+      ? rules.find(
+          (rule) =>
+            comparePaths(rule, lastLeafPath) > 0 &&
+            comparePaths(rule, excludedLeafPath) < 0,
+        )
+      : undefined;
+    rawBreakPath = firstTrailingRule ?? excludedLeafPath;
+  }
+
+  let breakPath = rawBreakPath
+    ? liftBreakPath(rawBreakPath, contentPaths)
+    : [lastLeafTopIdx + 1];
+  const cutTopIdx = rawBreakPath ? (breakPath[0] ?? 0) : nodes.length;
 
   if (includeImages) {
     const imageIdx = nodes.findIndex(
       (node, i) => i < cutTopIdx && node.type === "image",
     );
     if (imageIdx !== -1) {
-      selectedPaths.push([imageIdx]);
+      contentPaths.push([imageIdx]);
       if (breakPath.length === 1 && imageIdx + 1 > (breakPath[0] ?? 0)) {
         breakPath = [imageIdx + 1];
       }
@@ -631,7 +665,22 @@ export function extractSummaryHtml(
     }
   }
 
-  if (selectedPaths.length === 0) return null;
+  if (contentPaths.length === 0) return null;
+
+  const lastContentPath = contentPaths.reduce((latest, path) =>
+    comparePaths(path, latest) > 0 ? path : latest,
+  );
+  const keptRules = hasMore
+    ? rules.filter((rule) => comparePaths(rule, lastContentPath) < 0)
+    : rules;
+  const selectedPaths = [...contentPaths, ...keptRules];
+  if (!hasMore && breakPath.length === 1) {
+    const lastTopIdx = selectedPaths.reduce(
+      (last, path) => Math.max(last, path[0] ?? -1),
+      -1,
+    );
+    breakPath = [lastTopIdx + 1];
+  }
 
   return {
     html: renderSelected(selectedPaths),

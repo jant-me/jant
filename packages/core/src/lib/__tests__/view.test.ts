@@ -207,10 +207,6 @@ describe("toPostView", () => {
   });
 
   it("injects #continue anchor at the block boundary when body has a leading <hr>", () => {
-    // Regression: structural nodes like `horizontalRule` appear in bodyHtml
-    // but are excluded from the summary. Slicing bodyHtml by summary.length
-    // landed mid-tag (e.g. inside </h2>), producing corrupted markup like
-    // `<h2>...&lt;<span id="continue"></span>/h2&gt;`.
     const textA = "A".repeat(300);
     const textB = "B".repeat(300);
     const body = JSON.stringify({
@@ -234,11 +230,132 @@ describe("toPostView", () => {
       makePostWithMedia({ title: "Article", body, bodyHtml }),
       EMPTY_CTX,
     );
+    expect(view.summaryHtml).toBe(`<hr>${p1}`);
     expect(view.summaryHasMore).toBe(true);
     expect(view.bodyHtml).toBe(`<hr>${p1}<span id="continue"></span>${p2}`);
+  });
+
+  it("injects #continue anchor at the block boundary when a leading node is omitted from summary", () => {
+    // Regression: omitted nodes like `htmlBlock` appear in bodyHtml but are
+    // excluded from summaryHtml. Slicing bodyHtml by summary.length landed
+    // mid-tag (e.g. inside </h2>), producing corrupted markup like
+    // `<h2>...&lt;<span id="continue"></span>/h2&gt;`.
+    const textA = "A".repeat(300);
+    const textB = "B".repeat(300);
+    const body = JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "htmlBlock", attrs: { html: "<div>widget</div>" } },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: textA }],
+        },
+        {
+          type: "paragraph",
+          content: [{ type: "text", text: textB }],
+        },
+      ],
+    });
+    const htmlBlock = '<div class="tiptap-html-block"><div>widget</div></div>';
+    const p1 = `<p>${textA}</p>`;
+    const p2 = `<p>${textB}</p>`;
+    const bodyHtml = `${htmlBlock}${p1}${p2}`;
+    const view = toPostView(
+      makePostWithMedia({ title: "Article", body, bodyHtml }),
+      EMPTY_CTX,
+    );
+    expect(view.summaryHtml).toBe(p1);
+    expect(view.summaryHasMore).toBe(true);
+    expect(view.bodyHtml).toBe(
+      `${htmlBlock}${p1}<span id="continue"></span>${p2}`,
+    );
     // Must not corrupt tags by splitting them mid-character.
     expect(view.bodyHtml).not.toContain("&lt;");
     expect(view.bodyHtml).not.toContain("&gt;");
+  });
+
+  it("keeps a divider between paragraphs in a truncated article preview", () => {
+    const intro = "开".repeat(30);
+    const excerpt = "文".repeat(200);
+    const rest = "后".repeat(100);
+    const paragraph = (text: string) => ({
+      type: "paragraph",
+      content: [{ type: "text", text }],
+    });
+    const body = JSON.stringify({
+      type: "doc",
+      content: [
+        paragraph(intro),
+        { type: "horizontalRule" },
+        paragraph(excerpt),
+        paragraph(rest),
+        { type: "horizontalRule" },
+      ],
+    });
+    const leadHtml = `<p>${intro}</p><hr><p>${excerpt}</p>`;
+    const restHtml = `<p>${rest}</p><hr>`;
+    const view = toPostView(
+      makePostWithMedia({
+        title: "Article",
+        body,
+        bodyHtml: leadHtml + restHtml,
+      }),
+      EMPTY_CTX,
+    );
+    expect(view.summaryHtml).toBe(leadHtml);
+    expect(view.summaryHasMore).toBe(true);
+    expect(view.bodyHtml).toBe(
+      `${leadHtml}<span id="continue"></span>${restHtml}`,
+    );
+  });
+
+  it("hides a fold-boundary horizontal rule before a heading cut in article previews", () => {
+    const body = JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Intro" }] },
+        { type: "horizontalRule" },
+        {
+          type: "heading",
+          attrs: { level: 2 },
+          content: [{ type: "text", text: "Section 1" }],
+        },
+        { type: "paragraph", content: [{ type: "text", text: "Body" }] },
+      ],
+    });
+    const bodyHtml = "<p>Intro</p><hr><h2>Section 1</h2><p>Body</p>";
+    const view = toPostView(
+      makePostWithMedia({ title: "Article", body, bodyHtml }),
+      EMPTY_CTX,
+    );
+    expect(view.summaryHtml).toBe("<p>Intro</p>");
+    expect(view.summaryHasMore).toBe(true);
+    expect(view.bodyHtml).toBe(
+      '<p>Intro</p><span id="continue"></span><hr><h2>Section 1</h2><p>Body</p>',
+    );
+  });
+
+  it("places data-note-break ahead of a fold-boundary horizontal rule on long untitled notes", () => {
+    const p1 = "A".repeat(1400);
+    const p2 = "B".repeat(400);
+    const body = JSON.stringify({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: p1 }] },
+        { type: "horizontalRule" },
+        { type: "paragraph", content: [{ type: "text", text: p2 }] },
+      ],
+    });
+    const bodyHtml = `<p>${p1}</p><hr><p>${p2}</p>`;
+    const view = toPostView(
+      makePostWithMedia({ title: null, body, bodyHtml }),
+      EMPTY_CTX,
+    );
+    expect(view.summaryHtml).toBeUndefined();
+    expect(view.summaryHasMore).toBe(true);
+    expect(view.bodyHtml).toBe(
+      `<p>${p1}</p><span data-note-break></span><hr><p>${p2}</p>`,
+    );
   });
 
   it("places the #continue anchor at the moreBreak boundary", () => {
