@@ -54,13 +54,14 @@ function renderSearchPage(
 
 describe("SearchPage", () => {
   describe("link results", () => {
-    it("renders a clickable external domain link alongside the title", () => {
+    it("renders a plain domain eyebrow with favicon and puts the outbound arrow on the title", () => {
       const html = renderSearchPage([
         {
           post: createPostView({
             format: "link",
             title: "How to put down your phone",
             url: "https://news.ycombinator.com/item?id=33072552",
+            previewIconUrl: "/media/site/previews/post-1-icon-a.png",
           }),
           rank: 0,
           titleHighlighted: "How to put down your phone",
@@ -71,9 +72,10 @@ describe("SearchPage", () => {
       ]);
 
       expect(html).toContain(
-        '<a href="https://news.ycombinator.com/item?id=33072552" target="_blank" rel="noopener noreferrer" class="search-result-external-link"><span>news.ycombinator.com</span>',
+        '<span class="search-result-external-meta"><img src="/media/site/previews/post-1-icon-a.png" alt="" width="14" height="14" loading="lazy" decoding="async" class="search-result-external-favicon"/><span>news.ycombinator.com</span></span>',
       );
-      expect(html).toContain('href="#icon-link-domain"');
+      expect(html).not.toContain("search-result-external-link");
+      expect(html).toContain('href="#icon-link-title-arrow"');
       expect(html).toContain(
         '<a href="https://news.ycombinator.com/item?id=33072552" target="_blank" rel="noopener noreferrer" class="search-result-url-snippet">',
       );
@@ -95,6 +97,7 @@ describe("SearchPage", () => {
       expect(html).toContain(
         '<a href="https://www.example.com/essay" target="_blank" rel="noopener noreferrer" class="search-result-external-link"><span>example.com</span>',
       );
+      expect(html).toContain('href="#icon-link-title-arrow"');
       expect(html).not.toContain("search-result-url-snippet");
     });
 
@@ -113,7 +116,9 @@ describe("SearchPage", () => {
 
       expect(html).not.toContain("javascript:alert");
       expect(html).not.toContain("search-result-external-link");
-      expect(html).toContain('<a href="/post-1" class="hover:underline">');
+      expect(html).not.toContain("search-result-external-meta");
+      expect(html).toContain('<a href="/post-1" class="feed-link-title-link">');
+      expect(html).not.toContain('href="#icon-link-title-arrow"');
     });
   });
 

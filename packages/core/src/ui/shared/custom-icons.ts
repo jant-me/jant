@@ -73,6 +73,12 @@ const CUSTOM_SYMBOLS = {
     viewBox: "0 0 24 24",
     inner: `<path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />`,
   },
+  // Fine northeast arrow for external link titles (tight viewBox and hairline
+  // stroke so it pairs cleanly with editorial heading typography).
+  "link-title-arrow": {
+    viewBox: "0 0 12 12",
+    inner: `<path fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" d="M3.75 2.25h6v6M2.25 9.75l7.5-7.5" />`,
+  },
   // Video preview play button overlay (YouTube-style, fixed colors).
   "link-preview-play": {
     viewBox: "0 0 68 48",

@@ -1130,6 +1130,7 @@
   /* Compact external-link affordances on search results (Link domain eyebrow
      and Quote source attribution). Kept inline so the external-link arrow sits
      on the last wrapped line of long domains or URLs. */
+  .search-result-external-meta,
   .search-result-external-link,
   .search-result-source-link {
     display: inline;
@@ -1138,6 +1139,10 @@
     font-size: var(--type-xs);
     line-height: 1.35;
     overflow-wrap: anywhere;
+  }
+
+  .search-result-external-link,
+  .search-result-source-link {
     cursor: pointer;
     transition: color 0.18s ease;
   }
@@ -1169,6 +1174,18 @@
   .search-result-source-link:focus-visible {
     color: var(--site-text-primary);
     text-decoration-color: currentColor;
+  }
+
+  .search-result-external-favicon {
+    display: inline-block;
+    width: 0.9rem;
+    height: 0.9rem;
+    margin-right: 0.35rem;
+    padding: 1px;
+    border-radius: 3px;
+    background: var(--site-link-icon-backdrop);
+    object-fit: contain;
+    vertical-align: -0.18em;
   }
 
   .search-result-external-icon {
@@ -2483,7 +2500,7 @@
   .feed-link-domain {
     display: inline-block;
     max-width: 100%;
-    margin-bottom: 0.65rem;
+    margin-bottom: 0.5rem;
     padding: 0;
     border-radius: 0;
     background: none;
@@ -2501,17 +2518,18 @@
     white-space: normal;
   }
 
-  .feed-link-domain:hover {
+  a.feed-link-domain:hover {
     color: var(--site-text-primary);
   }
 
-  /* The external-link mark, after the domain. */
+  /* The external-link mark on the fallback domain link (when a link post has
+     no title). */
   .feed-link-domain-icon {
     display: inline-block;
-    width: 0.72rem;
-    height: 0.72rem;
-    margin-left: 0.35rem;
-    vertical-align: middle;
+    width: 0.85em;
+    height: 0.85em;
+    margin-left: 0.25rem;
+    vertical-align: -0.1em;
   }
 
   /* The linked site's own icon, before the domain: sized to the text rather
@@ -2547,6 +2565,7 @@
     line-height: var(--feed-note-title-leading);
     letter-spacing: var(--type-heading-tracking);
     margin-bottom: 1.4rem;
+    text-wrap: pretty;
   }
 
   .feed-link-title:has(+ .post-menu-footer) {
@@ -2557,9 +2576,30 @@
     text-decoration: none;
   }
 
-  .feed-link-title-link:hover {
+  .feed-link-title-link:hover .feed-link-title-text,
+  .feed-link-title-link:focus-visible .feed-link-title-text {
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  /* Hairline outbound arrow at the end of a link title. Sized tightly in em so
+     it scales across feed, compact and detail headings without feeling clunky. */
+  .feed-link-title-arrow {
+    display: inline-block;
+    width: 0.56em;
+    height: 0.56em;
+    margin-left: 0.24em;
+    color: color-mix(in srgb, currentColor 42%, transparent);
+    vertical-align: 0.06em;
+    transition:
+      color 0.18s ease,
+      transform 0.18s ease;
+  }
+
+  .feed-link-title-link:hover .feed-link-title-arrow,
+  .feed-link-title-link:focus-visible .feed-link-title-arrow {
+    color: currentColor;
+    transform: translate(0.08em, -0.08em);
   }
 
   .feed-note-title {
@@ -2701,7 +2741,7 @@
     color: var(--site-reading-meta);
   }
 
-  :is(.thread-group-detail, .post-detail) .feed-link-domain:hover,
+  :is(.thread-group-detail, .post-detail) a.feed-link-domain:hover,
   :is(.thread-group-detail, .post-detail) .feed-quote-source:hover,
   :is(.thread-group-detail, .post-detail) .post-header-meta-link:hover {
     color: var(--site-reading-body);

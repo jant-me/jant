@@ -163,15 +163,19 @@ describe("Search Page Routes", () => {
     expect(html).toContain(
       'href="https://news.ycombinator.com/item?id=23097738" target="_blank" rel="noopener noreferrer" class="search-result-url-snippet"',
     );
-    // Link card makes the domain eyebrow and URL snippet clickable too.
+    // Link card shows a plain domain eyebrow and makes the title and URL snippet clickable.
     expect(html).toContain(
-      'href="https://news.ycombinator.com/item?id=33072552" target="_blank" rel="noopener noreferrer" class="search-result-external-link"',
+      '<span class="search-result-external-meta"><span>news.ycombinator.com</span></span>',
+    );
+    expect(html).toContain(
+      'href="https://news.ycombinator.com/item?id=33072552" target="_blank" rel="noopener noreferrer" class="feed-link-title-link"',
     );
     expect(html).toContain(
       'href="https://news.ycombinator.com/item?id=33072552" target="_blank" rel="noopener noreferrer" class="search-result-url-snippet"',
     );
-    // Shared external-link icon symbol is collected into the page's icon sprite.
+    // Shared external-link icon symbols are collected into the page's icon sprite.
     expect(html).toContain('id="icon-link-domain"');
+    expect(html).toContain('id="icon-link-title-arrow"');
   });
 
   describe("rate limit", () => {

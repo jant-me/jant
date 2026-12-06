@@ -122,7 +122,7 @@ describe("timeline cards", () => {
     }
   });
 
-  it("puts the linked site's icon before the domain and the arrow after it", () => {
+  it("puts the linked site's icon before the domain eyebrow and the arrow after the title", () => {
     const post = createPostView({
       format: "link",
       previewIconUrl: "/media/site/previews/post-1-icon-a.png",
@@ -130,36 +130,57 @@ describe("timeline cards", () => {
 
     for (const mode of ["feed", "compact", "detail"] as const) {
       const html = renderWithI18n(LinkCard({ post, mode }));
+      const domainStart = html.indexOf('<div class="feed-link-domain">');
       const domain = html.slice(
-        html.indexOf('class="feed-link-domain"'),
-        html.indexOf("</a>", html.indexOf('class="feed-link-domain"')),
+        domainStart,
+        html.indexOf("</div>", domainStart),
       );
 
+      expect(domainStart).toBeGreaterThan(-1);
       expect(domain).toContain(
         'src="/media/site/previews/post-1-icon-a.png" alt=""',
       );
       expect(domain.indexOf("feed-link-domain-favicon")).toBeLessThan(
         domain.indexOf("<span>example.com</span>"),
       );
-      expect(domain.indexOf("<span>example.com</span>")).toBeLessThan(
-        domain.indexOf("<svg"),
+      expect(domain).not.toContain("<svg");
+
+      const titleStart = html.indexOf("feed-link-title-link");
+      const titleLink = html.slice(
+        titleStart,
+        html.indexOf("</a>", titleStart),
       );
+      expect(titleLink).toContain('class="feed-link-title-text"');
+      expect(titleLink).toContain('class="feed-link-title-arrow"');
+      expect(titleLink).toContain('href="#icon-link-title-arrow"');
     }
   });
 
-  it("keeps only the domain and the arrow when the post has no site icon", () => {
+  it("keeps the domain eyebrow plain when the post has a title and no site icon", () => {
     const html = renderWithI18n(
       LinkCard({ post: createPostView({ format: "link" }), mode: "feed" }),
     );
-    const domain = html.slice(
-      html.indexOf('class="feed-link-domain"'),
-      html.indexOf("</a>", html.indexOf('class="feed-link-domain"')),
+    const domainStart = html.indexOf('<div class="feed-link-domain">');
+    const domain = html.slice(domainStart, html.indexOf("</div>", domainStart));
+
+    expect(domainStart).toBeGreaterThan(-1);
+    expect(domain).not.toContain("<img");
+    expect(domain).not.toContain("<svg");
+    expect(domain).toContain("<span>example.com</span>");
+  });
+
+  it("turns the domain row into the u-bookmark-of link with an arrow when a link post has no title", () => {
+    const html = renderWithI18n(
+      LinkCard({
+        post: createPostView({ format: "link", title: undefined }),
+        mode: "feed",
+      }),
     );
 
-    expect(domain).not.toContain("<img");
-    expect(domain.indexOf("<span>example.com</span>")).toBeLessThan(
-      domain.indexOf("<svg"),
+    expect(html).toContain(
+      '<a href="https://example.com/article" class="u-bookmark-of feed-link-domain" target="_blank" rel="noopener noreferrer">',
     );
+    expect(html).toContain('href="#icon-link-title-arrow"');
   });
 
   it("marks a link post's referenced article as u-bookmark-of, never as the entry's own u-url", () => {

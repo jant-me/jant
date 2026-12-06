@@ -94,18 +94,23 @@ export const LinkCard: FC<TimelineCardProps> = ({
     />
   );
 
+  /* The domain eyebrow identifies the source; the title carries the external
+     link and its trailing arrow so there is one unambiguous external action
+     at the top of the card. When a link post has no title (legacy/fallback),
+     the domain row itself becomes the `u-bookmark-of` link with the arrow. */
+  const hasTitle = !!post.title;
   const domainEl =
     domain &&
-    (safeUrl ? (
+    (!hasTitle && safeUrl ? (
       <a
         href={safeUrl}
-        class="feed-link-domain"
+        class="u-bookmark-of feed-link-domain"
         target="_blank"
         rel="noopener noreferrer"
       >
         {faviconEl}
         <span>{domain}</span>
-        <Icon name="link-domain" class="feed-link-domain-icon" />
+        <Icon name="link-title-arrow" class="feed-link-domain-icon" />
       </a>
     ) : (
       <div class="feed-link-domain">
@@ -121,7 +126,13 @@ export const LinkCard: FC<TimelineCardProps> = ({
       target={safeUrl ? "_blank" : undefined}
       rel={safeUrl ? "noopener noreferrer" : undefined}
     >
-      {post.title}
+      <span class="feed-link-title-text">{post.title}</span>
+      {safeUrl && (
+        <>
+          {"\u2060"}
+          <Icon name="link-title-arrow" class="feed-link-title-arrow" />
+        </>
+      )}
     </a>
   );
 

@@ -69,6 +69,7 @@ interface RawSearchRow {
   quote_text: string | null;
   summary: string | null;
   rating: number | null;
+  preview_icon_key?: string | null;
   reply_to_id: string | null;
   thread_id: string;
   language: string | null;
@@ -112,7 +113,7 @@ function mapRow(row: RawSearchRow): SearchResult {
       previewImageKey: null,
       previewKind: null,
       previewProvider: null,
-      previewIconKey: null,
+      previewIconKey: row.preview_icon_key ?? null,
       replyToId: row.reply_to_id,
       threadId: row.thread_id,
       language: row.language,

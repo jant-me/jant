@@ -9,18 +9,24 @@
       {{- $domain := "" -}}
       {{- with urls.Parse $linkUrl -}}{{- $domain = .Host -}}{{- end -}}
       {{- if $domain -}}
-        <a href="{{ $linkUrl }}" class="reply-link-domain" rel="noopener noreferrer" target="_blank">
-          <span>{{ $domain }}</span>
-          <svg class="post-card-link-domain-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-          </svg>
-        </a>
+        {{- if $reply.Title -}}
+          <div class="reply-link-domain">
+            <span>{{ $domain }}</span>
+          </div>
+        {{- else -}}
+          <a href="{{ $linkUrl }}" class="reply-link-domain" rel="noopener noreferrer" target="_blank">
+            <span>{{ $domain }}</span>
+            <svg class="post-card-link-domain-icon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 12 12" stroke-width="1.25" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.75 2.25h6v6M2.25 9.75l7.5-7.5" />
+            </svg>
+          </a>
+        {{- end -}}
       {{- end -}}
     {{- end -}}
     {{- if $reply.Title -}}
       <h3 class="reply-title reply-link-title">
         {{- if $linkUrl -}}
-          <a href="{{ $linkUrl }}" rel="noopener noreferrer" target="_blank">{{ $reply.Title }}</a>
+          <a href="{{ $linkUrl }}" rel="noopener noreferrer" target="_blank"><span class="link-title-text">{{ $reply.Title }}</span>&#x2060;<svg class="link-title-arrow" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 12 12" stroke-width="1.25" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.75 2.25h6v6M2.25 9.75l7.5-7.5" /></svg></a>
         {{- else -}}
           {{ $reply.Title }}
         {{- end -}}

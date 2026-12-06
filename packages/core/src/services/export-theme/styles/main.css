@@ -938,16 +938,16 @@ hr.feed-divider {
 }
 
 /* Link card domain row — shown ABOVE the title (matches main site's
-   `.feed-link-domain` pattern). Inline flex: host text, then the external-link
-   mark. */
+   `.feed-link-domain` pattern). Plain eyebrow when the post has a title;
+   clickable link with trailing arrow as an untitled fallback. */
 .post-card-link-domain,
 .thread-link-domain,
 .reply-link-domain {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
   max-width: 100%;
-  margin: 0 0 0.4rem 0;
+  margin: 0 0 0.5rem 0;
   font-family: var(--font-ui);
   font-size: var(--type-ui-meta);
   font-weight: var(--fw-regular);
@@ -958,18 +958,18 @@ hr.feed-divider {
   transition: color 0.18s ease;
 }
 
-.post-card-link-domain:hover,
-.post-card-link-domain:focus,
-.thread-link-domain:hover,
-.thread-link-domain:focus,
-.reply-link-domain:hover,
-.reply-link-domain:focus {
+a.post-card-link-domain:hover,
+a.post-card-link-domain:focus,
+a.thread-link-domain:hover,
+a.thread-link-domain:focus,
+a.reply-link-domain:hover,
+a.reply-link-domain:focus {
   color: var(--site-text-primary);
 }
 
 .post-card-link-domain-icon {
-  width: 0.72rem;
-  height: 0.72rem;
+  width: 0.85em;
+  height: 0.85em;
   flex-shrink: 0;
 }
 
@@ -986,14 +986,36 @@ hr.feed-divider {
   text-decoration: none;
 }
 
-.post-card-link-title a:hover,
-.post-card-link-title a:focus,
-.thread-link-title a:hover,
-.thread-link-title a:focus,
-.reply-link-title a:hover,
-.reply-link-title a:focus {
+.post-card-link-title a:hover .link-title-text,
+.post-card-link-title a:focus-visible .link-title-text,
+.thread-link-title a:hover .link-title-text,
+.thread-link-title a:focus-visible .link-title-text,
+.reply-link-title a:hover .link-title-text,
+.reply-link-title a:focus-visible .link-title-text {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+.link-title-arrow {
+  display: inline-block;
+  width: 0.56em;
+  height: 0.56em;
+  margin-left: 0.24em;
+  color: color-mix(in srgb, currentColor 42%, transparent);
+  vertical-align: 0.06em;
+  transition:
+    color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.post-card-link-title a:hover .link-title-arrow,
+.post-card-link-title a:focus-visible .link-title-arrow,
+.thread-link-title a:hover .link-title-arrow,
+.thread-link-title a:focus-visible .link-title-arrow,
+.reply-link-title a:hover .link-title-arrow,
+.reply-link-title a:focus-visible .link-title-arrow {
+  color: currentColor;
+  transform: translate(0.08em, -0.08em);
 }
 
 .post-card-media,

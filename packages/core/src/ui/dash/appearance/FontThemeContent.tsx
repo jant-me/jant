@@ -116,21 +116,26 @@ export function FontThemeContent({
                   >
                     <div class="feed-link-domain">
                       <span>{FONT_THEME_PREVIEW.linkMeta}</span>
-                      <svg
-                        class="feed-link-domain-icon"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                        stroke-width="2"
-                        stroke="currentColor"
-                        aria-hidden="true"
-                      >
-                        <path d="M13.5 6H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-                      </svg>
                     </div>
                     <div class="feed-link-title mt-1">
                       <span class="feed-link-title-link">
-                        {FONT_THEME_PREVIEW.linkLabel}
+                        <span class="feed-link-title-text">
+                          {FONT_THEME_PREVIEW.linkLabel}
+                        </span>
+                        {"\u2060"}
+                        <svg
+                          class="feed-link-title-arrow"
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 12 12"
+                          stroke-width="1.25"
+                          stroke="currentColor"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M3.75 2.25h6v6M2.25 9.75l7.5-7.5" />
+                        </svg>
                       </span>
                     </div>
                   </div>

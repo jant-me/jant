@@ -80,41 +80,67 @@ const SearchResultCard: FC<{
 
   // ── Link ──────────────────────────────────────────────────────────────────
   if (post.format === "link") {
+    const hasTitle = Boolean(titleHighlighted ?? post.title);
+    const faviconEl = post.previewIconUrl && (
+      <img
+        src={post.previewIconUrl}
+        alt=""
+        width={14}
+        height={14}
+        loading="lazy"
+        decoding="async"
+        class="search-result-external-favicon"
+      />
+    );
     return (
       <article {...postAttrs}>
         {safeUrl && (
           <div class="mb-1">
-            <a
-              href={safeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="search-result-external-link"
-            >
-              <span>{externalLabel}</span>
-              <Icon name="link-domain" class="search-result-external-icon" />
-            </a>
-          </div>
-        )}
-        {(titleHighlighted ?? post.title) && (
-          <h3 class="font-semibold text-lg mb-1">
-            {titleHighlighted ? (
-              <a
-                href={safeUrl || post.permalink}
-                target={safeUrl ? "_blank" : undefined}
-                rel={safeUrl ? "noopener noreferrer" : undefined}
-                class="hover:underline"
-                dangerouslySetInnerHTML={{ __html: titleHighlighted }}
-              />
+            {hasTitle ? (
+              <span class="search-result-external-meta">
+                {faviconEl}
+                <span>{externalLabel}</span>
+              </span>
             ) : (
               <a
-                href={safeUrl || post.permalink}
-                target={safeUrl ? "_blank" : undefined}
-                rel={safeUrl ? "noopener noreferrer" : undefined}
-                class="hover:underline"
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="search-result-external-link"
               >
-                {post.title}
+                {faviconEl}
+                <span>{externalLabel}</span>
+                <Icon
+                  name="link-title-arrow"
+                  class="search-result-external-icon"
+                />
               </a>
             )}
+          </div>
+        )}
+        {hasTitle && (
+          <h3 class="font-semibold text-lg mb-1">
+            <a
+              href={safeUrl || post.permalink}
+              target={safeUrl ? "_blank" : undefined}
+              rel={safeUrl ? "noopener noreferrer" : undefined}
+              class="feed-link-title-link"
+            >
+              {titleHighlighted ? (
+                <span
+                  class="feed-link-title-text"
+                  dangerouslySetInnerHTML={{ __html: titleHighlighted }}
+                />
+              ) : (
+                <span class="feed-link-title-text">{post.title}</span>
+              )}
+              {safeUrl && (
+                <>
+                  {"\u2060"}
+                  <Icon name="link-title-arrow" class="feed-link-title-arrow" />
+                </>
+              )}
+            </a>
           </h3>
         )}
         {snippet && (
