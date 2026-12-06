@@ -24,10 +24,12 @@ import {
 } from "../../lib/post-display.js";
 import { buildArticleJsonLd } from "../../lib/structured-data.js";
 import {
+  extractDisplayDomain,
   getPostPath,
   isFullUrl,
   normalizePath,
   redirectTargetHref,
+  sanitizeUrl,
   toAbsoluteAssetUrl,
   toAbsoluteSiteUrl,
   toPublicPath,
@@ -36,10 +38,16 @@ import {
 import {
   buildLanguageSwitcher,
   isPrefixedLanguageView,
+  languageScopeBasePath,
   toViewPath,
   viewRelativePath,
   type LanguageAlternate,
 } from "../../lib/view-language.js";
+import {
+  canViewWander,
+  shouldShowRelatedPosts,
+} from "../../lib/wander-access.js";
+import { createMediaContext, resolvePreviewIconUrl } from "../../lib/view.js";
 import { getOrBuildEntry } from "../../i18n/supported-locales.js";
 import { ABOUT_PAGE_SLUG } from "../../services/about-page.js";
 import type { ResolvedPath } from "../../services/path.js";
@@ -340,18 +348,69 @@ async function renderPost(
   // URL itself carries no language.
   const navDataPromise = getNavigationData(c, { languageScope: post.language });
   navDataPromise.catch(() => {});
-  const [display, { alternates, pathByLanguage }] = await Promise.all([
-    assemblePostPageDisplay(c, post, {
-      // Private-post access is validated before renderPost() is called.
-      isAuthenticated: true,
-      allowDraft: options.allowDraft,
-      includeDraftThread: options.isPreview,
-    }),
-    buildTranslationLinks(c, post, options.canonicalAlias),
-  ]);
+  const wantRelated =
+    !options.isPreview &&
+    post.status === "published" &&
+    shouldShowRelatedPosts(c.var.appConfig, c.var.isAuthenticated);
+  const [display, { alternates, pathByLanguage }, relatedItems] =
+    await Promise.all([
+      assemblePostPageDisplay(c, post, {
+        // Private-post access is validated before renderPost() is called.
+        isAuthenticated: true,
+        allowDraft: options.allowDraft,
+        includeDraftThread: options.isPreview,
+      }),
+      buildTranslationLinks(c, post, options.canonicalAlias),
+      wantRelated
+        ? c.var.services.wander.getRelatedThreads({
+            threadId: post.threadId,
+            asAuthor: c.var.isAuthenticated,
+            multilingualEnabled: c.var.appConfig.multilingualEnabled,
+            language: post.language,
+            timeZone: c.var.appConfig.timeZone,
+            limit: 3,
+          })
+        : Promise.resolve([]),
+    ]);
   if (!display) {
     return c.notFound();
   }
+
+  const relatedDateFmt = new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    year: "numeric",
+    timeZone: c.var.appConfig.timeZone,
+  });
+  const relatedMediaCtx =
+    relatedItems.length > 0 ? createMediaContext(c.var.appConfig) : null;
+  const relatedPostViews = relatedItems.map((item) => {
+    const safeUrl = item.url ? sanitizeUrl(item.url) : "";
+    const linkDomain = safeUrl ? extractDisplayDomain(safeUrl) : null;
+    return {
+      threadId: item.threadId,
+      href: toPublicPath(
+        getPostPath(item.slug),
+        c.var.appConfig.sitePathPrefix,
+      ),
+      format: item.format,
+      dateLabel: relatedDateFmt.format(new Date(item.publishedAt * 1000)),
+      title: item.title,
+      summary: item.summary,
+      excerpt: item.excerpt,
+      quoteText: item.quoteText,
+      linkDomain,
+      previewIconUrl: relatedMediaCtx
+        ? (resolvePreviewIconUrl(item.previewIconKey, relatedMediaCtx) ?? null)
+        : null,
+      isPrivate: item.isPrivate,
+    };
+  });
+  const wanderLangBase = languageScopeBasePath(c, post.language);
+  const wanderFromHref =
+    relatedPostViews.length > 0 &&
+    canViewWander(c.var.appConfig, c.var.isAuthenticated)
+      ? `${toPublicPath(`${wanderLangBase}/wander`, c.var.appConfig.sitePathPrefix)}?from=${encodeURIComponent(post.threadId)}`
+      : undefined;
 
   const navData = await navDataPromise;
   const meta = buildPostMeta(post, navData.siteName);
@@ -488,6 +547,8 @@ async function renderPost(
         threadPosts={threadPostViews}
         isPreview={options.isPreview}
         translations={translationLinks}
+        relatedPosts={relatedPostViews}
+        wanderFromHref={wanderFromHref}
       />
     ),
   });

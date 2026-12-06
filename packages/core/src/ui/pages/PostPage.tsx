@@ -19,6 +19,7 @@ import type {
 } from "../../types.js";
 import { enhancePostHeadings } from "../../lib/post-toc.js";
 import { TimelineItemFromPost } from "../feed/TimelineItem.js";
+import { DecorativeQuoteMark } from "../shared/DecorativeQuoteMark.js";
 import { PostToc } from "./PostToc.js";
 
 const PREVIEW_DISPLAY: TimelineCardDisplayOptions = {
@@ -121,6 +122,8 @@ export const PostPage: FC<PostPageProps> = ({
   threadPosts,
   isPreview = false,
   translations = [],
+  relatedPosts = [],
+  wanderFromHref,
 }) => {
   const { i18n } = useLingui();
   const headings =
@@ -211,6 +214,176 @@ export const PostPage: FC<PostPageProps> = ({
             </span>
           ))}
         </p>
+      )}
+      {relatedPosts.length > 0 && (
+        <aside
+          class="post-related"
+          data-post-related
+          aria-label={i18n._(
+            msg({
+              message: "Related posts",
+              comment:
+                "@context: Landmark label for related posts at the bottom of a post page",
+            }),
+          )}
+        >
+          <hr class="feed-divider post-related-divider" aria-hidden="true" />
+          <div class="post-related-header">
+            <h2 class="post-related-heading">
+              {i18n._(
+                msg({
+                  message: "Related",
+                  comment:
+                    "@context: Section heading for semantically related posts under a post",
+                }),
+              )}
+            </h2>
+          </div>
+          <ul class="post-related-list">
+            {relatedPosts.map((item) => (
+              <li key={item.threadId} class="post-related-item">
+                <a
+                  href={item.href}
+                  class="post-related-row"
+                  data-related-format={item.format}
+                >
+                  <span class="post-related-main">
+                    {item.format === "quote" ? (
+                      <>
+                        <span class="post-related-quote-block">
+                          <DecorativeQuoteMark class="feed-quote-mark post-related-quote-mark" />
+                          <span class="feed-quote-content post-related-quote-content">
+                            {item.quoteText ?? item.summary ?? item.excerpt}
+                          </span>
+                        </span>
+                        {(item.title || item.linkDomain) && (
+                          <span class="post-related-quote-source">
+                            — {item.title ?? item.linkDomain}
+                          </span>
+                        )}
+                      </>
+                    ) : item.format === "link" ? (
+                      <>
+                        {item.linkDomain && (
+                          <span class="feed-link-domain post-related-link-domain">
+                            {item.previewIconUrl && (
+                              <img
+                                src={item.previewIconUrl}
+                                alt=""
+                                width={14}
+                                height={14}
+                                loading="lazy"
+                                decoding="async"
+                                class="feed-link-domain-favicon"
+                              />
+                            )}
+                            <span>{item.linkDomain}</span>
+                          </span>
+                        )}
+                        {item.title ? (
+                          <>
+                            <span class="post-related-title">{item.title}</span>
+                            {item.summary && (
+                              <span class="post-related-summary">
+                                {item.summary}
+                              </span>
+                            )}
+                          </>
+                        ) : (
+                          <span class="post-related-excerpt">
+                            {item.excerpt}
+                          </span>
+                        )}
+                      </>
+                    ) : item.title ? (
+                      <>
+                        <span class="post-related-title">{item.title}</span>
+                        {item.summary && (
+                          <span class="post-related-summary">
+                            {item.summary}
+                          </span>
+                        )}
+                      </>
+                    ) : (
+                      <span class="post-related-excerpt">{item.excerpt}</span>
+                    )}
+                    <span class="post-related-meta">
+                      <span class="post-related-date">{item.dateLabel}</span>
+                      {item.isPrivate && (
+                        <>
+                          <span class="post-related-dot" aria-hidden="true">
+                            ·
+                          </span>
+                          <span class="post-related-private">
+                            {i18n._(
+                              msg({
+                                message: "Private",
+                                comment:
+                                  "@context: Badge on a private related post visible only to the signed-in author",
+                              }),
+                            )}
+                          </span>
+                        </>
+                      )}
+                    </span>
+                  </span>
+                  <svg
+                    class="post-related-arrow"
+                    xmlns="http://www.w3.org/2000/svg"
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h14" />
+                    <path d="m12 5 7 7-7 7" />
+                  </svg>
+                </a>
+              </li>
+            ))}
+          </ul>
+          {wanderFromHref && (
+            <div class="post-related-footer">
+              <a href={wanderFromHref} class="post-related-wander">
+                <svg
+                  class="post-related-wander-icon"
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.85"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z" />
+                  <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z" />
+                  <path d="M16 17h4" />
+                  <path d="M4 13h4" />
+                </svg>
+                <span>
+                  {i18n._(
+                    msg({
+                      message: "Wander from here",
+                      comment:
+                        "@context: Link at the bottom of a post's Related section to start wandering from this post",
+                    }),
+                  )}
+                </span>
+                <span class="post-related-wander-arrow" aria-hidden="true">
+                  →
+                </span>
+              </a>
+            </div>
+          )}
+        </aside>
       )}
       {/* Public integration slot — code injection (giscus, Webmentions, etc.) appends here. */}
       <div data-post-end />

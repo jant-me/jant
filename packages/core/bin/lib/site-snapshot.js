@@ -87,6 +87,10 @@ export const SNAPSHOT_EXCLUDED_TABLES = [
   // restore must not bring another site's traffic along.
   "view_count",
   "view_hour",
+  // Derived semantic index for Wander and Related posts. Recomputed from post
+  // content by the target deployment's configured embedding model.
+  "thread_embedding",
+  "thread_neighbor",
 ];
 
 /**
@@ -167,6 +171,13 @@ export const SNAPSHOT_EXCLUDED_SETTING_KEYS = [
   // day they began go with them.
   "STATS_ENABLED",
   "STATS_SINCE",
+  // Wander access & derived index bookkeeping — follows the target deployment's
+  // embedding provider and computed index state.
+  "WANDER_ACCESS",
+  "WANDER_SHOW_RELATED",
+  "WANDER_READY_COUNT",
+  "WANDER_PUBLIC_READY_COUNT",
+  "WANDER_LAST_INDEX_ERROR",
   // Local UI state: which affordances this author has already been shown, and
   // how far setup got.
   "DISCOVERY_COMPOSE_OPEN_SHORTCUT_AT",

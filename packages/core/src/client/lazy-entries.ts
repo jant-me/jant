@@ -71,6 +71,7 @@ const PAGE_ENTRIES: ReadonlyArray<{
       "jant-settings-avatar",
       "jant-config-editor",
       "jant-repo-picker",
+      "[data-wander-settings]",
     ].join(", "),
     load: ensureSettings,
   },

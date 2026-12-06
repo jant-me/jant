@@ -85,16 +85,17 @@ describe("Setup bootstrap logic", () => {
     };
   });
 
-  it("creates the five-item default navigation without Latest", async () => {
+  it("creates the six-item default navigation without Latest", async () => {
     await runSetupBootstrap(services);
 
     const navItemsList = await services.db.select().from(navItems);
-    expect(navItemsList).toHaveLength(5);
+    expect(navItemsList).toHaveLength(6);
 
     expect(navItemsList.map((item) => item.systemKey)).toEqual([
       "featured",
       "archive",
       "collections",
+      "wander",
       "subscribe",
       "settings",
     ]);
@@ -124,7 +125,7 @@ describe("Setup bootstrap logic", () => {
     expect(rows.find((row) => row.key === "SITE_NAME")).toBeUndefined();
 
     const navItemsList = await services.db.select().from(navItems);
-    expect(navItemsList).toHaveLength(5);
+    expect(navItemsList).toHaveLength(6);
   });
 
   // The hosted path through the same method: the control plane named the site
@@ -286,7 +287,7 @@ describe("Setup bootstrap logic", () => {
     const navItemsList = await services.db.select().from(navItems);
     const systemItems = navItemsList.filter((item) => item.type === "system");
 
-    expect(systemItems).toHaveLength(5);
+    expect(systemItems).toHaveLength(6);
     expect(systemItems.map((item) => item.systemKey)).not.toContain("latest");
     expect(
       systemItems.find((item) => item.systemKey === "collections")?.label,

@@ -87,6 +87,36 @@ export function createMediaContext(appConfig: AppConfig): MediaContext {
   };
 }
 
+/**
+ * Resolves a stored link preview icon key into a render-ready public URL.
+ *
+ * @param previewIconKey - Storage key of the cached site icon
+ * @param ctx - Media context with storage and image transform URLs
+ * @returns Public URL for the icon, or undefined when none is stored
+ * @example
+ * resolvePreviewIconUrl("media/s/previews/p-icon.png", mediaCtx);
+ */
+export function resolvePreviewIconUrl(
+  previewIconKey: string | null | undefined,
+  ctx: MediaContext,
+): string | undefined {
+  if (!previewIconKey) return undefined;
+  return getImageUrl(
+    getMediaUrl(
+      previewIconKey,
+      getPublicUrlForProvider(
+        ctx.storageDriver ?? "r2",
+        ctx.r2PublicUrl,
+        ctx.s3PublicUrl,
+        ctx.localPublicUrl,
+      ),
+      ctx.sitePathPrefix,
+    ),
+    ctx.imageTransformUrl,
+    getLinkPreviewIconImageOptions(previewIconKey),
+  );
+}
+
 // =============================================================================
 // Media Conversions
 // =============================================================================
@@ -410,22 +440,7 @@ export function toPostView(
           { width: 1280, quality: 80, format: "auto", fit: "scale-down" },
         )
       : undefined,
-    previewIconUrl: post.previewIconKey
-      ? getImageUrl(
-          getMediaUrl(
-            post.previewIconKey,
-            getPublicUrlForProvider(
-              ctx.storageDriver ?? "r2",
-              ctx.r2PublicUrl,
-              ctx.s3PublicUrl,
-              ctx.localPublicUrl,
-            ),
-            ctx.sitePathPrefix,
-          ),
-          ctx.imageTransformUrl,
-          getLinkPreviewIconImageOptions(post.previewIconKey),
-        )
-      : undefined,
+    previewIconUrl: resolvePreviewIconUrl(post.previewIconKey, ctx),
     publishedAt: toISOString(publishedAt),
     publishedAtFormatted: formatDate(publishedAt, timeZone),
     publishedAtTime: formatTime(publishedAt, timeZone),

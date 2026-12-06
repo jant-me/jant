@@ -8,6 +8,7 @@ import {
   getConfiguredStorageDriver,
   getSiteResolutionMode,
 } from "../../../lib/env.js";
+import { createEmbeddingProvider } from "../../../lib/embedding.js";
 import type { Bindings } from "../../../types.js";
 import type { AppVariables } from "../../../types/app-context.js";
 import { RebuildPostBodyHtmlSchema } from "./post-body-html.js";
@@ -54,6 +55,12 @@ const SitePostCountsSchema = z.object({
 
 const CleanupSiteUploadsSchema = z.object({
   limit: z.number().int().positive().max(500).optional(),
+});
+
+const IndexSiteWanderSchema = z.object({
+  limit: z.number().int().min(1).max(50).optional(),
+  rebuild: z.boolean().optional(),
+  force: z.boolean().optional(),
 });
 
 const ManagedSiteDomainSchema = z.object({
@@ -190,6 +197,44 @@ internalSitesRoutes.post(
       storage,
       storageDriver: getConfiguredStorageDriver(c.env),
       limit: body.limit,
+    });
+
+    return c.json(result);
+  },
+);
+
+// Advance semantic indexing for one managed site. Invoked per-site by the
+// hosted control plane's scheduled maintenance, mirroring uploads/cleanup.
+internalSitesRoutes.post(
+  "/:siteId/wander/index",
+  requireInternalAdminApi(),
+  async (c) => {
+    assertHostBasedMode(c.env);
+
+    const provider = createEmbeddingProvider(c.env);
+    if (!provider) {
+      return c.json({ error: "Embedding provider is not configured" }, 400);
+    }
+
+    const contentType = c.req.header("Content-Type") || "";
+    const rawBody = contentType.includes("application/json")
+      ? await c.req.json().catch(() => ({}))
+      : {};
+    const body = parseValidated(IndexSiteWanderSchema, rawBody);
+
+    const services = await servicesForNamedSite(c);
+    const wanderAccess = (
+      (await services.settings.get("WANDER_ACCESS")) ?? ""
+    ).trim();
+    if (wanderAccess === "off" && !body.force) {
+      return c.json({ skipped: true, reason: "wander_disabled" });
+    }
+    const multilingualEnabled =
+      (await services.settings.get("MULTILINGUAL_ENABLED")) === "true";
+    const result = await services.wander.indexBatch(provider, {
+      limit: body.limit ?? 20,
+      rebuild: body.rebuild ?? false,
+      multilingualEnabled,
     });
 
     return c.json(result);

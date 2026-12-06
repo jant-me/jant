@@ -441,19 +441,21 @@ describe("NavItemService", () => {
   });
 
   describe("materializeDefaultNavigation", () => {
-    it("creates the five-item default profile without Latest", async () => {
+    it("creates the six-item default profile without Latest", async () => {
       const created = await navItemService.materializeDefaultNavigation();
 
       expect(created.map((item) => item.systemKey)).toEqual([
         "featured",
         "archive",
         "collections",
+        "wander",
         "subscribe",
         "settings",
       ]);
       expect(created.map((item) => item.placement)).toEqual([
         "header",
         "header",
+        "more",
         "more",
         "more",
         "more",
@@ -479,13 +481,14 @@ describe("NavItemService", () => {
         "featured",
         "archive",
         "collections",
+        "wander",
         "subscribe",
         "settings",
       ]);
       expect(items.find((item) => item.id === latest.id)).toEqual(
         customizedLatest,
       );
-      expect(items.filter((item) => item.type === "system")).toHaveLength(6);
+      expect(items.filter((item) => item.type === "system")).toHaveLength(7);
     });
 
     it("only appends missing profile items during recovery", async () => {
@@ -511,6 +514,7 @@ describe("NavItemService", () => {
       expect(created.map((item) => item.systemKey)).toEqual([
         "featured",
         "collections",
+        "wander",
         "subscribe",
         "settings",
       ]);
@@ -534,7 +538,7 @@ describe("NavItemService", () => {
       const items = await navItemService.list();
 
       expect(created).toEqual([]);
-      expect(items.filter((item) => item.type === "system")).toHaveLength(5);
+      expect(items.filter((item) => item.type === "system")).toHaveLength(6);
     });
   });
 

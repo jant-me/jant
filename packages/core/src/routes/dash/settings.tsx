@@ -75,6 +75,12 @@ import {
   statsPageName,
   statsReferrerName,
 } from "../../ui/dash/settings/StatsContent.js";
+import { WanderContent } from "../../ui/dash/settings/WanderContent.js";
+import {
+  WANDER_ACCESS_MODES,
+  type WanderAccessMode,
+} from "../../types/constants.js";
+import { createEmbeddingProvider } from "../../lib/embedding.js";
 import {
   DEFAULT_STATS_WINDOW,
   STATS_WINDOWS,
@@ -577,6 +583,85 @@ settingsRoutes.post("/stats", async (c) => {
     return c.json({ status: "ok" as const });
   }
   return dsRedirect(publicPath(c, "/settings/stats"));
+});
+
+// ===========================================================================
+// Wander
+// ===========================================================================
+
+settingsRoutes.get("/wander", async (c) => {
+  const { appConfig, services } = c.var;
+  const provider = createEmbeddingProvider(c.env);
+  const [navData, status] = await Promise.all([
+    getNavigationData(c),
+    services.wander.getIndexStatus({ expectedModel: provider?.model ?? null }),
+  ]);
+
+  const wanderLabel = getI18n(c)._(
+    msg({
+      message: "Wander",
+      comment: "@context: Breadcrumb and page title for Wander settings",
+    }),
+  );
+
+  return renderPublicPage(c, {
+    page: "settings",
+    title: buildPageTitle(wanderLabel, navData.siteName),
+    navData,
+    content: (
+      <>
+        <AdminBreadcrumb
+          parent={breadcrumbLabel(c, "settings")}
+          parentHref={publicPath(c, "/settings")}
+          current={wanderLabel}
+        />
+        <WanderContent
+          providerConfigured={appConfig.wander.providerConfigured}
+          providerLabel={appConfig.wander.providerLabel}
+          isHosted={isHostedControlPlaneEnabled(c.env)}
+          access={appConfig.wander.access}
+          showRelated={appConfig.wander.showRelated}
+          status={status}
+          sitePathPrefix={appConfig.sitePathPrefix}
+          demoMode={appConfig.demoMode}
+          autoStartIndex={
+            c.req.query("autostart") === "1" &&
+            !appConfig.demoMode &&
+            appConfig.wander.access !== "off" &&
+            status.pendingThreads > 0
+          }
+        />
+      </>
+    ),
+  });
+});
+
+settingsRoutes.post("/wander", async (c) => {
+  if (c.var.appConfig.demoMode) {
+    throw new ForbiddenError("Wander settings cannot be changed in demo mode.");
+  }
+  const form = await c.req.parseBody();
+  const rawAccess =
+    typeof form["access"] === "string" ? form["access"].trim() : "";
+  const access: WanderAccessMode | undefined = (
+    WANDER_ACCESS_MODES as readonly string[]
+  ).includes(rawAccess)
+    ? (rawAccess as WanderAccessMode)
+    : undefined;
+  const showRelated = form["showRelated"] === "true";
+
+  const wasOff = c.var.appConfig.wander.access === "off";
+  await c.var.services.wander.updateSettings({
+    ...(access ? { access } : {}),
+    showRelated,
+  });
+
+  const redirectPath = publicPath(c, "/settings/wander");
+  const shouldAutoStart = wasOff && Boolean(access && access !== "off");
+  return c.redirect(
+    shouldAutoStart ? `${redirectPath}?autostart=1` : redirectPath,
+    303,
+  );
 });
 
 // ===========================================================================

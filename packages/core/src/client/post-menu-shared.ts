@@ -295,3 +295,47 @@ export function iconImage() {
     <path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21" />
   </svg>`;
 }
+
+/** Lucide "shuffle", for Wander in the post menu. */
+export function iconWander() {
+  return html`<svg
+    xmlns="http://www.w3.org/2000/svg"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.75"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="m18 14 4 4-4 4" />
+    <path d="m18 2 4 4-4 4" />
+    <path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" />
+    <path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" />
+    <path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" />
+  </svg>`;
+}
+
+/** Public path to `/wander` when Wander is enabled for the current viewer. */
+export function getWanderPath(): string | null {
+  return document.documentElement.dataset.wanderPath || null;
+}
+
+/**
+ * Start a Wander walk anchored on `threadId`.
+ * When already on `/wander`, dispatches an in-place pivot event so previously
+ * seen stops on the page are excluded from the new walk.
+ */
+export function openWanderFrom(threadId: string): void {
+  const wanderPath = getWanderPath();
+  if (!wanderPath || !threadId) return;
+  if (document.querySelector("[data-wander-page]")) {
+    document.dispatchEvent(
+      new CustomEvent("jant:wander-from", { detail: { threadId } }),
+    );
+    return;
+  }
+  const sep = wanderPath.includes("?") ? "&" : "?";
+  window.location.assign(
+    `${wanderPath}${sep}from=${encodeURIComponent(threadId)}`,
+  );
+}

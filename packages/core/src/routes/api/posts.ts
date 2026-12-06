@@ -31,6 +31,10 @@ import { toPublicPath } from "../../lib/url.js";
 import { ID_PREFIX } from "../../lib/ids.js";
 import { triggerGitHubSyncInline } from "../../lib/github-sync-trigger.js";
 import {
+  scheduleWanderThreadCleanup,
+  scheduleWanderThreadIndex,
+} from "../../lib/wander-access.js";
+import {
   postWriteDeps,
   toCreatePostInput,
   toUpdatePostInput,
@@ -147,6 +151,9 @@ postsApiRoutes.post(
 
     // Trigger GitHub Sync in background (no-op when sync isn't enabled).
     await triggerGitHubSyncInline(c);
+    if (post.status === "published") {
+      scheduleWanderThreadIndex(c, post.threadId);
+    }
 
     return c.json(await loadApiPostResponse(c.var, post), 201);
   },
@@ -180,6 +187,7 @@ postsApiRoutes.put(
 
     // Trigger GitHub Sync in background (no-op when sync isn't enabled).
     await triggerGitHubSyncInline(c);
+    scheduleWanderThreadIndex(c, post.threadId);
 
     return c.json(await loadApiPostResponse(c.var, post));
   },
@@ -211,6 +219,10 @@ postsApiRoutes.put(
     const { language } = c.req.valid("json");
 
     await c.var.services.posts.setThreadLanguage(id, language);
+    const updated = await c.var.services.posts.getById(id);
+    if (updated) {
+      scheduleWanderThreadIndex(c, updated.threadId);
+    }
     await triggerGitHubSyncInline(c);
 
     return c.json({ success: true, language });
@@ -334,6 +346,14 @@ postsApiRoutes.post(
     const { postId } = c.req.valid("json");
 
     await c.var.services.posts.linkTranslation(id, postId);
+    const [first, second] = await Promise.all([
+      c.var.services.posts.getById(id),
+      c.var.services.posts.getById(postId),
+    ]);
+    if (first) scheduleWanderThreadIndex(c, first.threadId);
+    if (second && second.threadId !== first?.threadId) {
+      scheduleWanderThreadIndex(c, second.threadId);
+    }
     await triggerGitHubSyncInline(c);
 
     return c.json({ success: true });
@@ -345,6 +365,10 @@ postsApiRoutes.delete("/:id/translations", requireAuthApi(), async (c) => {
   const id = parseIdParam(c.req.param("id"), ID_PREFIX.post);
 
   await c.var.services.posts.unlinkTranslation(id);
+  const updated = await c.var.services.posts.getById(id);
+  if (updated) {
+    scheduleWanderThreadIndex(c, updated.threadId);
+  }
   await triggerGitHubSyncInline(c);
 
   return c.json({ success: true });
@@ -353,6 +377,7 @@ postsApiRoutes.delete("/:id/translations", requireAuthApi(), async (c) => {
 // Delete post (requires auth)
 postsApiRoutes.delete("/:id", requireAuthApi(), async (c) => {
   const id = parseIdParam(c.req.param("id"), ID_PREFIX.post);
+  const existing = await c.var.services.posts.getById(id);
 
   const success = await c.var.services.posts.delete(id, {
     media: c.var.services.media,
@@ -362,6 +387,9 @@ postsApiRoutes.delete("/:id", requireAuthApi(), async (c) => {
 
   // Trigger GitHub Sync in background (no-op when sync isn't enabled).
   await triggerGitHubSyncInline(c);
+  if (existing) {
+    scheduleWanderThreadCleanup(c, existing.threadId);
+  }
 
   return c.json({ success: true });
 });

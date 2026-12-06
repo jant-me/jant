@@ -37,15 +37,32 @@ export const NoteCard: FC<TimelineCardProps> = ({
   const isArticle = !!post.title;
   const showFullBody =
     !isCompact && !isDetail && display?.showFullBody === true;
+  const expandArticleInPlace =
+    !isCompact &&
+    !isDetail &&
+    !showFullBody &&
+    isArticle &&
+    display?.expandInPlace === true;
+  const canClampArticleInPlace =
+    expandArticleInPlace &&
+    post.summaryHasMore === true &&
+    typeof post.bodyHtml === "string" &&
+    post.bodyHtml.includes('<span id="continue"></span>');
   const fullBodyHtml = showFullBody
     ? stripContinueAnchor(post.bodyHtml)
     : post.bodyHtml;
   // Untitled notes only carry summaryHtml when their body was truncated; fall
   // back to the full body so non-truncated notes render every block.
-  const displayHtml =
-    isDetail || showFullBody
-      ? fullBodyHtml
-      : (post.summaryHtml ?? fullBodyHtml);
+  const displayHtml = canClampArticleInPlace
+    ? post.bodyHtml!.replace(
+        '<span id="continue"></span>',
+        "<span data-note-break></span>",
+      )
+    : expandArticleInPlace && !post.summaryHasMore
+      ? stripContinueAnchor(post.bodyHtml)
+      : isDetail || showFullBody
+        ? fullBodyHtml
+        : (post.summaryHtml ?? fullBodyHtml);
   const continueLabel = i18n._(
     msg({
       message: "Continue →",
@@ -71,11 +88,13 @@ export const NoteCard: FC<TimelineCardProps> = ({
   // `data-note-break` marker; this flag tells CSS to clamp the tail until the
   // reader expands it in place.
   const clampNote =
-    !isArticle &&
-    !isDetail &&
-    !isCompact &&
-    !showFullBody &&
-    post.summaryHasMore === true;
+    (!isArticle &&
+      !isDetail &&
+      !isCompact &&
+      !showFullBody &&
+      post.summaryHasMore === true) ||
+    canClampArticleInPlace;
+  const useFadeClamp = display?.expandInPlace === true && clampNote;
   const hasVisibleRating =
     !!post.rating && post.rating > 0 && !display?.hideRating;
   const showHeaderRating = isDetail && isArticle && hasVisibleRating;
@@ -115,9 +134,10 @@ export const NoteCard: FC<TimelineCardProps> = ({
         ))}
       {displayHtml ? (
         <div
-          class={`e-content prose ${isCompact ? "prose-sm" : isDetail || showFullBody ? "post-detail-body" : isArticle ? "post-body-summary" : ""}`}
+          class={`e-content prose ${isCompact ? "prose-sm" : isDetail || showFullBody ? "post-detail-body" : isArticle && !expandArticleInPlace ? "post-body-summary" : ""}`}
           data-post-body
           {...(clampNote ? { "data-note-clamp": "" } : {})}
+          {...(useFadeClamp ? { "data-fade-clamp": "" } : {})}
           dangerouslySetInnerHTML={{ __html: displayHtml }}
         />
       ) : (
@@ -130,7 +150,7 @@ export const NoteCard: FC<TimelineCardProps> = ({
               !isCompact &&
               !showFullBody &&
               post.summaryHasMore &&
-              (isArticle ? (
+              (isArticle && !canClampArticleInPlace ? (
                 <a href={getContinueHref(post)} class="feed-continue-link">
                   {continueLabel}
                 </a>

@@ -198,19 +198,19 @@ In rail mode, backlink arrows are visually hidden (while remaining in the DOM fo
 
 Use these data attributes to scope custom CSS selectors:
 
-| Attribute            | Element           | Values                                                                                     |
-| -------------------- | ----------------- | ------------------------------------------------------------------------------------------ |
-| `data-theme`         | `<html>`          | Active color theme ID (`tufte`, `linen`, `frost`, …)                                       |
-| `data-theme-mode`    | `<html>`          | `auto`, `light`, `dark`                                                                    |
-| `data-page`          | `<body>`          | `home`, `post`, `search`, `archive`, `collection`, `collections`, `featured`, `subscribe`  |
-| `data-post`          | `<article>`       | Present on every post                                                                      |
-| `data-format`        | `<article>`       | `note`, `link`, `quote`                                                                    |
-| `data-post-slug`     | `<article>`       | Post slug                                                                                  |
-| `data-post-pinned`   | `<article>`       | Present on pinned posts                                                                    |
-| `data-post-featured` | `<article>`       | Present on Featured posts                                                                  |
-| `data-feed`          | Feed container    | Wraps the post list                                                                        |
-| `data-authenticated` | `<body>`          | Present when signed in                                                                     |
-| `data-post-end`      | After a post page | Empty mount slot after the post for [code injection](code-injection.md) (such as comments) |
+| Attribute            | Element           | Values                                                                                              |
+| -------------------- | ----------------- | --------------------------------------------------------------------------------------------------- |
+| `data-theme`         | `<html>`          | Active color theme ID (`tufte`, `linen`, `frost`, …)                                                |
+| `data-theme-mode`    | `<html>`          | `auto`, `light`, `dark`                                                                             |
+| `data-page`          | `<body>`          | `home`, `post`, `search`, `archive`, `wander`, `collection`, `collections`, `featured`, `subscribe` |
+| `data-post`          | `<article>`       | Present on every post                                                                               |
+| `data-format`        | `<article>`       | `note`, `link`, `quote`                                                                             |
+| `data-post-slug`     | `<article>`       | Post slug                                                                                           |
+| `data-post-pinned`   | `<article>`       | Present on pinned posts                                                                             |
+| `data-post-featured` | `<article>`       | Present on Featured posts                                                                           |
+| `data-feed`          | Feed container    | Wraps the post list                                                                                 |
+| `data-authenticated` | `<body>`          | Present when signed in                                                                              |
+| `data-post-end`      | After a post page | Empty mount slot after the post for [code injection](code-injection.md) (such as comments)          |
 
 Four inner markers target sections inside a post: `data-post-body` (post body or Quote commentary), `data-post-quote` (quoted text), `data-post-meta` (date and Collections), and `data-post-media` (attachments).
 

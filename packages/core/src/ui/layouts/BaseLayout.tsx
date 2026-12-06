@@ -24,6 +24,7 @@ import { getJantIconHref } from "../../lib/jant-branding.js";
 import { getPublicUrlForProvider } from "../../lib/image.js";
 import { getThemeBrowserColors, resolveBuiltinTheme } from "../../lib/theme.js";
 import { toAbsoluteAssetUrl, toPublicPath } from "../../lib/url.js";
+import { shouldShowWanderNavItem } from "../../lib/wander-access.js";
 import type { LanguageAlternate } from "../../lib/view-language.js";
 import { toLanguagePrefix } from "../../i18n/locales.js";
 import {
@@ -401,6 +402,10 @@ export const BaseLayout: FC<PropsWithChildren<BaseLayoutProps>> = ({
       : { href: latestFeedHref, title: latestFeedTitle };
   const pageFeedHref = feedsEnabled ? pageFeed?.href.trim() || null : null;
   const pageFeedTitle = pageFeed?.title?.trim() || undefined;
+  const wanderPath =
+    appConfig && shouldShowWanderNavItem(appConfig, Boolean(isAuthenticated))
+      ? toPublicPath("/wander", viewBasePath || sitePathPrefix)
+      : undefined;
 
   return (
     <>
@@ -416,6 +421,7 @@ export const BaseLayout: FC<PropsWithChildren<BaseLayoutProps>> = ({
         data-asset-base-path={assetBasePath}
         data-media-base={mediaBase}
         data-share-stylesheet={shareStylesheetPath}
+        data-wander-path={wanderPath}
       >
         <head>
           <meta charset="UTF-8" />

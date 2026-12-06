@@ -11,4 +11,5 @@ import "./client/components/jant-settings-language.js";
 import "./client/components/jant-settings-avatar.js";
 import "./client/components/jant-config-editor.js";
 import "./client/components/jant-repo-picker.js";
+import "./client/wander-settings.js";
 import "./client/settings-bridge.js";

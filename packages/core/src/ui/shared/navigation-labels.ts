@@ -41,6 +41,11 @@ const BUILTIN_NAV_LABELS = {
     comment:
       "@context: Built-in navigation label for the archive page. Reads as the widest of Featured / Latest / All rather than 'old posts' — the page is the complete index, and its URL stays /archive.",
   }),
+  wander: msg({
+    message: "Wander",
+    context: "nav",
+    comment: "@context: Built-in navigation label for the semantic wander page",
+  }),
   settings: msg({
     message: "Settings",
     context: "nav",
@@ -91,6 +96,7 @@ const SYSTEM_NAV_TITLES: Record<SystemNavKey, MessageDescriptor> = {
   featured: BUILTIN_NAV_LABELS.featured,
   collections: BUILTIN_NAV_LABELS.collections,
   archive: BUILTIN_NAV_LABELS.archive,
+  wander: BUILTIN_NAV_LABELS.wander,
   settings: BUILTIN_NAV_LABELS.settings,
   rss: BUILTIN_NAV_LABELS.rss,
   subscribe: BUILTIN_NAV_LABELS.subscribe,

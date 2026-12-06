@@ -40,15 +40,45 @@ msgstr "{count, plural, one {# more post} other {# more posts}}"
 msgid "{count, plural, one {Found # result} other {Found # results}}"
 msgstr "{count, plural, one {Found # result} other {Found # results}}"
 
+#. @context: Time gap on /wander when the next post is multiple days older than the previous one
+#: src/routes/pages/wander.tsx
+msgid "{count} days earlier"
+msgstr "{count} days earlier"
+
+#. @context: Time gap on /wander when the next post is multiple days newer than the previous one
+#: src/routes/pages/wander.tsx
+msgid "{count} days later"
+msgstr "{count} days later"
+
 #. @context: Toast when several pasted remote images couldn't be rehosted; {count} is the number of images
 #: src/ui/compose/ComposeDialog.tsx
 msgid "{count} images couldn't be saved to your library — their original links were kept."
 msgstr "{count} images couldn't be saved to your library — their original links were kept."
 
+#. @context: Time gap on /wander when the next post is multiple months older than the previous one
+#: src/routes/pages/wander.tsx
+msgid "{count} months earlier"
+msgstr "{count} months earlier"
+
+#. @context: Time gap on /wander when the next post is multiple months newer than the previous one
+#: src/routes/pages/wander.tsx
+msgid "{count} months later"
+msgstr "{count} months later"
+
 #. @context: Smart collection dialog live count — how many threads the conditions gather out of the site total
 #: src/ui/shared/smart-collection-labels.ts
 msgid "{count} of {total} threads"
 msgstr "{count} of {total} threads"
+
+#. @context: Time gap on /wander when the next post is multiple years older than the previous one
+#: src/routes/pages/wander.tsx
+msgid "{count} years earlier"
+msgstr "{count} years earlier"
+
+#. @context: Time gap on /wander when the next post is multiple years newer than the previous one
+#: src/routes/pages/wander.tsx
+msgid "{count} years later"
+msgstr "{count} years later"
 
 #. @context: Feed alt text for a linked video's preview image, naming the site that hosts it
 #: src/lib/feed-policy.ts
@@ -84,6 +114,36 @@ msgstr "+ Collection"
 #: src/ui/shared/smart-collection-labels.ts
 msgid "+ Year"
 msgstr "+ Year"
+
+#. @context: Time gap on /wander when the next post is 1 day older than the previous one
+#: src/routes/pages/wander.tsx
+msgid "1 day earlier"
+msgstr "1 day earlier"
+
+#. @context: Time gap on /wander when the next post is 1 day newer than the previous one
+#: src/routes/pages/wander.tsx
+msgid "1 day later"
+msgstr "1 day later"
+
+#. @context: Time gap on /wander when the next post is 1 month older than the previous one
+#: src/routes/pages/wander.tsx
+msgid "1 month earlier"
+msgstr "1 month earlier"
+
+#. @context: Time gap on /wander when the next post is 1 month newer than the previous one
+#: src/routes/pages/wander.tsx
+msgid "1 month later"
+msgstr "1 month later"
+
+#. @context: Time gap on /wander when the next post is 1 year older than the previous one
+#: src/routes/pages/wander.tsx
+msgid "1 year earlier"
+msgstr "1 year earlier"
+
+#. @context: Time gap on /wander when the next post is 1 year newer than the previous one
+#: src/routes/pages/wander.tsx
+msgid "1 year later"
+msgstr "1 year later"
 
 #. @context: Search snippet prefix on sample page
 #: src/ui/pages/ThemeSamplePage.tsx
@@ -463,6 +523,11 @@ msgstr "Cancel"
 #: src/ui/shared/collection-management-labels.ts
 msgid "Changing the link breaks the old one immediately."
 msgstr "Changing the link breaks the old one immediately."
+
+#. @context: Link from empty Wander state to Wander settings for the signed-in author
+#: src/ui/pages/WanderPage.tsx
+msgid "Check semantic index in Settings"
+msgstr "Check semantic index in Settings"
 
 #. @context: Compose custom slug helper while checking whether a manual slug is available
 #: src/ui/compose/ComposeDialog.tsx
@@ -1033,6 +1098,11 @@ msgstr "Email"
 msgid "Emoji"
 msgstr "Emoji"
 
+#. @context: Quiet note at the bottom of /wander when no more unseen connected posts remain
+#: src/ui/pages/WanderPage.tsx
+msgid "End of this thread."
+msgstr "End of this thread."
+
 #. @context: Compose publish settings validation error for an invalid publish date
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Enter a valid date."
@@ -1326,6 +1396,11 @@ msgstr "Jant looks best when the accent feels editorial. Buttons can stay sturdy
 msgid "Journal"
 msgstr "Journal"
 
+#. @context: Tooltip for the Shuffle control on the Wander page
+#: src/ui/pages/WanderPage.tsx
+msgid "Jump to another topic (R)"
+msgstr "Jump to another topic (R)"
+
 #. @context: Confirm close action sheet - dismiss the sheet and return to the editor. Says what it does rather than 'Cancel', which the composer already spends on leaving.
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Keep editing"
@@ -1340,6 +1415,11 @@ msgstr "Keep the artwork unchanged."
 #: src/ui/shared/collection-management-labels.ts
 msgid "Keep this link under 200 characters."
 msgstr "Keep this link under 200 characters."
+
+#. @context: Control at the bottom of /wander to load the next 3 semantically connected posts
+#: src/ui/pages/WanderPage.tsx
+msgid "Keep wandering"
+msgstr "Keep wandering"
 
 #. @context: Field label for a custom collections link
 #: src/ui/shared/collection-management-labels.ts
@@ -1669,6 +1749,11 @@ msgstr "No results. Try different keywords."
 msgid "No threads match these filters. Try adjusting your selection or clear all filters."
 msgstr "No threads match these filters. Try adjusting your selection or clear all filters."
 
+#. @context: Empty state shown on /wander when too few posts are indexed
+#: src/ui/pages/WanderPage.tsx
+msgid "Not enough indexed posts to wander yet. Check back as the archive grows."
+msgstr "Not enough indexed posts to wander yet. Check back as the archive grows."
+
 #. @context: Help text under the compose language field before there is enough writing to read a language out of; {language} is the one it would publish in meanwhile, which is the language of the page the composer was opened from
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Not enough text to tell yet — publishes in {language}"
@@ -1741,6 +1826,11 @@ msgstr "of {total} {unit}"
 #: src/ui/shared/collection-management-labels.ts
 msgid "Oldest first"
 msgstr "Oldest first"
+
+#. @context: Quiet label when a wander post was written on the same date in an earlier year
+#: src/ui/pages/WanderPage.tsx
+msgid "On this day"
+msgstr "On this day"
 
 #. @context: Compose publish settings help text for private visibility
 #: src/ui/compose/ComposeDialog.tsx
@@ -1897,11 +1987,13 @@ msgid "Primary logo files"
 msgstr "Primary logo files"
 
 #. @context: Archive visibility filter - private posts
+#. @context: Badge on a private related post visible only to the signed-in author
 #. @context: Compose publish settings visibility option
 #. @context: Post status badge for a private post
 #: src/lib/filter-dimensions.ts
 #: src/ui/compose/ComposeDialog.tsx
 #: src/ui/feed/PostStatusBadges.tsx
+#: src/ui/pages/PostPage.tsx
 msgid "Private"
 msgstr "Private"
 
@@ -2044,6 +2136,16 @@ msgstr "Redirect destination: {redirectHost}. You can revoke access at any time 
 msgid "References"
 msgstr "References"
 
+#. @context: Section heading for semantically related posts under a post
+#: src/ui/pages/PostPage.tsx
+msgid "Related"
+msgstr "Related"
+
+#. @context: Landmark label for related posts at the bottom of a post page
+#: src/ui/pages/PostPage.tsx
+msgid "Related posts"
+msgstr "Related posts"
+
 #. @context: Button to remove an uploaded attachment in compose
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Remove attachment"
@@ -2135,6 +2237,11 @@ msgstr "RSS feed"
 #: src/ui/pages/ArchivePage.tsx
 msgid "RSS feed for this view"
 msgstr "RSS feed for this view"
+
+#. @context: Time gap label when two connected posts are from the same day
+#: src/routes/pages/wander.tsx
+msgid "Same day"
+msgstr "Same day"
 
 #. @context: Button to save collection
 #. @context: Confirm action sheet - save text attachment changes button
@@ -2269,6 +2376,11 @@ msgstr "Show more"
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Show the original"
 msgstr "Show the original"
+
+#. @context: Control to jump to a fresh unrelated 3-post walk on /wander
+#: src/ui/pages/WanderPage.tsx
+msgid "Shuffle"
+msgstr "Shuffle"
 
 #. @context: Built-in navigation label shown when auth is required
 #: src/ui/shared/navigation-labels.ts
@@ -2845,6 +2957,24 @@ msgstr "View earlier notes in this thread"
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Visibility"
 msgstr "Visibility"
+
+#. @context: Browser page title for the Wander page
+#. @context: Page heading for the Wander page
+#: src/routes/pages/wander.tsx
+#: src/ui/pages/WanderPage.tsx
+msgid "Wander"
+msgstr "Wander"
+
+#. @context: Built-in navigation label for the semantic wander page
+#: src/ui/shared/navigation-labels.ts
+msgctxt "nav"
+msgid "Wander"
+msgstr "Wander"
+
+#. @context: Link at the bottom of a post's Related section to start wandering from this post
+#: src/ui/pages/PostPage.tsx
+msgid "Wander from here"
+msgstr "Wander from here"
 
 #. @context: Feed link under a linked video's preview, naming the site that hosts it
 #: src/lib/feed-policy.ts

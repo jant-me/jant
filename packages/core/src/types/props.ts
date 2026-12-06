@@ -7,6 +7,7 @@ import type {
   ArchiveSort,
   ArchiveVisibility,
   CollectionSortOrder,
+  Format,
   SmartCollectionSortOrder,
 } from "./constants.js";
 import type { PostFilterSelection } from "../lib/filter-dimensions.js";
@@ -50,6 +51,21 @@ export interface PostTranslationLinkView {
   lang: string;
 }
 
+/** A single related post shown quietly at the bottom of a post page. */
+export interface RelatedPostView {
+  threadId: string;
+  href: string;
+  format: Format;
+  dateLabel: string;
+  title: string | null;
+  summary: string | null;
+  excerpt: string;
+  quoteText: string | null;
+  linkDomain: string | null;
+  previewIconUrl: string | null;
+  isPrivate: boolean;
+}
+
 /** Props for the single post page component */
 export interface PostPageProps {
   post: PostView;
@@ -62,6 +78,32 @@ export interface PostPageProps {
    * does not involve guessing at the language switcher.
    */
   translations?: PostTranslationLinkView[];
+  /** Semantically related posts rendered quietly at the bottom of the post. */
+  relatedPosts?: RelatedPostView[];
+  /** Link into `/wander?from=<threadId>` when Wander is enabled for this viewer. */
+  wanderFromHref?: string;
+}
+
+export interface WanderStopView {
+  threadId: string;
+  publishedAt: number;
+  item: TimelineItemView;
+  isOnThisDay?: boolean;
+  /** Time distance from the previous stop in the walk (null for the first stop). */
+  gapLabel: string | null;
+}
+
+export interface WanderWalkView {
+  stops: WanderStopView[];
+  hasMore: boolean;
+}
+
+export interface WanderPageProps {
+  walk: WanderWalkView | null;
+  isAuthenticated: boolean;
+  viewLang?: string;
+  basePath: string;
+  indexedCount: number;
 }
 
 /** Props for the featured page component */
@@ -334,6 +376,8 @@ export interface TimelineCardDisplayOptions {
   hideRating?: boolean;
   /** Render full body HTML in feed contexts that would otherwise use summaries. */
   showFullBody?: boolean;
+  /** Clamp long titled articles in-place with "Read more" instead of navigating away. */
+  expandInPlace?: boolean;
   footer?: PostFooterDisplayOptions;
 }
 

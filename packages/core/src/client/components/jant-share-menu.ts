@@ -14,10 +14,13 @@ import {
   computePostMenuPlacement,
   copyPostLink,
   copyPostMarkdown,
+  getWanderPath,
   iconImage,
   iconLink,
   iconMarkdown,
+  iconWander,
   isPostMenuSheetViewport,
+  openWanderFrom,
   postMenuSurfaceStyle,
   type PostMenuPlacement,
 } from "../post-menu-shared.js";
@@ -29,6 +32,7 @@ const ESTIMATED_MENU_HEIGHT = 180;
 /** The post a menu is open for, from its article. */
 interface SharedPost {
   id: string;
+  threadId: string;
   permalink: string;
 }
 
@@ -101,13 +105,14 @@ export class JantShareMenu extends LitElement {
 
     const article = trigger.closest<HTMLElement>("article[data-post-id]");
     const id = article?.dataset.postId;
+    const threadId = article?.dataset.threadRootId || id;
     const permalink = article?.dataset.postPermalink;
-    if (!id || !permalink) return;
+    if (!id || !threadId || !permalink) return;
 
     this.#trigger?.setAttribute("aria-expanded", "false");
     this.#trigger = trigger;
     trigger.setAttribute("aria-expanded", "true");
-    this._post = { id, permalink };
+    this._post = { id, threadId, permalink };
     this.#place(false);
     warmShareImage();
     void this.updateComplete.then(() => {
@@ -191,8 +196,15 @@ export class JantShareMenu extends LitElement {
     if (id) void openShareImage(id, trigger);
   }
 
+  #wander() {
+    const threadId = this._post?.threadId;
+    this.#close({ restoreFocus: false });
+    if (threadId) openWanderFrom(threadId);
+  }
+
   render() {
     if (!this._post) return nothing;
+    const canWander = Boolean(getWanderPath());
     return html`
       <div
         class="post-menu-backdrop"
@@ -237,6 +249,22 @@ export class JantShareMenu extends LitElement {
                   <span class="post-menu-item-label">Share as image</span>
                   <span class="post-menu-item-trailing">${iconImage()}</span>
                 </button>
+                ${
+                  canWander
+                    ? html`<button
+                        type="button"
+                        role="menuitem"
+                        class="post-menu-item"
+                        data-share-menu-wander
+                        @click=${() => this.#wander()}
+                      >
+                        <span class="post-menu-item-label">Wander</span>
+                        <span class="post-menu-item-trailing"
+                          >${iconWander()}</span
+                        >
+                      </button>`
+                    : nothing
+                }
               </div>
             </div>
           </div>

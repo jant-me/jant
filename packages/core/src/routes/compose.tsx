@@ -16,6 +16,7 @@ import { sse, dsToast } from "../lib/sse.js";
 import { getI18n } from "../i18n/index.js";
 import { toPublicPath } from "../lib/url.js";
 import { triggerGitHubSyncInline } from "../lib/github-sync-trigger.js";
+import { scheduleWanderThreadIndex } from "../lib/wander-access.js";
 
 type Env = { Bindings: Bindings; Variables: AppVariables };
 
@@ -112,6 +113,9 @@ composeRoutes.post("/", async (c) => {
 
   // Trigger GitHub Sync in background (no-op when sync isn't enabled).
   await triggerGitHubSyncInline(c);
+  if (!isDraft) {
+    scheduleWanderThreadIndex(c, post.threadId);
+  }
 
   // ── JSON response mode (used by Lit compose bridge) ──────────────
   if (wantsJson) {
@@ -260,6 +264,9 @@ composeRoutes.post("/thread", async (c) => {
 
   // Trigger GitHub Sync in background (no-op when sync isn't enabled).
   await triggerGitHubSyncInline(c);
+  if (!isDraft) {
+    scheduleWanderThreadIndex(c, root.threadId);
+  }
 
   if (isDraft) {
     return c.json({

@@ -39,6 +39,7 @@ import {
 } from "./collection.js";
 import { renderCollectionsDirectory } from "./collections.js";
 import { renderSubscribePage } from "./subscribe.js";
+import { renderWanderPage } from "./wander.js";
 import {
   redirectLegacyFeaturedFeed,
   renderFeaturedFeed,
@@ -102,6 +103,7 @@ langGet("/archive/feed/atom.xml", redirectLegacyArchiveFeed);
 langGet("/search", renderSearchPage);
 
 langGet("/subscribe", renderSubscribePage);
+langGet("/wander", renderWanderPage);
 
 langGet("/collections", (c) => renderCollectionsDirectory(c));
 langGet("/collections/:slug", renderCollectionSelectionRoute);

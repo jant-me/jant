@@ -29,9 +29,14 @@ export interface NodeDatabaseBinding {
   pendingMigrations?: () => Promise<string[]>;
 }
 
+export interface WorkersAiBinding {
+  run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
+}
+
 export interface Bindings {
   DB?: D1Database;
   R2?: R2Bucket;
+  AI?: WorkersAiBinding;
   NODE_DATABASE?: NodeDatabaseBinding;
   NODE_SQLITE?: BetterSqlite3.Database;
   /**
@@ -113,6 +118,10 @@ export interface Bindings {
   // View stats
   STATS_ENABLED?: EnvBindingValue;
   STATS_DAILY_LIMIT?: EnvBindingValue;
+  // Wander / semantic embeddings (optional)
+  EMBEDDING_BASE_URL?: EnvBindingValue;
+  EMBEDDING_API_KEY?: EnvBindingValue;
+  EMBEDDING_MODEL?: EnvBindingValue;
   // RSS feed
   RSS_FEED_LIMIT?: EnvBindingValue;
   RSS_PUBLISH_DELAY_SECONDS?: EnvBindingValue;

@@ -27,10 +27,13 @@ import {
   computePostMenuPlacement,
   copyPostLink,
   copyPostMarkdown,
+  getWanderPath,
   iconImage,
   iconLink,
   iconMarkdown,
+  iconWander,
   isPostMenuSheetViewport,
+  openWanderFrom,
   postMenuSurfaceStyle,
   type PostMenuPlacement,
 } from "../post-menu-shared.js";
@@ -1096,6 +1099,13 @@ export class JantPostMenu extends LitElement {
     const trigger = this._triggerEl;
     this.#close({ restoreFocus: false });
     void openShareImage(postId, trigger);
+  }
+
+  #wander() {
+    if (!this._data) return;
+    const threadId = this._data.threadId;
+    this.#close({ restoreFocus: false });
+    openWanderFrom(threadId);
   }
 
   async #publish() {
@@ -2483,7 +2493,7 @@ export class JantPostMenu extends LitElement {
           </div>
 
           ${
-            canCopyLink || canShare
+            canCopyLink || canShare || (!this._data.isDraft && getWanderPath())
               ? html`
                   <div class="post-menu-section">
                     ${
@@ -2532,6 +2542,22 @@ export class JantPostMenu extends LitElement {
                             >
                             <span class="post-menu-item-trailing"
                               >${iconImage()}</span
+                            >
+                          </button>`
+                        : nothing
+                    }
+                    ${
+                      !this._data.isDraft && getWanderPath()
+                        ? html`<button
+                            type="button"
+                            role="menuitem"
+                            class="post-menu-item"
+                            data-post-menu-wander
+                            @click=${() => this.#wander()}
+                          >
+                            <span class="post-menu-item-label">Wander</span>
+                            <span class="post-menu-item-trailing"
+                              >${iconWander()}</span
                             >
                           </button>`
                         : nothing

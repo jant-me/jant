@@ -105,7 +105,7 @@ describe("BootstrapService.setUpInstance", () => {
         role: "owner",
       }),
     ]);
-    expect(await db.select().from(navItems)).toHaveLength(5);
+    expect(await db.select().from(navItems)).toHaveLength(6);
     expect(await readSettings(db, SNAPSHOT_SITE_ID)).toMatchObject({
       ONBOARDING_STATUS: "completed",
       SITE_NAME: "Field Notes",

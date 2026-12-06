@@ -13,7 +13,12 @@ import type { Bindings } from "../types/bindings.js";
 import type { AppConfig } from "../types/config.js";
 import { CONFIG_FIELDS } from "../types/config.js";
 import { resolveCodeTheme } from "./code-theme.js";
-import type { ArchiveLayout, FeedKind } from "../types/constants.js";
+import {
+  WANDER_ACCESS_MODES,
+  type ArchiveLayout,
+  type FeedKind,
+  type WanderAccessMode,
+} from "../types/constants.js";
 import { ASSET_BASE_SEGMENT, getPublicAssetBasePath } from "./asset-path.js";
 import { resolveDiscoverMode } from "./discover.js";
 import {
@@ -439,6 +444,63 @@ export function resolveConfig(
           ? 0
           : Number(CONFIG_FIELDS.STATS_DAILY_LIMIT.defaultValue)),
     },
+
+    // Wander (semantic roaming & related posts)
+    wander: (() => {
+      const hasWorkersAi = Boolean(env.AI && typeof env.AI.run === "function");
+      const httpBaseUrl = (
+        getEnvString(env, "EMBEDDING_BASE_URL") ?? ""
+      ).trim();
+      const httpModel =
+        (getEnvString(env, "EMBEDDING_MODEL") ?? "").trim() ||
+        "text-embedding-3-small";
+      const providerConfigured = httpBaseUrl.length > 0 || hasWorkersAi;
+      const providerLabel =
+        httpBaseUrl.length > 0
+          ? httpModel
+          : hasWorkersAi
+            ? `Cloudflare Workers AI (${(getEnvString(env, "EMBEDDING_MODEL") ?? "").trim() || "@cf/baai/bge-m3"})`
+            : "";
+      const rawStored = (allSettings["WANDER_ACCESS"] ?? "").trim();
+      const storedAccess: WanderAccessMode | "" = (
+        WANDER_ACCESS_MODES as readonly string[]
+      ).includes(rawStored)
+        ? (rawStored as WanderAccessMode)
+        : "";
+      const effectiveAccess: WanderAccessMode = !providerConfigured
+        ? "off"
+        : storedAccess || "everyone";
+      const showRelated =
+        (allSettings["WANDER_SHOW_RELATED"] ?? "true") !== "false";
+      const parsedPublicCount = Number.parseInt(
+        allSettings["WANDER_PUBLIC_READY_COUNT"] ?? "0",
+        10,
+      );
+      const publicReadyCount =
+        Number.isFinite(parsedPublicCount) && parsedPublicCount > 0
+          ? parsedPublicCount
+          : 0;
+      const parsedReadyCount = Number.parseInt(
+        allSettings["WANDER_READY_COUNT"] ?? "0",
+        10,
+      );
+      const readyCount = Math.max(
+        publicReadyCount,
+        Number.isFinite(parsedReadyCount) && parsedReadyCount > 0
+          ? parsedReadyCount
+          : 0,
+      );
+      return {
+        providerConfigured,
+        providerLabel,
+        access: effectiveAccess,
+        storedAccess,
+        showRelated,
+        readyCount,
+        publicReadyCount,
+        lastIndexError: allSettings["WANDER_LAST_INDEX_ERROR"] ?? "",
+      };
+    })(),
 
     // Rate limiting (ENV only). Defaults are conservative enough for a
     // human typing in the search UI but reject bot floods.

@@ -58,6 +58,11 @@ msgstr "{count} settings shown"
 msgid "{day}: {count, plural, one {# view} other {# views}}"
 msgstr "{day}: {count, plural, one {# view} other {# views}}"
 
+#. @context: Summary count of indexed posts on Wander settings
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "{indexed} of {total} posts indexed."
+msgstr "{indexed} of {total} posts indexed."
+
 #. @context: Body of the dialog confirming removal of the last additional language
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "{language} is the only other language on this site, so removing it turns multilingual content off. The root address goes back to showing every language, {prefix} stops working, and each post keeps the language it is written in."
@@ -143,6 +148,11 @@ msgstr "About this blog"
 msgid "Accent"
 msgstr "Accent"
 
+#. @context: Radio group legend for Wander access mode
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Access"
+msgstr "Access"
+
 #. @context: GitHub sync picker — owner dropdown label
 #. @context: Settings group label for account settings
 #: src/routes/dash/settings.tsx
@@ -183,6 +193,11 @@ msgstr "Add"
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "Add {language}"
 msgstr "Add {language}"
+
+#. @context: Instructions for enabling Wander on a self-hosted deployment
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Add a Cloudflare Workers AI binding ([ai] in wrangler.toml) or set EMBEDDING_BASE_URL and EMBEDDING_MODEL to turn on Wander and related posts."
+msgstr "Add a Cloudflare Workers AI binding ([ai] in wrangler.toml) or set EMBEDDING_BASE_URL and EMBEDDING_MODEL to turn on Wander and related posts."
 
 #. @context: Description in link popover form
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -417,6 +432,11 @@ msgstr "Auto"
 msgid "available CSS variables, data attributes, and examples."
 msgstr "available CSS variables, data attributes, and examples."
 
+#. @context: Description for Wander Only me mode
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Available only when signed in, including private posts."
+msgstr "Available only when signed in, including private posts."
+
 #. @context: Breadcrumb label
 #. @context: Settings item — avatar settings
 #: src/routes/dash/settings.tsx
@@ -474,6 +494,11 @@ msgstr "Bright paper white"
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 msgid "Bright warm-white with a moss-green accent."
 msgstr "Bright warm-white with a moss-green accent."
+
+#. @context: Settings intro text for Wander
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Browse connected posts on /wander and show related posts below single posts."
+msgstr "Browse connected posts on /wander and show related posts below single posts."
 
 #. @context: Section heading for built-in nav items
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -588,6 +613,11 @@ msgstr "Choose the time zone used to display dates and times."
 #: src/ui/dash/settings/ConfigEditorContent.tsx
 msgid "Choose the typography used across Jant."
 msgstr "Choose the typography used across Jant."
+
+#. @context: Prefix before Navigation settings link on Wander settings
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Choose whether Wander appears in your header or More menu in "
+msgstr "Choose whether Wander appears in your header or More menu in "
 
 #. @context: Paper color theme preview help line
 #: src/ui/dash/appearance/ColorThemeContent.tsx
@@ -1248,6 +1278,11 @@ msgstr "Edit the multi-line introduction used on your home page and in metadata.
 msgid "Email"
 msgstr "Email"
 
+#. @context: Alert heading when Wander has no configured embedding provider
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Embedding provider not configured"
+msgstr "Embedding provider not configured"
+
 #. @context: GitHub sync picker — shown when the selected repo has no commits
 #: src/routes/dash/settings.tsx
 msgid "Empty repository. Ready to connect."
@@ -1267,6 +1302,11 @@ msgstr "Every published post, including ones hidden from Latest."
 #: src/routes/pages/subscribe.tsx
 msgid "Every published post, including those kept off the home page."
 msgstr "Every published post, including those kept off the home page."
+
+#. @context: Wander access option — public visitors and author
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Everyone"
+msgstr "Everyone"
 
 #. @context: Placeholder link label shown in color theme preview cards
 #: src/ui/dash/appearance/ColorThemeContent.tsx
@@ -1459,6 +1499,16 @@ msgstr "Hosted account"
 msgid "I want to delete {siteName}"
 msgstr "I want to delete {siteName}"
 
+#. @context: Button to index unindexed historical threads
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Index remaining ({count})"
+msgstr "Index remaining ({count})"
+
+#. @context: Live progress label on Wander settings while batch indexing runs
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Indexing {indexed} of {total} posts…"
+msgstr "Indexing {indexed} of {total} posts…"
+
 #. @context: Code Injection body-end field description
 #: src/ui/dash/appearance/CodeInjectionContent.tsx
 msgid "Injected before </body>. Use for chat widgets and scripts that should not block page load."
@@ -1493,6 +1543,11 @@ msgstr "Internal"
 #: src/ui/dash/settings/discover-copy.ts
 msgid "Jant Discover"
 msgstr "Jant Discover"
+
+#. @context: Plain explanation of how Wander post indexing works
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Jant indexes the text of each post to find related ones. New and edited posts are indexed automatically."
+msgstr "Jant indexes the text of each post to find related ones. New and edited posts are indexed automatically."
 
 #. @context: Validation error for a long page slug
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -1640,6 +1695,11 @@ msgstr "Link"
 msgid "Link added to navigation."
 msgstr "Link added to navigation."
 
+#. @context: Description for the Wander system navigation toggle
+#: src/ui/dash/appearance/system-nav-descriptions.ts
+msgid "Link to /wander. Shown to visitors once at least 10 public posts are indexed."
+msgstr "Link to /wander. Shown to visitors once at least 10 public posts are indexed."
+
 #. @context: Description for the featured system navigation toggle
 #: src/ui/dash/appearance/system-nav-descriptions.ts
 msgid "Link to posts you've marked as featured."
@@ -1674,6 +1734,11 @@ msgstr "Links to /subscribe, a page listing your feeds with copy buttons. Best f
 #: src/ui/dash/settings/ApiTokensContent.tsx
 msgid "List posts:"
 msgstr "List posts:"
+
+#. @context: Helper text for Related posts checkbox
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Lists up to three related posts at the bottom of a post page."
+msgstr "Lists up to three related posts at the bottom of a post page."
 
 #. @context: GitHub sync picker — loading state
 #: src/routes/dash/settings.tsx
@@ -1823,9 +1888,11 @@ msgid "Name, visibility, feeds, and time zone"
 msgstr "Name, visibility, feeds, and time zone"
 
 #. @context: Breadcrumb label
+#. @context: Link label to Navigation settings
 #. @context: Settings item — navigation settings
 #: src/routes/dash/settings.tsx
 #: src/ui/dash/settings/SettingsRootContent.tsx
+#: src/ui/dash/settings/WanderContent.tsx
 msgid "Navigation"
 msgstr "Navigation"
 
@@ -1976,6 +2043,11 @@ msgstr "Nothing matches this search. Try a different name or description."
 msgid "Nothing published yet. jant.me lists a blog once it has {minCount, plural, one {one public post} other {# public posts}}."
 msgstr "Nothing published yet. jant.me lists a blog once it has {minCount, plural, one {one public post} other {# public posts}}."
 
+#. @context: Wander access option — disabled
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Off"
+msgstr "Off"
+
 #. @context: Tufte color theme preview body
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 msgid "Off-white paper with a deep forest-green accent."
@@ -1990,6 +2062,11 @@ msgstr "On"
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "One-time change to your existing posts"
 msgstr "One-time change to your existing posts"
+
+#. @context: Wander access option — signed-in author only
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Only me"
+msgstr "Only me"
 
 #. @context: Subscribe page description of the featured posts feed
 #: src/routes/pages/subscribe.tsx
@@ -2177,6 +2254,11 @@ msgstr "Post"
 msgid "Post addresses do not change, and you can turn this off again at any time."
 msgstr "Post addresses do not change, and you can turn this off again at any time."
 
+#. @context: Section heading for Wander index status
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Post index"
+msgstr "Post index"
+
 #. @context: Settings item description for Telegram integration
 #: src/ui/dash/settings/SettingsRootContent.tsx
 msgid "Post notes by messaging a Telegram bot"
@@ -2206,6 +2288,11 @@ msgstr "Private"
 #: src/ui/dash/settings/AvatarContent.tsx
 msgid "Processing..."
 msgstr "Processing..."
+
+#. @context: Description for Wander Everyone mode
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Public visitors see public posts once at least {count} are indexed. Signed-in views include private posts."
+msgstr "Public visitors see public posts once at least {count} are indexed. Signed-in views include private posts."
 
 #. @context: Config Editor setting description
 #: src/ui/dash/settings/ConfigEditorContent.tsx
@@ -2241,6 +2328,11 @@ msgstr "QR code linking to the Telegram bot"
 #: src/ui/dash/FormatBadge.tsx
 msgid "Quote"
 msgstr "Quote"
+
+#. @context: Secondary button to rebuild all thread embeddings and neighbors
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Rebuild index"
+msgstr "Rebuild index"
 
 #. @context: Heading above recent pages in the page picker
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -2382,6 +2474,11 @@ msgstr "Save"
 #: src/ui/dash/settings/TelegramContent.tsx
 msgid "Save bot token"
 msgstr "Save bot token"
+
+#. @context: Submit button on Wander settings
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Save changes"
+msgstr "Save changes"
 
 #. @context: Button to save custom CSS
 #: src/ui/dash/appearance/AdvancedContent.tsx
@@ -2542,6 +2639,11 @@ msgstr "Show only modified"
 #: src/ui/dash/appearance/NavigationContent.tsx
 msgid "Show or hide built-in destinations in the header and More menu."
 msgstr "Show or hide built-in destinations in the header and More menu."
+
+#. @context: Checkbox toggling Related posts on single post pages
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Show related posts"
+msgstr "Show related posts"
 
 #. @context: Config Editor setting description
 #: src/ui/dash/settings/ConfigEditorContent.tsx
@@ -3052,6 +3154,11 @@ msgstr "Turn on"
 msgid "Turn on multilingual content"
 msgstr "Turn on multilingual content"
 
+#. @context: Description for Wander Off mode
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Turns off /wander and related posts, and stops indexing new posts."
+msgstr "Turns off /wander and related posts, and stops indexing new posts."
+
 #. @context: Custom URL form field
 #: src/routes/dash/custom-urls.tsx
 msgid "Type"
@@ -3186,6 +3293,25 @@ msgstr "Views per day"
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Views per hour"
 msgstr "Views per hour"
+
+#. @context: Plain link from Wander settings to open the public /wander page
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Visit /wander ↗"
+msgstr "Visit /wander ↗"
+
+#. @context: Breadcrumb and page title for Wander settings
+#. @context: Settings item — Wander settings
+#. @context: Settings page heading for Wander
+#: src/routes/dash/settings.tsx
+#: src/ui/dash/settings/SettingsRootContent.tsx
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Wander"
+msgstr "Wander"
+
+#. @context: Settings item description for Wander
+#: src/ui/dash/settings/SettingsRootContent.tsx
+msgid "Wander page, related posts, and index"
+msgstr "Wander page, related posts, and index"
 
 #. @context: Prefix before Custom CSS link on color theme page
 #: src/ui/dash/appearance/ColorThemeContent.tsx

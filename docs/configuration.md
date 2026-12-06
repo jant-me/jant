@@ -134,6 +134,16 @@ When set to `false`, `/api/public/*` returns `404` to every caller; authenticate
 
 The search limit applies to `/search` and `/api/public/search`; the signed-in author and authenticated `/api/search` are not limited. Requests over the limit receive `429` with a `Retry-After` header.
 
+### Wander and related posts (optional)
+
+| Variable             | Default                                                        | Description                                                                    |
+| -------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `EMBEDDING_BASE_URL` | —                                                              | Base URL for an OpenAI-compatible embeddings endpoint (`/embeddings` appended) |
+| `EMBEDDING_API_KEY`  | —                                                              | Bearer token for the embeddings endpoint (optional for local providers)        |
+| `EMBEDDING_MODEL`    | `text-embedding-3-small` (HTTP) or `@cf/baai/bge-m3` (Workers) | Embedding model identifier                                                     |
+
+Wander connects posts by meaning on `/wander` and shows up to three related posts below single posts. Configure either an OpenAI-compatible endpoint via `EMBEDDING_BASE_URL` (OpenAI, OpenRouter, Ollama, or any compatible provider) or a Cloudflare Workers AI `[ai]` binding in `wrangler.toml`. When both are present, `EMBEDDING_BASE_URL` takes precedence. With neither configured, Wander stays off. Site-level visibility (`Off`, `Only me`, or `Everyone`), related posts, and archive indexing are managed under **Settings → Wander**.
+
 Sign-in allows 20 attempts per client IP and 10 per account within 10 minutes; setup allows 20 submissions per client IP. On Cloudflare, the client IP comes from the edge request header; on Node, it uses the socket address, or the last address in `X-Forwarded-For` when `TRUST_PROXY=true`.
 
 ### Pagination (optional)
@@ -478,8 +488,8 @@ These top-level paths are reserved. No post, Collection, or custom URL can use a
 
 ```text
 featured, latest, signin, signout, setup, settings, dash, api, feed, search,
-subscribe, archive, media, pages, reset, collections, compose, preview, new,
-static, assets, _assets, healthz, readyz, skill.md, robots.txt,
+subscribe, archive, wander, media, pages, reset, collections, compose, preview,
+new, static, assets, _assets, healthz, readyz, skill.md, robots.txt,
 manifest.webmanifest, favicon.ico, apple-touch-icon.png, sites
 ```
 

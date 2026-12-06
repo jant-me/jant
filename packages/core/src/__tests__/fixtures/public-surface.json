@@ -175,6 +175,9 @@
         "off"
       ],
       "DISCOVER_PING_URL": [],
+      "EMBEDDING_API_KEY": [],
+      "EMBEDDING_BASE_URL": [],
+      "EMBEDDING_MODEL": [],
       "GITHUB_APP_CLIENT_ID": [],
       "GITHUB_APP_CLIENT_SECRET": [],
       "GITHUB_APP_ID": [],
@@ -279,7 +282,8 @@
       "sites",
       "skill.md",
       "static",
-      "subscribe"
+      "subscribe",
+      "wander"
     ],
     "settings": {
       "ADDITIONAL_LANGUAGES": [],

@@ -57,6 +57,7 @@ import {
 } from "./github-app-installations.js";
 import { createTelegramService, type TelegramService } from "./telegram.js";
 import { createStatsService, type StatsService } from "./stats.js";
+import { createWanderService, type WanderService } from "./wander.js";
 import type { HostedControlPlaneClient } from "../lib/hosted-control-plane.js";
 import type { EnsureSingleSiteOptions } from "./site.js";
 
@@ -86,6 +87,7 @@ export interface Services {
   telegram: TelegramService;
   textAttachments: TextAttachmentService;
   stats: StatsService;
+  wander: WanderService;
 }
 
 export function createServices(
@@ -210,6 +212,7 @@ export function createServices(
     stats: createStatsService(db, siteId, databaseSchema, dialect, {
       settings,
     }),
+    wander: createWanderService(db, siteId, settings, databaseSchema),
   };
 }
 
@@ -226,6 +229,14 @@ export type {
   StatsSeriesPoint,
   StatsWindow,
 } from "./stats.js";
+export type {
+  WanderService,
+  WanderIndexStatus,
+  WanderIndexBatchResult,
+  WanderWalkResult,
+  WanderWalkStop,
+  RelatedPostItem,
+} from "./wander.js";
 export type { SiteService } from "./site.js";
 export type { PathService } from "./path.js";
 export type { PostService, PostFilters, PostDeleteDeps } from "./post.js";

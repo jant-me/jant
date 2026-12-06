@@ -7,6 +7,7 @@
 import type { Context } from "hono";
 import type { Collection, NavItem, NavItemView } from "../types.js";
 import { isFeedNavKey } from "../types/constants.js";
+import { shouldShowWanderNavItem } from "./wander-access.js";
 import { toNavItemViews } from "./view.js";
 import { languageScopeBasePath, viewBasePath } from "./view-language.js";
 import { render as renderMarkdown, toPlainText } from "./markdown.js";
@@ -119,12 +120,18 @@ export async function getNavigationData(
   // come back when feeds are re-enabled. Only the rendered projection is
   // filtered. Both entries go: `rss` addresses a feed that is off, and
   // `subscribe` a page that 404s without one.
-  const items = appConfig.rssFeedsEnabled
-    ? savedItems
-    : savedItems.filter(
-        (item: NavItem) =>
-          item.type !== "system" || !isFeedNavKey(item.systemKey),
-      );
+  const isAuthenticated = c.var.isAuthenticated;
+  const showWanderNav = shouldShowWanderNavItem(appConfig, isAuthenticated);
+  const items = savedItems.filter((item: NavItem) => {
+    if (item.type !== "system") return true;
+    if (!appConfig.rssFeedsEnabled && isFeedNavKey(item.systemKey)) {
+      return false;
+    }
+    if (item.systemKey === "wander" && !showWanderNav) {
+      return false;
+    }
+    return true;
+  });
 
   const siteName = appConfig.siteName;
   const siteFooter = appConfig.siteFooter;
@@ -155,7 +162,6 @@ export async function getNavigationData(
     : undefined;
 
   // Auth state is populated once per request by `attachSession` middleware.
-  const isAuthenticated = c.var.isAuthenticated;
   let collections: Collection[] = [];
 
   // Compute freshness for collection nav items

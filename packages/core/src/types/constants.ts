@@ -224,6 +224,7 @@ export const SYSTEM_NAV_KEY_VALUES = [
   "featured",
   "collections",
   "archive",
+  "wander",
   "rss",
   "subscribe",
   "settings",
@@ -255,6 +256,13 @@ export const SYSTEM_NAV_KEYS = {
     defaultLabel: "All",
     url: "/archive",
     defaultPlacement: "header",
+  },
+  wander: {
+    defaultLabel: "Wander",
+    url: "/wander",
+    // Sits in the More menu by default on new sites so the top bar stays lean,
+    // and auto-hides for readers until the site has enough indexed posts.
+    defaultPlacement: "more",
   },
   // Two entries, two audiences. `rss` links straight at the Atom document, for
   // an author whose readers already run a feed reader; `subscribe` links at the
@@ -339,9 +347,22 @@ export const DEFAULT_NAVIGATION_PROFILES = {
     version: 3,
     systemKeys: ["featured", "archive", "collections", "subscribe", "settings"],
   },
+  // Adds `wander` inside the More menu for new sites. Existing sites keep their
+  // saved navigation intact and can add Wander from Appearance → Navigation.
+  4: {
+    version: 4,
+    systemKeys: [
+      "featured",
+      "archive",
+      "collections",
+      "wander",
+      "subscribe",
+      "settings",
+    ],
+  },
 } as const satisfies Record<number, DefaultNavigationProfile>;
 
-export const DEFAULT_NAVIGATION_PROFILE_VERSION = 3 as const;
+export const DEFAULT_NAVIGATION_PROFILE_VERSION = 4 as const;
 export const DEFAULT_NAVIGATION_PROFILE =
   DEFAULT_NAVIGATION_PROFILES[DEFAULT_NAVIGATION_PROFILE_VERSION];
 
@@ -423,11 +444,27 @@ export type GithubAppAccountType = (typeof GITHUB_APP_ACCOUNT_TYPES)[number];
  * Every value of `data-page`, which `<body>` carries so a theme can tell which
  * page it is on. One per kind of page, whatever its address or language view.
  */
+export const WANDER_ACCESS_MODES = ["off", "author", "everyone"] as const;
+export type WanderAccessMode = (typeof WANDER_ACCESS_MODES)[number];
+
+export const WANDER_NEIGHBOR_SCOPES = ["public", "author"] as const;
+export type WanderNeighborScope = (typeof WANDER_NEIGHBOR_SCOPES)[number];
+
+export const WANDER_EMBEDDING_STATUSES = ["ready", "failed"] as const;
+export type WanderEmbeddingStatus = (typeof WANDER_EMBEDDING_STATUSES)[number];
+
+/** Minimum indexed public threads before Wander surfaces to signed-out readers. */
+export const WANDER_MIN_PUBLIC_THREADS = 10;
+
+/** Minimum indexed threads before Wander surfaces in navigation for the signed-in author. */
+export const WANDER_MIN_AUTHOR_THREADS = 3;
+
 export const PAGE_NAMES = [
   "home",
   "post",
   "search",
   "archive",
+  "wander",
   "collection",
   "collections",
   "featured",

@@ -18,6 +18,7 @@ export const RESERVED_PATHS = [
   "search",
   "subscribe",
   "archive",
+  "wander",
   "media",
   "pages",
   "reset",

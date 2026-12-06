@@ -23,6 +23,7 @@ import { archiveRoutes } from "./routes/pages/archive.js";
 import { searchRoutes } from "./routes/pages/search.js";
 import { featuredRoutes } from "./routes/pages/featured.js";
 import { subscribeRoutes } from "./routes/pages/subscribe.js";
+import { wanderRoutes } from "./routes/pages/wander.js";
 import { latestRoutes } from "./routes/pages/latest.js";
 import { collectionsPageRoutes } from "./routes/pages/collections.js";
 import { newPostRoutes } from "./routes/pages/new.js";
@@ -60,6 +61,8 @@ import { telegramWebhookRoutes } from "./routes/api/telegram.js";
 import { internalSearchReindexRoutes } from "./routes/api/internal/search-reindex.js";
 import { internalPostBodyHtmlRoutes } from "./routes/api/internal/post-body-html.js";
 import { internalUploadsRoutes } from "./routes/api/internal/uploads.js";
+import { internalWanderRoutes } from "./routes/api/internal/wander.js";
+import { wanderApiRoutes } from "./routes/api/wander.js";
 import { publicPostsApiRoutes } from "./routes/api/public/posts.js";
 import { publicThreadsApiRoutes } from "./routes/api/public/threads.js";
 import { publicCollectionsApiRoutes } from "./routes/api/public/collections.js";
@@ -418,6 +421,7 @@ export function createApp(): HonoApp {
   app.route("/api/internal/search/reindex", internalSearchReindexRoutes);
   app.route("/api/internal/posts/body-html", internalPostBodyHtmlRoutes);
   app.route("/api/internal/uploads", internalUploadsRoutes);
+  app.route("/api/internal/wander", internalWanderRoutes);
   app.route("/api/github-sync", githubSyncWebhookRoutes);
   app.route("/api/telegram", telegramWebhookRoutes);
 
@@ -594,6 +598,7 @@ export function createApp(): HonoApp {
   app.route("/api/custom-urls", customUrlsApiRoutes);
   app.route("/api/export", exportApiRoutes);
   app.route("/api/github-sync", githubSyncAdminRoutes);
+  app.route("/api/wander", wanderApiRoutes);
 
   // Auth routes. Their paths are also listed in the `noStore()` block above,
   // which is what keeps a credential page out of the browser's disk cache.
@@ -630,6 +635,7 @@ export function createApp(): HonoApp {
   app.route("/", newPostRoutes);
   app.route("/archive", archiveRoutes);
   app.route("/featured", featuredRoutes);
+  app.route("/wander", wanderRoutes);
   app.route("/subscribe", subscribeRoutes);
   app.route("/latest", latestRoutes);
   app.route("/", partialPageRoutes);

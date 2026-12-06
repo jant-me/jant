@@ -54,6 +54,11 @@ const SYSTEM_NAV_DESCRIPTIONS: Record<SystemNavKey, MessageDescriptor> = {
     message: "Link to the post archive",
     comment: "@context: Description for the archive system navigation toggle",
   }),
+  wander: msg({
+    message:
+      "Link to /wander. Shown to visitors once at least 10 public posts are indexed.",
+    comment: "@context: Description for the Wander system navigation toggle",
+  }),
 };
 
 /**

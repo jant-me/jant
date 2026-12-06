@@ -134,6 +134,16 @@ Feed 声明格式见 [Feed § Discover](feeds.md#discover)。
 
 搜索限速作用于 `/search` 页面和 `/api/public/search`，已登录作者和已认证的 `/api/search` 不受限制。超限时返回 `429` 和 `Retry-After` 响应头。
 
+### Wander 与相关帖子（可选）
+
+| 变量                 | 默认值                                                          | 说明                                                             |
+| -------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `EMBEDDING_BASE_URL` | —                                                               | OpenAI 兼容 embeddings 接口的 Base URL（自动拼接 `/embeddings`） |
+| `EMBEDDING_API_KEY`  | —                                                               | Embeddings 接口的 Bearer Token（本地 Ollama 等免鉴权服务可留空） |
+| `EMBEDDING_MODEL`    | `text-embedding-3-small`（HTTP）或 `@cf/baai/bge-m3`（Workers） | Embedding 模型名称                                               |
+
+Wander 通过语义向量在 `/wander` 串联不同时间的帖子，并在单篇帖子底部展示最多 3 篇相关帖子。既可通过 `EMBEDDING_BASE_URL` 接入 OpenAI、OpenRouter、Ollama 等兼容接口，也可在 Cloudflare Workers 的 `wrangler.toml` 中绑定 `[ai]`；同时配置时以 `EMBEDDING_BASE_URL` 优先，都未配置时功能保持关闭。站点级访问范围（`Off` / `Only me` / `Everyone`）、相关帖子开关与存量索引在 **Settings → Wander** 中管理。
+
 登录在 10 分钟内允许同一客户端 IP 尝试 20 次、同一账户尝试 10 次；初始化允许同一客户端 IP 提交 20 次。Cloudflare 上使用边缘节点报告的客户端 IP；Node 上使用连接地址，启用 `TRUST_PROXY=true` 时取 `X-Forwarded-For` 中的最后一个地址。
 
 ### 分页（可选）
@@ -478,8 +488,8 @@ jant telegram register-webhooks --url https://your-site.example
 
 ```text
 featured, latest, signin, signout, setup, settings, dash, api, feed, search,
-subscribe, archive, media, pages, reset, collections, compose, preview, new,
-static, assets, _assets, healthz, readyz, skill.md, robots.txt,
+subscribe, archive, wander, media, pages, reset, collections, compose, preview,
+new, static, assets, _assets, healthz, readyz, skill.md, robots.txt,
 manifest.webmanifest, favicon.ico, apple-touch-icon.png, sites
 ```
 

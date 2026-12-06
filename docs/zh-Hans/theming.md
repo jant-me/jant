@@ -198,19 +198,19 @@
 
 自定义 CSS 选择器可使用以下数据属性定位页面或元素：
 
-| 属性                 | 元素                 | 取值                                                                                      |
-| -------------------- | -------------------- | ----------------------------------------------------------------------------------------- |
-| `data-theme`         | `<html>`             | 当前配色主题 ID（`tufte`、`linen`、`frost` …）                                            |
-| `data-theme-mode`    | `<html>`             | `auto`、`light`、`dark`                                                                   |
-| `data-page`          | `<body>`             | `home`, `post`, `search`, `archive`, `collection`, `collections`, `featured`, `subscribe` |
-| `data-post`          | `<article>`          | 每篇帖子均有                                                                              |
-| `data-format`        | `<article>`          | `note`, `link`, `quote`                                                                   |
-| `data-post-slug`     | `<article>`          | 帖子 slug                                                                                 |
-| `data-post-pinned`   | `<article>`          | 置顶帖子带有                                                                              |
-| `data-post-featured` | `<article>`          | Featured 帖子带有                                                                         |
-| `data-feed`          | 信息流容器           | 包裹帖子列表                                                                              |
-| `data-authenticated` | `<body>`             | 登录后带有                                                                                |
-| `data-post-end`      | 帖子详情页的帖子之后 | 帖子后的空插槽，供[代码注入](code-injection.md)挂载评论等组件                             |
+| 属性                 | 元素                 | 取值                                                                                                |
+| -------------------- | -------------------- | --------------------------------------------------------------------------------------------------- |
+| `data-theme`         | `<html>`             | 当前配色主题 ID（`tufte`、`linen`、`frost` …）                                                      |
+| `data-theme-mode`    | `<html>`             | `auto`、`light`、`dark`                                                                             |
+| `data-page`          | `<body>`             | `home`, `post`, `search`, `archive`, `wander`, `collection`, `collections`, `featured`, `subscribe` |
+| `data-post`          | `<article>`          | 每篇帖子均有                                                                                        |
+| `data-format`        | `<article>`          | `note`, `link`, `quote`                                                                             |
+| `data-post-slug`     | `<article>`          | 帖子 slug                                                                                           |
+| `data-post-pinned`   | `<article>`          | 置顶帖子带有                                                                                        |
+| `data-post-featured` | `<article>`          | Featured 帖子带有                                                                                   |
+| `data-feed`          | 信息流容器           | 包裹帖子列表                                                                                        |
+| `data-authenticated` | `<body>`             | 登录后带有                                                                                          |
+| `data-post-end`      | 帖子详情页的帖子之后 | 帖子后的空插槽，供[代码注入](code-injection.md)挂载评论等组件                                       |
 
 帖子内部另有四个区域标记：`data-post-body`（正文或引用帖评论）、`data-post-quote`（引用正文）、`data-post-meta`（日期与合集）、`data-post-media`（附件）。
 

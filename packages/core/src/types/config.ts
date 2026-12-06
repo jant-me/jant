@@ -11,6 +11,7 @@ import {
   MAX_SITE_NAME_LENGTH,
   type ArchiveLayout,
   type FeedKind,
+  type WanderAccessMode,
 } from "./constants.js";
 
 export type ConfigEditorOptionsSource = "contentLanguage" | "timeZone";
@@ -499,6 +500,51 @@ export const CONFIG_FIELDS = {
     envOnly: false,
     internal: true,
   },
+  // Wander access mode ("off" | "author" | "everyone"). Empty string means
+  // unset so new deployments with an embedding provider default to "everyone"
+  // while deployments without one stay inactive.
+  WANDER_ACCESS: {
+    defaultValue: "",
+    envOnly: false,
+    internal: true,
+  },
+  WANDER_SHOW_RELATED: {
+    defaultValue: "true",
+    envOnly: false,
+    internal: true,
+  },
+  // Cached counts of indexed threads (all & public-only) so public and author
+  // pages can gate the Wander nav link without an extra D1 round trip.
+  WANDER_READY_COUNT: {
+    defaultValue: "0",
+    envOnly: false,
+    internal: true,
+  },
+  WANDER_PUBLIC_READY_COUNT: {
+    defaultValue: "0",
+    envOnly: false,
+    internal: true,
+  },
+  WANDER_LAST_INDEX_ERROR: {
+    defaultValue: "",
+    envOnly: false,
+    internal: true,
+  },
+  EMBEDDING_BASE_URL: {
+    defaultValue: "",
+    envOnly: true,
+    envKeys: ["EMBEDDING_BASE_URL"],
+  },
+  EMBEDDING_API_KEY: {
+    defaultValue: "",
+    envOnly: true,
+    envKeys: ["EMBEDDING_API_KEY"],
+  },
+  EMBEDDING_MODEL: {
+    defaultValue: "",
+    envOnly: true,
+    envKeys: ["EMBEDDING_MODEL"],
+  },
   // No default value, and deliberately no `editor`. "Never chosen" has to stay
   // tellable apart from an explicit choice — an unset site falls through to
   // `noindex` and then to the deployment default, an explicit one does not —
@@ -901,6 +947,26 @@ export interface AppConfig {
      * refuses every query once spent; see `services/stats.ts`.
      */
     dailyLimit: number;
+  };
+
+  // Wander (semantic roaming & related posts)
+  wander: {
+    /** Whether an embedding provider (Workers AI or OpenAI-compatible HTTP) is configured. */
+    providerConfigured: boolean;
+    /** Human-readable provider/model label for self-hosted settings display. */
+    providerLabel: string;
+    /** Effective access mode ("off" when no provider is configured). */
+    access: WanderAccessMode;
+    /** Explicit stored access setting (may be empty if never saved). */
+    storedAccess: WanderAccessMode | "";
+    /** Whether to render Related posts at the bottom of single post pages. */
+    showRelated: boolean;
+    /** Cached count of all indexed threads (including private). */
+    readyCount: number;
+    /** Cached count of indexed public threads. */
+    publicReadyCount: number;
+    /** Last recorded indexing error, if any. */
+    lastIndexError: string;
   };
 
   // Rate limiting (ENV only)

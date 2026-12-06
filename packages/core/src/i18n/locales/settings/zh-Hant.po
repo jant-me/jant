@@ -58,6 +58,11 @@ msgstr "已顯示 {count} 項設定"
 msgid "{day}: {count, plural, one {# view} other {# views}}"
 msgstr "{count, plural, other {{day}：# 次瀏覽}}"
 
+#. @context: Summary count of indexed posts on Wander settings
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "{indexed} of {total} posts indexed."
+msgstr "已索引 {indexed} / {total} 篇貼文。"
+
 #. @context: Body of the dialog confirming removal of the last additional language
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "{language} is the only other language on this site, so removing it turns multilingual content off. The root address goes back to showing every language, {prefix} stops working, and each post keeps the language it is written in."
@@ -143,6 +148,11 @@ msgstr "關於本部落格"
 msgid "Accent"
 msgstr "強調色"
 
+#. @context: Radio group legend for Wander access mode
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Access"
+msgstr "存取權限"
+
 #. @context: GitHub sync picker — owner dropdown label
 #. @context: Settings group label for account settings
 #: src/routes/dash/settings.tsx
@@ -183,6 +193,11 @@ msgstr "新增"
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "Add {language}"
 msgstr "新增 {language}"
+
+#. @context: Instructions for enabling Wander on a self-hosted deployment
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Add a Cloudflare Workers AI binding ([ai] in wrangler.toml) or set EMBEDDING_BASE_URL and EMBEDDING_MODEL to turn on Wander and related posts."
+msgstr "在 wrangler.toml 中新增 Cloudflare Workers AI 綁定（[ai]），或設定 EMBEDDING_BASE_URL 與 EMBEDDING_MODEL 後即可啟用。"
 
 #. @context: Description in link popover form
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -417,6 +432,11 @@ msgstr "自動"
 msgid "available CSS variables, data attributes, and examples."
 msgstr "可用的 CSS 變數、data 屬性與範例。"
 
+#. @context: Description for Wander Only me mode
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Available only when signed in, including private posts."
+msgstr "僅登入後可用，包含私密貼文。"
+
 #. @context: Breadcrumb label
 #. @context: Settings item — avatar settings
 #: src/routes/dash/settings.tsx
@@ -474,6 +494,11 @@ msgstr "亮紙白"
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 msgid "Bright warm-white with a moss-green accent."
 msgstr "明亮的暖白底，配苔綠點綴。"
+
+#. @context: Settings intro text for Wander
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Browse connected posts on /wander and show related posts below single posts."
+msgstr "在 /wander 瀏覽相關聯的貼文，並在單篇貼文底部顯示相關貼文。"
 
 #. @context: Section heading for built-in nav items
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -588,6 +613,11 @@ msgstr "選擇用於顯示日期和時間的時區。"
 #: src/ui/dash/settings/ConfigEditorContent.tsx
 msgid "Choose the typography used across Jant."
 msgstr "選擇 Jant 全域使用的字體。"
+
+#. @context: Prefix before Navigation settings link on Wander settings
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Choose whether Wander appears in your header or More menu in "
+msgstr "若要選擇漫遊入口顯示在頂部或「更多」選單，請前往"
 
 #. @context: Paper color theme preview help line
 #: src/ui/dash/appearance/ColorThemeContent.tsx
@@ -1248,6 +1278,11 @@ msgstr "在完整表單中編輯首頁和中繼資料使用的多行簡介。"
 msgid "Email"
 msgstr "電子郵件"
 
+#. @context: Alert heading when Wander has no configured embedding provider
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Embedding provider not configured"
+msgstr "尚未設定 Embedding 服務"
+
 #. @context: GitHub sync picker — shown when the selected repo has no commits
 #: src/routes/dash/settings.tsx
 msgid "Empty repository. Ready to connect."
@@ -1267,6 +1302,11 @@ msgstr "所有已發佈的貼文，包括從 Latest 中隱藏的。"
 #: src/routes/pages/subscribe.tsx
 msgid "Every published post, including those kept off the home page."
 msgstr "所有已發佈的貼文，包括不在首頁顯示的。"
+
+#. @context: Wander access option — public visitors and author
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Everyone"
+msgstr "所有人"
 
 #. @context: Placeholder link label shown in color theme preview cards
 #: src/ui/dash/appearance/ColorThemeContent.tsx
@@ -1459,6 +1499,16 @@ msgstr "託管帳號"
 msgid "I want to delete {siteName}"
 msgstr "我想刪除 {siteName}"
 
+#. @context: Button to index unindexed historical threads
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Index remaining ({count})"
+msgstr "索引剩餘貼文（{count}）"
+
+#. @context: Live progress label on Wander settings while batch indexing runs
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Indexing {indexed} of {total} posts…"
+msgstr "正在索引 {indexed} / {total} 篇貼文…"
+
 #. @context: Code Injection body-end field description
 #: src/ui/dash/appearance/CodeInjectionContent.tsx
 msgid "Injected before </body>. Use for chat widgets and scripts that should not block page load."
@@ -1493,6 +1543,11 @@ msgstr "站內"
 #: src/ui/dash/settings/discover-copy.ts
 msgid "Jant Discover"
 msgstr "Jant Discover"
+
+#. @context: Plain explanation of how Wander post indexing works
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Jant indexes the text of each post to find related ones. New and edited posts are indexed automatically."
+msgstr "Jant 會為每篇貼文的內容建立索引，用來找出彼此相關的貼文。新發布與編輯後的貼文會自動更新索引。"
 
 #. @context: Validation error for a long page slug
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -1640,6 +1695,11 @@ msgstr "連結"
 msgid "Link added to navigation."
 msgstr "連結已新增到導覽。"
 
+#. @context: Description for the Wander system navigation toggle
+#: src/ui/dash/appearance/system-nav-descriptions.ts
+msgid "Link to /wander. Shown to visitors once at least 10 public posts are indexed."
+msgstr "指向 /wander。至少索引 10 篇公開貼文後對訪客顯示。"
+
 #. @context: Description for the featured system navigation toggle
 #: src/ui/dash/appearance/system-nav-descriptions.ts
 msgid "Link to posts you've marked as featured."
@@ -1674,6 +1734,11 @@ msgstr "指向 /subscribe 訂閱引導頁，列出各訂閱網址並附帶複製
 #: src/ui/dash/settings/ApiTokensContent.tsx
 msgid "List posts:"
 msgstr "列出貼文："
+
+#. @context: Helper text for Related posts checkbox
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Lists up to three related posts at the bottom of a post page."
+msgstr "在單篇貼文底部列出最多 3 篇相關貼文。"
 
 #. @context: GitHub sync picker — loading state
 #: src/routes/dash/settings.tsx
@@ -1823,9 +1888,11 @@ msgid "Name, visibility, feeds, and time zone"
 msgstr "站名、可見性、訂閱來源與時區"
 
 #. @context: Breadcrumb label
+#. @context: Link label to Navigation settings
 #. @context: Settings item — navigation settings
 #: src/routes/dash/settings.tsx
 #: src/ui/dash/settings/SettingsRootContent.tsx
+#: src/ui/dash/settings/WanderContent.tsx
 msgid "Navigation"
 msgstr "導覽列"
 
@@ -1976,6 +2043,11 @@ msgstr "沒有任何項目符合此搜尋。請嘗試不同的名稱或描述。
 msgid "Nothing published yet. jant.me lists a blog once it has {minCount, plural, one {one public post} other {# public posts}}."
 msgstr "還沒有公開貼文。jant.me 的收錄條件是{minCount, plural, other {滿 # 篇}}。"
 
+#. @context: Wander access option — disabled
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Off"
+msgstr "關閉"
+
 #. @context: Tufte color theme preview body
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 msgid "Off-white paper with a deep forest-green accent."
@@ -1990,6 +2062,11 @@ msgstr "已啟用"
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "One-time change to your existing posts"
 msgstr "啟用時會一次性標記既有貼文"
+
+#. @context: Wander access option — signed-in author only
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Only me"
+msgstr "僅自己"
 
 #. @context: Subscribe page description of the featured posts feed
 #: src/routes/pages/subscribe.tsx
@@ -2177,6 +2254,11 @@ msgstr "貼文"
 msgid "Post addresses do not change, and you can turn this off again at any time."
 msgstr "所有貼文的網址都不會改變，也可以隨時再關閉。"
 
+#. @context: Section heading for Wander index status
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Post index"
+msgstr "貼文索引"
+
 #. @context: Settings item description for Telegram integration
 #: src/ui/dash/settings/SettingsRootContent.tsx
 msgid "Post notes by messaging a Telegram bot"
@@ -2206,6 +2288,11 @@ msgstr "私有"
 #: src/ui/dash/settings/AvatarContent.tsx
 msgid "Processing..."
 msgstr "處理中..."
+
+#. @context: Description for Wander Everyone mode
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Public visitors see public posts once at least {count} are indexed. Signed-in views include private posts."
+msgstr "公開貼文索引滿 {count} 篇後對訪客開放；登入後包含私密貼文。"
 
 #. @context: Config Editor setting description
 #: src/ui/dash/settings/ConfigEditorContent.tsx
@@ -2241,6 +2328,11 @@ msgstr "連結至 Telegram 機器人的 QR 碼"
 #: src/ui/dash/FormatBadge.tsx
 msgid "Quote"
 msgstr "引用"
+
+#. @context: Secondary button to rebuild all thread embeddings and neighbors
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Rebuild index"
+msgstr "重建索引"
 
 #. @context: Heading above recent pages in the page picker
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -2382,6 +2474,11 @@ msgstr "儲存"
 #: src/ui/dash/settings/TelegramContent.tsx
 msgid "Save bot token"
 msgstr "儲存機器人權杖"
+
+#. @context: Submit button on Wander settings
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Save changes"
+msgstr "儲存變更"
 
 #. @context: Button to save custom CSS
 #: src/ui/dash/appearance/AdvancedContent.tsx
@@ -2542,6 +2639,11 @@ msgstr "僅顯示已修改項目"
 #: src/ui/dash/appearance/NavigationContent.tsx
 msgid "Show or hide built-in destinations in the header and More menu."
 msgstr "在頁首和更多選單中顯示或隱藏內建目的地。"
+
+#. @context: Checkbox toggling Related posts on single post pages
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Show related posts"
+msgstr "顯示相關貼文"
 
 #. @context: Config Editor setting description
 #: src/ui/dash/settings/ConfigEditorContent.tsx
@@ -3052,6 +3154,11 @@ msgstr "啟用"
 msgid "Turn on multilingual content"
 msgstr "啟用多語言"
 
+#. @context: Description for Wander Off mode
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Turns off /wander and related posts, and stops indexing new posts."
+msgstr "關閉 /wander 與相關貼文，並停止索引新貼文。"
+
 #. @context: Custom URL form field
 #: src/routes/dash/custom-urls.tsx
 msgid "Type"
@@ -3186,6 +3293,25 @@ msgstr "每日瀏覽量"
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Views per hour"
 msgstr "每小時瀏覽量"
+
+#. @context: Plain link from Wander settings to open the public /wander page
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Visit /wander ↗"
+msgstr "造訪 /wander ↗"
+
+#. @context: Breadcrumb and page title for Wander settings
+#. @context: Settings item — Wander settings
+#. @context: Settings page heading for Wander
+#: src/routes/dash/settings.tsx
+#: src/ui/dash/settings/SettingsRootContent.tsx
+#: src/ui/dash/settings/WanderContent.tsx
+msgid "Wander"
+msgstr "漫遊"
+
+#. @context: Settings item description for Wander
+#: src/ui/dash/settings/SettingsRootContent.tsx
+msgid "Wander page, related posts, and index"
+msgstr "漫遊頁、相關貼文與索引"
 
 #. @context: Prefix before Custom CSS link on color theme page
 #: src/ui/dash/appearance/ColorThemeContent.tsx

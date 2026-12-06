@@ -5,7 +5,11 @@
  */
 
 import type { FC } from "hono/jsx";
-import type { TimelineFeedProps, TimelineItemView } from "../../types.js";
+import type {
+  TimelineCardDisplayOptions,
+  TimelineFeedProps,
+  TimelineItemView,
+} from "../../types.js";
 import { TimelineItem } from "./TimelineItem.js";
 import { ThreadPreview } from "./ThreadPreview.js";
 import { CuratedThreadPreview } from "./CuratedThreadPreview.js";
@@ -14,6 +18,7 @@ import { VIEW_UNIT_ATTRIBUTE, wholeThreadOf } from "../../lib/list-views.js";
 
 interface TimelineFeedItemContentProps {
   item: TimelineItemView;
+  display?: TimelineCardDisplayOptions;
 }
 
 interface TimelineFeedItemProps extends TimelineFeedItemContentProps {
@@ -22,19 +27,21 @@ interface TimelineFeedItemProps extends TimelineFeedItemContentProps {
 
 export const TimelineFeedItemContent: FC<TimelineFeedItemContentProps> = ({
   item,
+  display,
 }) => {
   return item.curatedThread ? (
     <CuratedThreadPreview curatedThread={item.curatedThread} />
   ) : item.threadPreview ? (
     <ThreadPreview rootPost={item.post} {...item.threadPreview} />
   ) : (
-    <TimelineItem item={item} />
+    <TimelineItem item={item} display={display} />
   );
 };
 
 export const TimelineFeedItem: FC<TimelineFeedItemProps> = ({
   item,
   showDivider = false,
+  display,
 }) => {
   const wholeThread = wholeThreadOf(item);
   return (
@@ -47,7 +54,7 @@ export const TimelineFeedItem: FC<TimelineFeedItemProps> = ({
     >
       {showDivider && <hr class="feed-divider" />}
       <div data-timeline-item-content>
-        <TimelineFeedItemContent item={item} />
+        <TimelineFeedItemContent item={item} display={display} />
       </div>
     </div>
   );

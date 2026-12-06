@@ -161,11 +161,13 @@ export const LinkCard: FC<TimelineCardProps> = ({
     />
   );
 
+  const useFadeClamp = display?.expandInPlace === true && clampBody;
   const bodyEl = !isCompact && post.bodyHtml && (
     <div
       class={`e-content prose${isDetail || showFullBody ? " post-detail-body" : ""}`}
       data-post-body
       {...(clampBody ? { "data-note-clamp": "" } : {})}
+      {...(useFadeClamp ? { "data-fade-clamp": "" } : {})}
       dangerouslySetInnerHTML={{ __html: post.bodyHtml }}
     />
   );
