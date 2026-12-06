@@ -258,7 +258,9 @@ export class JantShareMenu extends LitElement {
                         data-share-menu-wander
                         @click=${() => this.#wander()}
                       >
-                        <span class="post-menu-item-label">Wander</span>
+                        <span class="post-menu-item-label"
+                          >Wander from here</span
+                        >
                         <span class="post-menu-item-trailing"
                           >${iconWander()}</span
                         >
