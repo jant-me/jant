@@ -84,6 +84,11 @@ export interface PostPageProps {
   wanderFromHref?: string;
 }
 
+export interface WanderAltForkView {
+  threadId: string;
+  label: string;
+}
+
 export interface WanderStopView {
   threadId: string;
   publishedAt: number;
@@ -91,10 +96,33 @@ export interface WanderStopView {
   isOnThisDay?: boolean;
   /** Time distance from the previous stop in the walk (null for the first stop). */
   gapLabel: string | null;
+  /** Direction of the time jump from the previous stop. */
+  gapDirection?: "earlier" | "later" | "same";
+  /** Quiet label when stepping across two distinct collections (e.g. "Articles → Wisdom"). */
+  collectionTurnLabel?: string | null;
+  /** Compact snippet for this stop, used as a preview when toggling back to it. */
+  shortLabel?: string;
+  /** The unchosen sibling fork at this crossroads, allowing a one-click switch. */
+  altFork?: WanderAltForkView | null;
+  /** Compact year/month label for the trail breadcrumb (e.g. "2025.03"). */
+  trailDateLabel?: string;
+  /** Opening relative-age or date label (e.g. "Mar 2025 · 1 year ago"). */
+  openingMetaLabel?: string;
+}
+
+export interface WanderForkView {
+  threadId: string;
+  publishedAt: number;
+  item: TimelineItemView;
+  gapLabel: string;
+  gapDirection: "earlier" | "later" | "same";
+  trailDateLabel: string;
+  shortLabel: string;
 }
 
 export interface WanderWalkView {
   stops: WanderStopView[];
+  forks: WanderForkView[];
   hasMore: boolean;
 }
 

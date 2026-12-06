@@ -4,6 +4,7 @@ import {
   readComponentCss,
   readReaderCss,
   readShareCss,
+  readWanderCss,
 } from "./helpers/component-css.js";
 
 /**
@@ -28,6 +29,9 @@ const AUTHOR_ONLY = [
   // "Share as image": the dialog and the card it captures. Readers use it
   // too, but from `client-share.css`, linked when a post menu opens.
   "share",
+  // `/wander` reading walk and crossroads. Readers use it too, but from
+  // `client-wander.css`, linked by `BaseLayout` only on `page === "wander"`.
+  "wander",
   // The floating compose button on phones, and the page modifier that keeps
   // room for it. Reader layout renders both, but only for a signed-in author.
   "site-mobile-compose",
@@ -147,6 +151,15 @@ describe("stylesheet audience", () => {
     expect(selectorClasses(readAuthorCss()).filter(isShare)).toEqual([]);
     expect(selectorClasses(readShareCss())).toEqual(
       expect.arrayContaining(["share-dialog", "share-card"]),
+    );
+  });
+
+  it("keeps Wander in its own sheet, linked only on /wander", () => {
+    const isWander = (name: string) =>
+      name === "wander" || name.startsWith("wander-");
+    expect(selectorClasses(readAuthorCss()).filter(isWander)).toEqual([]);
+    expect(selectorClasses(readWanderCss())).toEqual(
+      expect.arrayContaining(["wander-page", "wander-fork-card"]),
     );
   });
 

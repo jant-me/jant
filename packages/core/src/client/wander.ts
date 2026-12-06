@@ -1,18 +1,35 @@
 /**
  * Wander Page Interactivity
  *
- * Vertical semantic walk:
- * - Records each stop into `sessionStorage` only once it scrolls into view.
- * - Gently eases lower stops into focus as the reader scrolls down to them.
- * - `Keep wandering` appends the next 3 semantically connected stops in place.
- * - `Shuffle` (or `R`) cross-fades to a fresh 3-post walk from another corner.
- * - Pivots in place when the reader triggers `Wander` from a post's menu.
+ * Vertical downward-growing semantic walk with side-by-side full-card forks:
+ * - Starts with 1 opening stop + 2 full rendered Jant cards side-by-side below.
+ * - Clicking either card (or pressing 1 / 2) dims the unchosen card, unfolds
+ *   the chosen post below a time-gap connector into the left-aligned trail,
+ *   and deals 2 fresh full-card forks beneath it.
+ * - `Other paths` refreshes just the 2 fork cards for the current stop.
+ * - Top eyebrow quietly grows into clickable YYYY.MM trail breadcrumbs.
+ * - `Shuffle` / `Somewhere else` (or `R`) cross-fades to a fresh opening stop.
+ * - Pivots in place when the reader triggers `Wander from here` from a post's menu.
  */
 
 import { hydratePartial } from "./hydrate-partial.js";
 
 const SEEN_STORAGE_KEY = "jant:wander:seen";
 const MAX_SEEN = 80;
+
+interface WanderStepResponse {
+  threadId: string | null;
+  trailDateLabel: string | null;
+  openingMetaLabel: string | null;
+  stopHtml: string;
+  forksHtml: string;
+  forkCount: number;
+}
+
+interface WanderForksResponse {
+  forksHtml: string;
+  forkCount: number;
+}
 
 function readSeen(): string[] {
   try {
@@ -89,28 +106,39 @@ function syncFadeClamps(scope: HTMLElement): void {
     });
 }
 
+function syncForkCardOverflows(scope: HTMLElement): void {
+  scope
+    .querySelectorAll<HTMLElement>("[data-wander-fork-body]")
+    .forEach((body) => {
+      const overflows = body.scrollHeight > body.clientHeight + 12;
+      body.dataset.forkOverflow = overflows ? "1" : "0";
+    });
+}
+
 function initWanderPage(): void {
   const root = document.querySelector<HTMLElement>("[data-wander-page]");
   if (!root || root.dataset.wanderBound === "1") return;
   root.dataset.wanderBound = "1";
 
   const trail = root.querySelector<HTMLElement>("[data-wander-trail]");
-  const continueBtn = root.querySelector<HTMLButtonElement>(
-    "[data-wander-continue]",
+  const forksSlot = root.querySelector<HTMLElement>("[data-wander-forks-slot]");
+  const breadcrumb = root.querySelector<HTMLElement>(
+    "[data-wander-breadcrumb]",
   );
-  const endNote = root.querySelector<HTMLElement>("[data-wander-end-note]");
-  if (!trail) return;
+  if (!trail || !forksSlot) return;
 
   const rootEl = root;
   const trailEl = trail;
+  const forksSlotEl = forksSlot;
   const lang = rootEl.dataset.wanderLang ?? "";
   const apiPrefix = (
     document.documentElement.dataset.sitePathPrefix || ""
   ).replace(/\/+$/, "");
 
   let busy = false;
+  // Track fork IDs already skipped on the current stop so "Other paths" deals fresh cards.
+  const skippedForksForStop = new Set<string>();
 
-  // Record stops as seen only when they actually enter the viewport.
   let seenObserver: globalThis.IntersectionObserver | null = null;
   if (typeof globalThis.IntersectionObserver !== "undefined") {
     seenObserver = new globalThis.IntersectionObserver(
@@ -127,60 +155,112 @@ function initWanderPage(): void {
     );
   }
 
-  // Gently ease stops into crisp focus as the reader scrolls toward them.
-  let revealObserver: globalThis.IntersectionObserver | null = null;
-  if (
-    typeof globalThis.IntersectionObserver !== "undefined" &&
-    !prefersReducedMotion()
-  ) {
-    revealObserver = new globalThis.IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const el = entry.target as HTMLElement;
-          el.classList.remove("wander-stop-await");
-          el.classList.add("wander-stop-arrived");
-          revealObserver?.unobserve(el);
-        }
-      },
-      { rootMargin: "0px 0px -6% 0px", threshold: 0.04 },
-    );
-  }
-
   function getStops(): HTMLElement[] {
     return [...trailEl.querySelectorAll<HTMLElement>("[data-wander-stop]")];
   }
 
-  function observeStops(stops: HTMLElement[], skipFirstReveal = false): void {
-    stops.forEach((stop, index) => {
+  function getCurrentForkIds(): string[] {
+    return [
+      ...forksSlotEl.querySelectorAll<HTMLElement>("[data-wander-fork-card]"),
+    ]
+      .map((el) => el.dataset.wanderForkCard ?? "")
+      .filter(Boolean);
+  }
+
+  function observeStops(stops: HTMLElement[]): void {
+    stops.forEach((stop) => {
       syncFadeClamps(stop);
       if (seenObserver) {
         seenObserver.observe(stop);
       } else if (stop.dataset.wanderStop) {
         recordSeen(stop.dataset.wanderStop);
       }
-      // Keep the very first visible stop instant; ease subsequent stops in as
-      // the reader scrolls down toward them.
-      if (revealObserver && !(skipFirstReveal && index === 0)) {
-        const rect = stop.getBoundingClientRect();
-        if (rect.top > window.innerHeight * 0.85) {
-          stop.classList.add("wander-stop-await");
-          revealObserver.observe(stop);
-        }
-      }
     });
   }
 
-  function setHasMore(hasMore: boolean): void {
-    if (continueBtn) continueBtn.hidden = !hasMore;
-    if (endNote) endNote.hidden = hasMore;
+  function hydrateForksSlot(nodes: HTMLElement[]): void {
+    forksSlotEl.replaceChildren(...nodes);
+    nodes.forEach((el) => hydratePartial(el));
+    // Measure overflow after layout settles (and once images/fonts settle).
+    window.requestAnimationFrame(() => syncForkCardOverflows(forksSlotEl));
+  }
+
+  function renderBreadcrumb(): void {
+    if (!breadcrumb) return;
+    const stops = getStops();
+    if (stops.length === 0) {
+      breadcrumb.hidden = true;
+      return;
+    }
+
+    if (stops.length === 1) {
+      const only = stops[0];
+      const isOtd = only?.dataset.wanderOtd === "1";
+      if (!isOtd) {
+        breadcrumb.hidden = true;
+        breadcrumb.replaceChildren();
+        return;
+      }
+      breadcrumb.hidden = false;
+      const dot = document.createElement("span");
+      dot.className = "wander-trail-dot wander-trail-dot-otd";
+      dot.setAttribute("aria-hidden", "true");
+      const label = document.createElement("span");
+      label.className = "wander-trail-origin";
+      label.textContent = only?.dataset.wanderOpeningMeta || "";
+      breadcrumb.replaceChildren(dot, label);
+      return;
+    }
+
+    breadcrumb.hidden = false;
+
+    const frag = document.createDocumentFragment();
+    const visibleStops = stops.length > 6 ? stops.slice(-6) : stops;
+    if (stops.length > 6) {
+      const ellipsis = document.createElement("span");
+      ellipsis.className = "wander-trail-sep";
+      ellipsis.setAttribute("aria-hidden", "true");
+      ellipsis.textContent = "…";
+      frag.appendChild(ellipsis);
+    }
+
+    visibleStops.forEach((stop, idx) => {
+      const isLast = idx === visibleStops.length - 1;
+      const stopId = stop.dataset.wanderStop ?? "";
+      const dateLabel = stop.dataset.wanderTrailDate || "•";
+
+      if (idx > 0 || stops.length > 6) {
+        const sep = document.createElement("span");
+        sep.className = "wander-trail-sep";
+        sep.setAttribute("aria-hidden", "true");
+        sep.textContent = "→";
+        frag.appendChild(sep);
+      }
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `wander-trail-crumb${isLast ? " wander-trail-crumb-current" : ""}`;
+      btn.dataset.wanderJump = stopId;
+      if (isLast) {
+        const dot = document.createElement("span");
+        dot.className = "wander-trail-dot";
+        dot.setAttribute("aria-hidden", "true");
+        btn.appendChild(dot);
+      }
+      const text = document.createElement("span");
+      text.textContent = dateLabel;
+      btn.appendChild(text);
+      frag.appendChild(btn);
+    });
+
+    breadcrumb.replaceChildren(frag);
   }
 
   function setBusy(state: boolean, activeBtn?: HTMLButtonElement | null): void {
     busy = state;
     rootEl
       .querySelectorAll<HTMLButtonElement>(
-        "[data-wander-shuffle], [data-wander-continue]",
+        "[data-wander-shuffle], [data-wander-fork], [data-wander-refresh-forks], [data-wander-alt]",
       )
       .forEach((btn) => {
         btn.disabled = state;
@@ -188,49 +268,332 @@ function initWanderPage(): void {
       });
   }
 
-  observeStops(getStops(), true);
+  observeStops(getStops());
+  window.requestAnimationFrame(() => syncForkCardOverflows(forksSlotEl));
 
-  async function handleContinue(
-    triggerBtn?: HTMLButtonElement | null,
+  async function handleChooseFork(
+    targetThreadId: string,
+    cardEl?: HTMLElement | null,
   ): Promise<void> {
-    if (busy) return;
+    if (busy || !targetThreadId) return;
     const stops = getStops();
-    const lastId = stops[stops.length - 1]?.dataset.wanderStop;
-    if (!lastId) return;
+    const fromThreadId = stops[stops.length - 1]?.dataset.wanderStop;
+    if (!fromThreadId) return;
 
     const exclude = new Set<string>(readSeen());
     for (const s of stops) {
       if (s.dataset.wanderStop) exclude.add(s.dataset.wanderStop);
     }
+    exclude.delete(targetThreadId);
 
-    const params = new URLSearchParams({ from: lastId });
+    // Remember the unchosen sibling card so the walked connector offers a
+    // quiet one-click way to switch over to "the road not taken".
+    const siblingCard = [
+      ...forksSlotEl.querySelectorAll<HTMLElement>("[data-wander-fork-card]"),
+    ].find((el) => el.dataset.wanderForkCard !== targetThreadId);
+    const altId = siblingCard?.dataset.wanderForkCard ?? "";
+    const altLabel = siblingCard?.dataset.wanderForkTitle ?? "";
+
+    const params = new URLSearchParams({
+      from: fromThreadId,
+      to: targetThreadId,
+    });
+    if (altId) params.set("alt", altId);
+    if (altLabel) params.set("altLabel", altLabel);
     if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
     if (lang) params.set("lang", lang);
 
-    setBusy(true, triggerBtn ?? continueBtn);
+    const reduced = prefersReducedMotion();
+    const forksPanel = forksSlotEl.querySelector<HTMLElement>(
+      "[data-wander-forks]",
+    );
+    const chosenCard =
+      cardEl ??
+      [
+        ...forksSlotEl.querySelectorAll<HTMLElement>("[data-wander-fork-card]"),
+      ].find((el) => el.dataset.wanderForkCard === targetThreadId) ??
+      null;
+    const chooseBtn =
+      chosenCard?.querySelector<HTMLButtonElement>("[data-wander-fork]");
+
+    if (chosenCard) {
+      chosenCard.dataset.chosen = "1";
+    }
+    if (forksPanel) {
+      forksPanel.classList.add("wander-forks-choosing");
+    }
+    setBusy(true, chooseBtn ?? null);
+    let replaced = false;
+
     try {
-      const res = await fetch(
-        `${apiPrefix}/api/wander/continue?${params.toString()}`,
-        {
+      const [res] = await Promise.all([
+        fetch(`${apiPrefix}/api/wander/step?${params.toString()}`, {
           headers: { Accept: "application/json" },
-        },
-      );
+        }),
+        reduced ? Promise.resolve() : waitMs(140),
+      ]);
       if (!res.ok) return;
-      const data = (await res.json()) as {
-        lastThreadId: string | null;
-        hasMore: boolean;
-        html: string;
-      };
-      const newStops = data.html ? parseElements(data.html) : [];
-      if (newStops.length > 0) {
-        const frag = document.createDocumentFragment();
-        newStops.forEach((el) => frag.appendChild(el));
-        trailEl.appendChild(frag);
-        newStops.forEach((el) => hydratePartial(el));
-        observeStops(newStops, true);
+      const data = (await res.json()) as WanderStepResponse;
+      const newStops = data.stopHtml ? parseElements(data.stopHtml) : [];
+      if (newStops.length === 0) return;
+
+      if (!reduced && forksPanel) {
+        forksPanel.classList.add("wander-forks-exiting");
+        await waitMs(120);
       }
-      setHasMore(Boolean(data.hasMore) && newStops.length > 0);
+
+      skippedForksForStop.clear();
+
+      const frag = document.createDocumentFragment();
+      newStops.forEach((el) => frag.appendChild(el));
+      trailEl.appendChild(frag);
+      newStops.forEach((el) => hydratePartial(el));
+      observeStops(newStops);
+
+      const nextForks = data.forksHtml ? parseElements(data.forksHtml) : [];
+      hydrateForksSlot(nextForks);
+      replaced = true;
+
+      renderBreadcrumb();
+
+      const arrived = newStops[0];
+      if (arrived) {
+        arrived.scrollIntoView({
+          behavior: reduced ? "auto" : "smooth",
+          block: "start",
+        });
+      }
     } finally {
+      if (!replaced) {
+        chosenCard?.removeAttribute("data-chosen");
+        forksPanel?.classList.remove(
+          "wander-forks-choosing",
+          "wander-forks-exiting",
+        );
+      }
+      setBusy(false);
+    }
+  }
+
+  async function handleSwitchAltFork(
+    altThreadId: string,
+    triggerBtn: HTMLButtonElement,
+  ): Promise<void> {
+    if (busy || !altThreadId) return;
+    const stopEl = triggerBtn.closest<HTMLElement>("[data-wander-stop]");
+    if (!stopEl) return;
+
+    const stops = getStops();
+    const stopIndex = stops.indexOf(stopEl);
+    if (stopIndex <= 0) return;
+
+    const prevStop = stops[stopIndex - 1];
+    const fromThreadId = prevStop?.dataset.wanderStop;
+    if (!fromThreadId) return;
+
+    const reverseAltId = stopEl.dataset.wanderStop ?? "";
+    const reverseAltLabel = stopEl.dataset.wanderStopTitle ?? "";
+    const stopsToReplace = stops.slice(stopIndex);
+
+    const exclude = new Set<string>(readSeen());
+    for (const s of stops.slice(0, stopIndex)) {
+      if (s.dataset.wanderStop) exclude.add(s.dataset.wanderStop);
+    }
+    exclude.delete(altThreadId);
+
+    const params = new URLSearchParams({
+      from: fromThreadId,
+      to: altThreadId,
+    });
+    if (reverseAltId && reverseAltId !== altThreadId) {
+      params.set("alt", reverseAltId);
+      if (reverseAltLabel) params.set("altLabel", reverseAltLabel);
+    }
+    if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
+    if (lang) params.set("lang", lang);
+
+    const reduced = prefersReducedMotion();
+    setBusy(true, triggerBtn);
+    if (!reduced) {
+      stopsToReplace.forEach((el) => el.classList.add("wander-trail-exiting"));
+      forksSlotEl.classList.add("wander-trail-exiting");
+    }
+
+    try {
+      const [res] = await Promise.all([
+        fetch(`${apiPrefix}/api/wander/step?${params.toString()}`, {
+          headers: { Accept: "application/json" },
+        }),
+        reduced ? Promise.resolve() : waitMs(150),
+      ]);
+      if (!res.ok) return;
+      const data = (await res.json()) as WanderStepResponse;
+      const newStops = data.stopHtml ? parseElements(data.stopHtml) : [];
+      if (newStops.length === 0) return;
+
+      skippedForksForStop.clear();
+      stopsToReplace.forEach((el) => {
+        seenObserver?.unobserve(el);
+        el.remove();
+      });
+
+      const frag = document.createDocumentFragment();
+      newStops.forEach((el) => frag.appendChild(el));
+      trailEl.appendChild(frag);
+      newStops.forEach((el) => hydratePartial(el));
+      observeStops(newStops);
+
+      const nextForks = data.forksHtml ? parseElements(data.forksHtml) : [];
+      hydrateForksSlot(nextForks);
+
+      renderBreadcrumb();
+
+      const arrived = newStops[0];
+      if (arrived) {
+        arrived.scrollIntoView({
+          behavior: reduced ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+    } finally {
+      stopsToReplace.forEach((el) =>
+        el.classList.remove("wander-trail-exiting"),
+      );
+      forksSlotEl.classList.remove("wander-trail-exiting");
+      setBusy(false);
+    }
+  }
+
+  async function handleRefreshForks(
+    triggerBtn?: HTMLButtonElement | null,
+  ): Promise<void> {
+    if (busy) return;
+    const stops = getStops();
+    const fromThreadId = stops[stops.length - 1]?.dataset.wanderStop;
+    if (!fromThreadId) return;
+
+    for (const id of getCurrentForkIds()) {
+      skippedForksForStop.add(id);
+    }
+
+    const exclude = new Set<string>(readSeen());
+    for (const s of stops) {
+      if (s.dataset.wanderStop) exclude.add(s.dataset.wanderStop);
+    }
+    for (const skipped of skippedForksForStop) {
+      exclude.add(skipped);
+    }
+
+    const params = new URLSearchParams({ from: fromThreadId });
+    if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
+    if (lang) params.set("lang", lang);
+
+    const reduced = prefersReducedMotion();
+    const forksPanel = forksSlotEl.querySelector<HTMLElement>(
+      "[data-wander-forks]",
+    );
+    const prevHeight = forksSlotEl.offsetHeight;
+    if (prevHeight > 0) {
+      forksSlotEl.style.minHeight = `${prevHeight}px`;
+    }
+    setBusy(true, triggerBtn ?? null);
+    if (!reduced && forksPanel) {
+      forksPanel.classList.add("wander-forks-exiting");
+    }
+
+    try {
+      const [res] = await Promise.all([
+        fetch(`${apiPrefix}/api/wander/forks?${params.toString()}`, {
+          headers: { Accept: "application/json" },
+        }),
+        reduced ? Promise.resolve() : waitMs(130),
+      ]);
+      if (!res.ok) return;
+      const data = (await res.json()) as WanderForksResponse;
+      if (data.forkCount === 0 && skippedForksForStop.size > 0) {
+        // Exhausted unseen forks for this stop — cycle back by clearing skipped set.
+        skippedForksForStop.clear();
+        const retryParams = new URLSearchParams({ from: fromThreadId });
+        const baseExclude = new Set<string>(readSeen());
+        for (const s of stops) {
+          if (s.dataset.wanderStop) baseExclude.add(s.dataset.wanderStop);
+        }
+        if (baseExclude.size > 0) {
+          retryParams.set("exclude", [...baseExclude].join(","));
+        }
+        if (lang) retryParams.set("lang", lang);
+        const retryRes = await fetch(
+          `${apiPrefix}/api/wander/forks?${retryParams.toString()}`,
+          { headers: { Accept: "application/json" } },
+        );
+        if (!retryRes.ok) return;
+        const retryData = (await retryRes.json()) as WanderForksResponse;
+        const nodes = retryData.forksHtml
+          ? parseElements(retryData.forksHtml)
+          : [];
+        hydrateForksSlot(nodes);
+        return;
+      }
+
+      const nodes = data.forksHtml ? parseElements(data.forksHtml) : [];
+      hydrateForksSlot(nodes);
+    } finally {
+      forksSlotEl.style.minHeight = "";
+      forksPanel?.classList.remove("wander-forks-exiting");
+      setBusy(false);
+    }
+  }
+
+  async function handleResetWalk(
+    endpoint: string,
+    params: URLSearchParams,
+    triggerBtn?: HTMLButtonElement | null,
+  ): Promise<void> {
+    if (busy) return;
+    const stops = getStops();
+    const reduced = prefersReducedMotion();
+
+    setBusy(true, triggerBtn ?? rootEl.querySelector("[data-wander-shuffle]"));
+    if (!reduced) {
+      trailEl.classList.add("wander-trail-exiting");
+      forksSlotEl.classList.add("wander-trail-exiting");
+    }
+
+    try {
+      const [res] = await Promise.all([
+        fetch(`${apiPrefix}${endpoint}?${params.toString()}`, {
+          headers: { Accept: "application/json" },
+        }),
+        reduced ? Promise.resolve() : waitMs(150),
+      ]);
+      if (!res.ok) return;
+      const data = (await res.json()) as WanderStepResponse;
+      const freshStops = data.stopHtml ? parseElements(data.stopHtml) : [];
+      if (freshStops.length === 0) return;
+
+      skippedForksForStop.clear();
+      stops.forEach((el) => seenObserver?.unobserve(el));
+      trailEl.replaceChildren(...freshStops);
+      freshStops.forEach((el) => hydratePartial(el));
+      observeStops(freshStops);
+
+      const nextForks = data.forksHtml ? parseElements(data.forksHtml) : [];
+      hydrateForksSlot(nextForks);
+
+      renderBreadcrumb();
+
+      // Only scroll back to the top if the reader has scrolled down;
+      // when already near the top, leave scrollY untouched so the Shuffle
+      // button stays pinned under the cursor without jumping.
+      if (window.scrollY > 24) {
+        window.scrollTo({
+          top: 0,
+          behavior: reduced ? "auto" : "smooth",
+        });
+      }
+    } finally {
+      trailEl.classList.remove("wander-trail-exiting");
+      forksSlotEl.classList.remove("wander-trail-exiting");
       setBusy(false);
     }
   }
@@ -238,7 +601,6 @@ function initWanderPage(): void {
   async function handleShuffle(
     triggerBtn?: HTMLButtonElement | null,
   ): Promise<void> {
-    if (busy) return;
     const stops = getStops();
     const away = stops[0]?.dataset.wanderStop ?? "";
     const seen = readSeen();
@@ -248,49 +610,11 @@ function initWanderPage(): void {
     if (seen.length > 0) params.set("exclude", seen.join(","));
     if (lang) params.set("lang", lang);
 
-    const reduced = prefersReducedMotion();
-    setBusy(true, triggerBtn ?? rootEl.querySelector("[data-wander-shuffle]"));
-    if (!reduced) {
-      trailEl.classList.add("wander-trail-exiting");
-    }
-
-    try {
-      const [res] = await Promise.all([
-        fetch(`${apiPrefix}/api/wander/shuffle?${params.toString()}`, {
-          headers: { Accept: "application/json" },
-        }),
-        reduced ? Promise.resolve() : waitMs(150),
-      ]);
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        lastThreadId: string | null;
-        hasMore: boolean;
-        html: string;
-      };
-      const freshStops = data.html ? parseElements(data.html) : [];
-      if (freshStops.length === 0) return;
-
-      stops.forEach((el) => {
-        seenObserver?.unobserve(el);
-        revealObserver?.unobserve(el);
-      });
-      trailEl.replaceChildren(...freshStops);
-      freshStops.forEach((el) => hydratePartial(el));
-      observeStops(freshStops, true);
-      setHasMore(Boolean(data.hasMore));
-
-      rootEl.scrollIntoView({
-        behavior: reduced ? "auto" : "smooth",
-        block: "start",
-      });
-    } finally {
-      trailEl.classList.remove("wander-trail-exiting");
-      setBusy(false);
-    }
+    await handleResetWalk("/api/wander/shuffle", params, triggerBtn);
   }
 
   async function handlePivotFrom(threadId: string): Promise<void> {
-    if (busy || !threadId) return;
+    if (!threadId) return;
     const stops = getStops();
     const exclude = new Set<string>(readSeen());
     for (const s of stops) {
@@ -302,45 +626,7 @@ function initWanderPage(): void {
     if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
     if (lang) params.set("lang", lang);
 
-    const reduced = prefersReducedMotion();
-    setBusy(true);
-    if (!reduced) {
-      trailEl.classList.add("wander-trail-exiting");
-    }
-
-    try {
-      const [res] = await Promise.all([
-        fetch(`${apiPrefix}/api/wander/from?${params.toString()}`, {
-          headers: { Accept: "application/json" },
-        }),
-        reduced ? Promise.resolve() : waitMs(150),
-      ]);
-      if (!res.ok) return;
-      const data = (await res.json()) as {
-        lastThreadId: string | null;
-        hasMore: boolean;
-        html: string;
-      };
-      const freshStops = data.html ? parseElements(data.html) : [];
-      if (freshStops.length === 0) return;
-
-      stops.forEach((el) => {
-        seenObserver?.unobserve(el);
-        revealObserver?.unobserve(el);
-      });
-      trailEl.replaceChildren(...freshStops);
-      freshStops.forEach((el) => hydratePartial(el));
-      observeStops(freshStops, true);
-      setHasMore(Boolean(data.hasMore));
-
-      rootEl.scrollIntoView({
-        behavior: reduced ? "auto" : "smooth",
-        block: "start",
-      });
-    } finally {
-      trailEl.classList.remove("wander-trail-exiting");
-      setBusy(false);
-    }
+    await handleResetWalk("/api/wander/from", params, null);
   }
 
   document.addEventListener("jant:wander-from", (event) => {
@@ -354,11 +640,18 @@ function initWanderPage(): void {
     const target = event.target;
     if (!(target instanceof globalThis.Element)) return;
 
-    const continueEl = target.closest<HTMLButtonElement>(
-      "[data-wander-continue]",
+    const altBtn = target.closest<HTMLButtonElement>("[data-wander-alt]");
+    if (altBtn && !busy) {
+      const altId = altBtn.dataset.wanderAlt;
+      if (altId) void handleSwitchAltFork(altId, altBtn);
+      return;
+    }
+
+    const refreshBtn = target.closest<HTMLButtonElement>(
+      "[data-wander-refresh-forks]",
     );
-    if (continueEl && !busy) {
-      void handleContinue(continueEl);
+    if (refreshBtn && !busy) {
+      void handleRefreshForks(refreshBtn);
       return;
     }
 
@@ -367,6 +660,39 @@ function initWanderPage(): void {
     );
     if (shuffleEl && !busy) {
       void handleShuffle(shuffleEl);
+      return;
+    }
+
+    const jumpBtn = target.closest<HTMLButtonElement>("[data-wander-jump]");
+    if (jumpBtn) {
+      const stopId = jumpBtn.dataset.wanderJump;
+      const targetStop = getStops().find(
+        (el) => el.dataset.wanderStop === stopId,
+      );
+      if (targetStop) {
+        targetStop.scrollIntoView({
+          behavior: prefersReducedMotion() ? "auto" : "smooth",
+          block: "start",
+        });
+      }
+      return;
+    }
+
+    const forkBtn = target.closest<HTMLButtonElement>("[data-wander-fork]");
+    if (forkBtn && !busy) {
+      const toId = forkBtn.dataset.wanderFork;
+      const cardEl = forkBtn.closest<HTMLElement>("[data-wander-fork-card]");
+      if (toId) void handleChooseFork(toId, cardEl);
+      return;
+    }
+
+    const forkCard = target.closest<HTMLElement>("[data-wander-fork-card]");
+    if (forkCard && !busy) {
+      if (target.closest("a[href]")) {
+        event.preventDefault();
+      }
+      const toId = forkCard.dataset.wanderForkCard;
+      if (toId) void handleChooseFork(toId, forkCard);
     }
   });
 
@@ -377,10 +703,24 @@ function initWanderPage(): void {
     }
     if (isEditableTarget(event.target)) return;
     if (document.querySelector("dialog[open]")) return;
+    if (busy) return;
 
     if (event.key === "r" || event.key === "R") {
       event.preventDefault();
       void handleShuffle();
+      return;
+    }
+
+    if (event.key === "1" || event.key === "2") {
+      const forkBtn = forksSlotEl.querySelector<HTMLButtonElement>(
+        `[data-wander-fork-index="${event.key}"]`,
+      );
+      const toId = forkBtn?.dataset.wanderFork;
+      const cardEl = forkBtn?.closest<HTMLElement>("[data-wander-fork-card]");
+      if (forkBtn && toId) {
+        event.preventDefault();
+        void handleChooseFork(toId, cardEl);
+      }
     }
   });
 }

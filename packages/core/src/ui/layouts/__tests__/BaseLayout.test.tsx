@@ -419,6 +419,28 @@ describe("BaseLayout", () => {
     }
   });
 
+  it("links the wander stylesheet only on the wander page", async () => {
+    const { BaseLayout } = await loadBaseLayout();
+    const render = (page?: "home" | "wander") =>
+      renderToString(
+        BaseLayout({
+          title: "Jant",
+          page,
+          c: createContext("featured", {
+            sitePathPrefix: "/blog",
+            siteUrl: "https://example.com/blog",
+            assetBasePath: "/blog/_assets",
+          }),
+          children: "Test",
+        }),
+      );
+
+    expect(render("home")).not.toContain("/blog/_assets/client-wander.css");
+    expect(render("wander")).toContain(
+      'href="/blog/_assets/client-wander.css"',
+    );
+  });
+
   it("uses the public asset base path from appConfig in production", async () => {
     const { BaseLayout } = await loadBaseLayout();
     const html = renderToString(

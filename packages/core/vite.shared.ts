@@ -68,6 +68,7 @@ export const unbuiltClientAssetDefine = {
   __CLIENT_CSS_FILE__: JSON.stringify("/_assets/client.css"),
   __CLIENT_AUTHOR_CSS_FILE__: JSON.stringify("/_assets/client-author.css"),
   __CLIENT_SHARE_CSS_FILE__: JSON.stringify("/_assets/client-share.css"),
+  __CLIENT_WANDER_CSS_FILE__: JSON.stringify("/_assets/client-wander.css"),
   __CLIENT_CJK_CSS_FILE__: JSON.stringify("/_assets/client-cjk.css"),
   __CLIENT_CJK_TC_CSS_FILE__: JSON.stringify("/_assets/client-cjk-tc.css"),
   __CLIENT_CJK_JP_CSS_FILE__: JSON.stringify("/_assets/client-cjk-jp.css"),
@@ -89,6 +90,8 @@ export const CLIENT_TARGET = "es2022" as const;
  * - `client.css` for the shared site styles
  * - `client-share.css`, the "Share as image" dialog and card, linked by
  *   `share-launch.ts` when a post menu that offers sharing opens
+ * - `client-wander.css`, the `/wander` reading page, linked by `BaseLayout`
+ *   only when `page === "wander"`
  * - `client-author.css`, the composer/settings/editor styles, linked only on
  *   authenticated pages
  * - `client-cjk.css` for optional Simplified Chinese font assets
@@ -110,6 +113,7 @@ export const clientBuildOptions = {
       style: resolve(dir, "src/style.css"),
       "style-author": resolve(dir, "src/style-author.css"),
       "style-share": resolve(dir, "src/style-share.css"),
+      "style-wander": resolve(dir, "src/style-wander.css"),
       "style-cjk": resolve(dir, "src/style-cjk.css"),
       "style-cjk-tc": resolve(dir, "src/style-cjk-tc.css"),
       "style-cjk-jp": resolve(dir, "src/style-cjk-jp.css"),
@@ -142,6 +146,8 @@ export const clientBuildOptions = {
             return `${ASSET_BASE_SEGMENT}/client-author-[hash].css`;
           case "style-share.css":
             return `${ASSET_BASE_SEGMENT}/client-share-[hash].css`;
+          case "style-wander.css":
+            return `${ASSET_BASE_SEGMENT}/client-wander-[hash].css`;
           case "style-cjk.css":
             return `${ASSET_BASE_SEGMENT}/client-cjk-[hash].css`;
           case "style-cjk-tc.css":

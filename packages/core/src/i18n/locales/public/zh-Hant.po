@@ -55,6 +55,11 @@ msgstr "晚 {count} 天"
 msgid "{count} images couldn't be saved to your library — their original links were kept."
 msgstr "有 {count} 張圖片無法轉存到你的媒體庫，已保留原連結。"
 
+#. @context: Relative age of the opening post on /wander when written multiple months ago
+#: src/routes/pages/wander.tsx
+msgid "{count} months ago"
+msgstr "{count} 個月前"
+
 #. @context: Time gap on /wander when the next post is multiple months older than the previous one
 #: src/routes/pages/wander.tsx
 msgid "{count} months earlier"
@@ -69,6 +74,11 @@ msgstr "晚 {count} 個月"
 #: src/ui/shared/smart-collection-labels.ts
 msgid "{count} of {total} threads"
 msgstr ""
+
+#. @context: Relative age of the opening post on /wander when written multiple years ago
+#: src/routes/pages/wander.tsx
+msgid "{count} years ago"
+msgstr "{count} 年前"
 
 #. @context: Time gap on /wander when the next post is multiple years older than the previous one
 #: src/routes/pages/wander.tsx
@@ -125,6 +135,11 @@ msgstr "早 1 天"
 msgid "1 day later"
 msgstr "晚 1 天"
 
+#. @context: Relative age of the opening post on /wander when written 1 month ago
+#: src/routes/pages/wander.tsx
+msgid "1 month ago"
+msgstr "1 個月前"
+
 #. @context: Time gap on /wander when the next post is 1 month older than the previous one
 #: src/routes/pages/wander.tsx
 msgid "1 month earlier"
@@ -134,6 +149,11 @@ msgstr "早 1 個月"
 #: src/routes/pages/wander.tsx
 msgid "1 month later"
 msgstr "晚 1 個月"
+
+#. @context: Relative age of the opening post on /wander when written 1 year ago
+#: src/routes/pages/wander.tsx
+msgid "1 year ago"
+msgstr "1 年前"
 
 #. @context: Time gap on /wander when the next post is 1 year older than the previous one
 #: src/routes/pages/wander.tsx
@@ -1098,10 +1118,10 @@ msgstr "電子郵件"
 msgid "Emoji"
 msgstr ""
 
-#. @context: Quiet note at the bottom of /wander when no more unseen connected posts remain
+#. @context: Quiet note on /wander when no more unseen connected posts remain
 #: src/ui/pages/WanderPage.tsx
-msgid "End of this thread."
-msgstr ""
+msgid "End of this path."
+msgstr "這條路走到頭了。"
 
 #. @context: Compose publish settings validation error for an invalid publish date
 #: src/ui/compose/ComposeDialog.tsx
@@ -1397,6 +1417,7 @@ msgid "Journal"
 msgstr ""
 
 #. @context: Tooltip for the Shuffle control on the Wander page
+#. @context: Tooltip for the Shuffle control on the Wander page
 #: src/ui/pages/WanderPage.tsx
 msgid "Jump to another topic (R)"
 msgstr ""
@@ -1414,11 +1435,6 @@ msgstr ""
 #. @context: Collection slug validation error for links that are too long
 #: src/ui/shared/collection-management-labels.ts
 msgid "Keep this link under 200 characters."
-msgstr ""
-
-#. @context: Control at the bottom of /wander to load the next 3 semantically connected posts
-#: src/ui/pages/WanderPage.tsx
-msgid "Keep wandering"
 msgstr ""
 
 #. @context: Field label for a custom collections link
@@ -1705,6 +1721,11 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
+#. @context: Quiet prompt above a single remaining semantic fork on /wander
+#: src/ui/pages/WanderPage.tsx
+msgid "Next along this thread"
+msgstr "順著往下走"
+
 #. @context: Compose collection combobox empty state when search has no results
 #: src/ui/compose/ComposeDialog.tsx
 msgid "No collections match that search. Try a different name."
@@ -1828,7 +1849,7 @@ msgid "Oldest first"
 msgstr ""
 
 #. @context: Quiet label when a wander post was written on the same date in an earlier year
-#: src/ui/pages/WanderPage.tsx
+#: src/routes/pages/wander.tsx
 msgid "On this day"
 msgstr ""
 
@@ -1881,6 +1902,16 @@ msgstr ""
 #: src/ui/shared/CollectionsManager.tsx
 msgid "Organize"
 msgstr ""
+
+#. @context: Quiet inline action on a walked connector in /wander to switch to the unchosen sibling fork
+#: src/ui/pages/WanderPage.tsx
+msgid "Other path"
+msgstr "另一條路"
+
+#. @context: Quiet button to deal 2 different semantic fork cards from the current post on /wander
+#: src/ui/pages/WanderPage.tsx
+msgid "Other paths"
+msgstr "換兩條路"
 
 #. @context: Outline badge label on sample page
 #: src/ui/pages/ThemeSamplePage.tsx
@@ -2375,7 +2406,7 @@ msgstr ""
 msgid "Show the original"
 msgstr ""
 
-#. @context: Control to jump to a fresh unrelated 3-post walk on /wander
+#. @context: Control to jump to a fresh unrelated starting post on /wander
 #: src/ui/pages/WanderPage.tsx
 msgid "Shuffle"
 msgstr ""
@@ -2456,6 +2487,11 @@ msgstr ""
 #: src/routes/compose.tsx
 msgid "Something doesn't look right. Check the form and try again."
 msgstr "有欄位填寫不正確，檢查後重試。"
+
+#. @context: Quiet button in the dead-end state on /wander to jump to an unrelated corner of the archive
+#: src/ui/pages/WanderPage.tsx
+msgid "Somewhere else"
+msgstr "去別處看看"
 
 #. @context: Sort menu label on collection detail page
 #. @context: Sort menu label on collection detail page
@@ -2554,6 +2590,11 @@ msgstr ""
 #: src/ui/pages/BrandPage.tsx
 msgid "Switch to the white logo when the standard green version would lose contrast."
 msgstr ""
+
+#. @context: Tooltip previewing the unchosen post when hovering 'Other path' on a walked /wander connector
+#: src/ui/pages/WanderPage.tsx
+msgid "Switch to: {title}"
+msgstr "換走這條路：{title}"
 
 #. @context: Accessible label for the compose table toolbar
 #: src/ui/compose/ComposeDialog.tsx
@@ -2969,8 +3010,10 @@ msgctxt "nav"
 msgid "Wander"
 msgstr ""
 
+#. @context: Action label at the bottom of each full-card fork option on /wander
 #. @context: Link at the bottom of a post's Related section to start wandering from this post
 #: src/ui/pages/PostPage.tsx
+#: src/ui/pages/WanderPage.tsx
 msgid "Wander from here"
 msgstr ""
 
@@ -3018,6 +3061,11 @@ msgstr ""
 #: src/ui/pages/ThemeSamplePage.tsx
 msgid "When the accent is slightly warmer and less literal, the whole page feels more like a writing space and less like product UI."
 msgstr ""
+
+#. @context: Quiet prompt above the 2 full-card semantic forks on /wander
+#: src/ui/pages/WanderPage.tsx
+msgid "Where to next"
+msgstr "接下來去哪"
 
 #. @context: Description for the circle tile asset card
 #: src/ui/pages/BrandPage.tsx

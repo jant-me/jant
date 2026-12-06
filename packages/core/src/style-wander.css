@@ -1,0 +1,15 @@
+/**
+ * Wander stylesheet: the `/wander` reading walk and interactive crossroads.
+ *
+ * Linked from `BaseLayout` only on `page === "wander"`, keeping `/wander`
+ * rules off the render-blocking `client.css` downloaded by every other page.
+ *
+ * Like `style-share.css`, no `@import "tailwindcss"`: `client.css` is
+ * already on the page with the layers and every design token these rules
+ * reference. The layer order below is the one `client.css` establishes, so
+ * `@layer components` here joins the existing components layer.
+ */
+
+@layer properties, theme, base, components, utilities;
+
+@import "./styles/wander.css";

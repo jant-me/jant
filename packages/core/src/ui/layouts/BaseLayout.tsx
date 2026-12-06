@@ -38,6 +38,7 @@ import {
   CLIENT_CSS_FILE,
   CLIENT_JS_FILE,
   CLIENT_SHARE_CSS_FILE,
+  CLIENT_WANDER_CSS_FILE,
   CORE_VERSION,
 } from "../../lib/version.js";
 import { IS_VITE_DEV } from "../../lib/build-env.js";
@@ -301,6 +302,14 @@ export const BaseLayout: FC<PropsWithChildren<BaseLayoutProps>> = ({
   const shareStylesheetPath = IS_VITE_DEV
     ? assetPath("/src/style-share.css")
     : toPublicAssetPath(CLIENT_SHARE_CSS_FILE, assetBasePath);
+  // `/wander` has its own reading walk and interactive crossroads layout; keep
+  // its stylesheet off every other public page's critical path.
+  const wanderStylesheetPath =
+    page === "wander"
+      ? IS_VITE_DEV
+        ? assetPath("/src/style-wander.css")
+        : toPublicAssetPath(CLIENT_WANDER_CSS_FILE, assetBasePath)
+      : null;
   const clientScriptPath = IS_VITE_DEV
     ? resolvedClientBundle === "full"
       ? assetPath("/src/client-auth.ts")
@@ -598,6 +607,9 @@ export const BaseLayout: FC<PropsWithChildren<BaseLayoutProps>> = ({
           />
           {cjkStylesheetPath && (
             <link rel="stylesheet" href={cjkStylesheetPath} />
+          )}
+          {wanderStylesheetPath && (
+            <link rel="stylesheet" href={wanderStylesheetPath} />
           )}
           {authorStylesheetPath && (
             <link rel="stylesheet" href={authorStylesheetPath} />

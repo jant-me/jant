@@ -144,8 +144,10 @@ export const UNDOCUMENTED_API_ROUTES = [
   "POST /api/uploads/sideload",
   // The /wander reading page and /settings/wander indexing runner.
   "GET /api/wander/continue",
+  "GET /api/wander/forks",
   "GET /api/wander/from",
   "GET /api/wander/shuffle",
+  "GET /api/wander/step",
   "POST /api/wander/index-batch",
 ];
 

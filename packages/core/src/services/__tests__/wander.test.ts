@@ -260,6 +260,104 @@ describe("WanderService", () => {
       shuffled!.stops[0]!.threadId,
     );
 
+    // Interactive fork walk: initial stop + 2 distinct public forks (private excluded).
+    const forkStart = await services.wander.getInitialStopWithForks({
+      fromThreadId: pCraft1.threadId,
+      asAuthor: false,
+      multilingualEnabled: false,
+      forkCount: 2,
+    });
+    expect(forkStart?.stop.threadId).toBe(pCraft1.threadId);
+    expect(forkStart?.stop.gapSeconds).toBeNull();
+    expect(forkStart?.forks.length).toBe(2);
+    expect(new Set(forkStart!.forks.map((f) => f.threadId)).size).toBe(2);
+    expect(forkStart!.forks.map((f) => f.threadId)).not.toContain(
+      pCraft1.threadId,
+    );
+    expect(forkStart!.forks.map((f) => f.threadId)).not.toContain(
+      pPrivateCraft.threadId,
+    );
+
+    // Stepping into a chosen fork computes gapSeconds and excludes visited stops.
+    const chosenId = forkStart!.forks[0]!.threadId;
+    const forkStep = await services.wander.getNextStopWithForks({
+      fromThreadId: pCraft1.threadId,
+      toThreadId: chosenId,
+      excludeThreadIds: [pCraft1.threadId],
+      asAuthor: false,
+      multilingualEnabled: false,
+      forkCount: 2,
+    });
+    expect(forkStep?.stop.threadId).toBe(chosenId);
+    expect(typeof forkStep?.stop.gapSeconds).toBe("number");
+    expect(forkStep!.forks.map((f) => f.threadId)).not.toContain(
+      pCraft1.threadId,
+    );
+    expect(forkStep!.forks.map((f) => f.threadId)).not.toContain(chosenId);
+
+    // Stepping directly into a private post as a public reader is rejected.
+    const forbiddenStep = await services.wander.getNextStopWithForks({
+      fromThreadId: pCraft1.threadId,
+      toThreadId: pPrivateCraft.threadId,
+      excludeThreadIds: [pCraft1.threadId],
+      asAuthor: false,
+      multilingualEnabled: false,
+      forkCount: 2,
+    });
+    expect(forbiddenStep).toBeNull();
+
+    // Passing a private `fromThreadId` as a public reader never leaks its timing or thread ID.
+    const privateFromStep = await services.wander.getNextStopWithForks({
+      fromThreadId: pPrivateCraft.threadId,
+      toThreadId: pCraft1.threadId,
+      excludeThreadIds: [],
+      asAuthor: false,
+      multilingualEnabled: false,
+      forkCount: 2,
+    });
+    expect(privateFromStep?.stop.threadId).toBe(pCraft1.threadId);
+    expect(privateFromStep?.stop.gapSeconds).toBeNull();
+    expect(privateFromStep?.prevThreadId).toBeNull();
+
+    // Refreshing forks for a stop excludes previously dealt fork IDs.
+    const dealtIds = forkStart!.forks.map((f) => f.threadId);
+    const refreshedForks = await services.wander.getForksForThread({
+      fromThreadId: pCraft1.threadId,
+      excludeThreadIds: dealtIds,
+      asAuthor: false,
+      multilingualEnabled: false,
+      forkCount: 2,
+    });
+    expect(refreshedForks.length).toBeGreaterThan(0);
+    for (const id of dealtIds) {
+      expect(refreshedForks.map((f) => f.threadId)).not.toContain(id);
+    }
+
+    // Refreshing forks for a private post as a public reader returns nothing.
+    const privateForks = await services.wander.getForksForThread({
+      fromThreadId: pPrivateCraft.threadId,
+      asAuthor: false,
+      multilingualEnabled: false,
+      forkCount: 2,
+    });
+    expect(privateForks).toEqual([]);
+
+    // Shuffle with forks lands on an unseen island and pairs fresh forks.
+    const shuffledForks = await services.wander.getShuffleStopWithForks({
+      awayFromThreadId: pCraft1.threadId,
+      excludeThreadIds: [pCraft1.threadId, pCraft2.threadId],
+      asAuthor: false,
+      multilingualEnabled: false,
+      forkCount: 2,
+    });
+    expect(shuffledForks).not.toBeNull();
+    expect([pTravel1.threadId, pTravel2.threadId]).toContain(
+      shuffledForks!.stop.threadId,
+    );
+    expect(shuffledForks!.forks.map((f) => f.threadId)).not.toContain(
+      shuffledForks!.stop.threadId,
+    );
+
     // Multi-batch rebuild (`rebuild: true` on batch 1, `rebuild: false` on subsequent
     // batches) must re-embed every thread and rebuild neighbors on the final batch.
     const rb1 = await services.wander.indexBatch(provider, {

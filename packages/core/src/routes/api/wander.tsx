@@ -17,8 +17,15 @@ import { createEmbeddingProvider } from "../../lib/embedding.js";
 import { checkRequestRateLimit } from "../../lib/rate-limit.js";
 import { parseValidated } from "../../lib/schemas.js";
 import { canViewWander } from "../../lib/wander-access.js";
-import { hydrateWanderWalk } from "../pages/wander.js";
-import { WanderWalkStops } from "../../ui/pages/WanderPage.js";
+import {
+  hydrateWanderForkCards,
+  hydrateWanderForkStep,
+  hydrateWanderWalk,
+} from "../pages/wander.js";
+import {
+  WanderForksPanel,
+  WanderWalkStops,
+} from "../../ui/pages/WanderPage.js";
 import { renderIconsInline } from "../../ui/shared/icon-collector.js";
 
 type Env = { Bindings: Bindings; Variables: AppVariables };
@@ -63,6 +70,116 @@ async function enforceWanderRateLimit(
   return null;
 }
 
+wanderApiRoutes.get("/step", async (c) => {
+  const { appConfig, isAuthenticated } = c.var;
+  if (!canViewWander(appConfig, isAuthenticated)) {
+    return c.json({ error: "Wander is not available" }, 404);
+  }
+  const limited = await enforceWanderRateLimit(c);
+  if (limited) return limited;
+
+  const fromThreadId = c.req.query("from")?.trim();
+  const toThreadId = c.req.query("to")?.trim();
+  if (!fromThreadId || !toThreadId) {
+    return c.json({ error: "Missing 'from' or 'to' parameter" }, 400);
+  }
+
+  const altId = c.req.query("alt")?.trim() || undefined;
+  const altLabel = (c.req.query("altLabel")?.trim() || "").slice(0, 60);
+  const excludeThreadIds = parseExcludeList(c.req.query("exclude"));
+  const requestedLang = c.req.query("lang")?.trim() || undefined;
+  const language = appConfig.multilingualEnabled
+    ? (requestedLang ?? appConfig.siteLanguage)
+    : undefined;
+
+  const stepResult = await c.var.services.wander.getNextStopWithForks({
+    fromThreadId,
+    toThreadId,
+    excludeThreadIds,
+    asAuthor: isAuthenticated,
+    multilingualEnabled: appConfig.multilingualEnabled,
+    language,
+    timeZone: appConfig.timeZone,
+    forkCount: 2,
+  });
+
+  const hydrated = await hydrateWanderForkStep(c, stepResult, {
+    altFork: altId ? { threadId: altId, label: altLabel } : null,
+  });
+  if (!hydrated) {
+    c.header("Cache-Control", "private, no-store");
+    return c.json({
+      threadId: null,
+      trailDateLabel: null,
+      openingMetaLabel: null,
+      stopHtml: "",
+      forksHtml: "",
+      forkCount: 0,
+    });
+  }
+
+  const stopHtml = renderFragment(
+    c,
+    <WanderWalkStops stops={[hydrated.stop]} animateEnter />,
+  );
+  const forksHtml = renderFragment(
+    c,
+    <WanderForksPanel forks={hydrated.forks} animateEnter />,
+  );
+
+  c.header("Cache-Control", "private, no-store");
+  return c.json({
+    threadId: hydrated.stop.threadId,
+    trailDateLabel: hydrated.stop.trailDateLabel ?? null,
+    openingMetaLabel: hydrated.stop.openingMetaLabel ?? null,
+    stopHtml,
+    forksHtml,
+    forkCount: hydrated.forks.length,
+  });
+});
+
+wanderApiRoutes.get("/forks", async (c) => {
+  const { appConfig, isAuthenticated } = c.var;
+  if (!canViewWander(appConfig, isAuthenticated)) {
+    return c.json({ error: "Wander is not available" }, 404);
+  }
+  const limited = await enforceWanderRateLimit(c);
+  if (limited) return limited;
+
+  const fromThreadId = c.req.query("from")?.trim();
+  if (!fromThreadId) {
+    return c.json({ error: "Missing 'from' parameter" }, 400);
+  }
+
+  const excludeThreadIds = parseExcludeList(c.req.query("exclude"));
+  const requestedLang = c.req.query("lang")?.trim() || undefined;
+  const language = appConfig.multilingualEnabled
+    ? (requestedLang ?? appConfig.siteLanguage)
+    : undefined;
+
+  const refs = await c.var.services.wander.getForksForThread({
+    fromThreadId,
+    excludeThreadIds,
+    asAuthor: isAuthenticated,
+    multilingualEnabled: appConfig.multilingualEnabled,
+    language,
+    timeZone: appConfig.timeZone,
+    forkCount: 2,
+  });
+
+  const forks = await hydrateWanderForkCards(c, refs);
+  const forksHtml = renderFragment(
+    c,
+    <WanderForksPanel forks={forks} animateEnter />,
+  );
+
+  c.header("Cache-Control", "private, no-store");
+  return c.json({
+    forksHtml,
+    forkCount: forks.length,
+  });
+});
+
 wanderApiRoutes.get("/from", async (c) => {
   const { appConfig, isAuthenticated } = c.var;
   if (!canViewWander(appConfig, isAuthenticated)) {
@@ -82,33 +199,46 @@ wanderApiRoutes.get("/from", async (c) => {
     ? (requestedLang ?? appConfig.siteLanguage)
     : undefined;
 
-  const walkResult = await c.var.services.wander.getInitialWalk({
+  const stepResult = await c.var.services.wander.getInitialStopWithForks({
     fromThreadId,
     excludeThreadIds,
     asAuthor: isAuthenticated,
     multilingualEnabled: appConfig.multilingualEnabled,
     language,
     timeZone: appConfig.timeZone,
-    count: 4,
+    forkCount: 2,
   });
 
-  const walk = await hydrateWanderWalk(c, walkResult);
-  if (!walk || walk.stops.length === 0) {
+  const hydrated = await hydrateWanderForkStep(c, stepResult);
+  if (!hydrated) {
     c.header("Cache-Control", "private, no-store");
-    return c.json({ lastThreadId: null, hasMore: false, html: "" });
+    return c.json({
+      threadId: null,
+      trailDateLabel: null,
+      openingMetaLabel: null,
+      stopHtml: "",
+      forksHtml: "",
+      forkCount: 0,
+    });
   }
 
-  const html = renderFragment(
+  const stopHtml = renderFragment(
     c,
-    <WanderWalkStops stops={walk.stops} animateEnter />,
+    <WanderWalkStops stops={[hydrated.stop]} animateEnter />,
   );
-  const lastThreadId = walk.stops[walk.stops.length - 1]?.threadId ?? null;
+  const forksHtml = renderFragment(
+    c,
+    <WanderForksPanel forks={hydrated.forks} animateEnter />,
+  );
 
   c.header("Cache-Control", "private, no-store");
   return c.json({
-    lastThreadId,
-    hasMore: walk.hasMore,
-    html,
+    threadId: hydrated.stop.threadId,
+    trailDateLabel: hydrated.stop.trailDateLabel ?? null,
+    openingMetaLabel: hydrated.stop.openingMetaLabel ?? null,
+    stopHtml,
+    forksHtml,
+    forkCount: hydrated.forks.length,
   });
 });
 
@@ -176,33 +306,46 @@ wanderApiRoutes.get("/shuffle", async (c) => {
     ? (requestedLang ?? appConfig.siteLanguage)
     : undefined;
 
-  const walkResult = await c.var.services.wander.getShuffleWalk({
+  const stepResult = await c.var.services.wander.getShuffleStopWithForks({
     awayFromThreadId,
     excludeThreadIds,
     asAuthor: isAuthenticated,
     multilingualEnabled: appConfig.multilingualEnabled,
     language,
     timeZone: appConfig.timeZone,
-    count: 3,
+    forkCount: 2,
   });
 
-  const walk = await hydrateWanderWalk(c, walkResult);
-  if (!walk || walk.stops.length === 0) {
+  const hydrated = await hydrateWanderForkStep(c, stepResult);
+  if (!hydrated) {
     c.header("Cache-Control", "private, no-store");
-    return c.json({ lastThreadId: null, hasMore: false, html: "" });
+    return c.json({
+      threadId: null,
+      trailDateLabel: null,
+      openingMetaLabel: null,
+      stopHtml: "",
+      forksHtml: "",
+      forkCount: 0,
+    });
   }
 
-  const html = renderFragment(
+  const stopHtml = renderFragment(
     c,
-    <WanderWalkStops stops={walk.stops} animateEnter />,
+    <WanderWalkStops stops={[hydrated.stop]} animateEnter />,
   );
-  const lastThreadId = walk.stops[walk.stops.length - 1]?.threadId ?? null;
+  const forksHtml = renderFragment(
+    c,
+    <WanderForksPanel forks={hydrated.forks} animateEnter />,
+  );
 
   c.header("Cache-Control", "private, no-store");
   return c.json({
-    lastThreadId,
-    hasMore: walk.hasMore,
-    html,
+    threadId: hydrated.stop.threadId,
+    trailDateLabel: hydrated.stop.trailDateLabel ?? null,
+    openingMetaLabel: hydrated.stop.openingMetaLabel ?? null,
+    stopHtml,
+    forksHtml,
+    forkCount: hydrated.forks.length,
   });
 });
 

@@ -79,6 +79,18 @@ export interface WanderWalkResult {
   hasMore: boolean;
 }
 
+export interface WanderForkRef {
+  threadId: string;
+  gapSeconds: number;
+}
+
+export interface WanderForkStepResult {
+  stop: WanderWalkStop;
+  forks: WanderForkRef[];
+  /** Service-validated previous stop thread ID when `fromThreadId` is visible to the viewer. */
+  prevThreadId?: string | null;
+}
+
 export interface WanderQueryOptions {
   asAuthor: boolean;
   multilingualEnabled: boolean;
@@ -129,6 +141,35 @@ export interface WanderService {
       count?: number;
     },
   ): Promise<WanderWalkResult | null>;
+  getInitialStopWithForks(
+    options: WanderQueryOptions & {
+      fromThreadId?: string;
+      excludeThreadIds?: string[];
+      forkCount?: number;
+    },
+  ): Promise<WanderForkStepResult | null>;
+  getNextStopWithForks(
+    options: WanderQueryOptions & {
+      fromThreadId: string;
+      toThreadId: string;
+      excludeThreadIds?: string[];
+      forkCount?: number;
+    },
+  ): Promise<WanderForkStepResult | null>;
+  getShuffleStopWithForks(
+    options: WanderQueryOptions & {
+      awayFromThreadId?: string;
+      excludeThreadIds?: string[];
+      forkCount?: number;
+    },
+  ): Promise<WanderForkStepResult | null>;
+  getForksForThread(
+    options: WanderQueryOptions & {
+      fromThreadId: string;
+      excludeThreadIds?: string[];
+      forkCount?: number;
+    },
+  ): Promise<WanderForkRef[]>;
   getRelatedThreads(
     options: WanderQueryOptions & {
       threadId: string;
@@ -1112,6 +1153,157 @@ export function createWanderService(
     return { stops, hasMore };
   }
 
+  /**
+   * Select up to `forkCount` diverse next-stop candidates from `source`'s
+   * semantic neighborhood:
+   * - Slot 0: clear semantic resonance across time.
+   * - Slot 1: cross-collection / cross-year turn away from Slot 0.
+   * - Slot 2: distinct format (Quote / Link vs Note) or another time window.
+   */
+  function pickDiverseForkCandidates(
+    source: WalkMetaItem,
+    edges: NeighborEdge[],
+    corpus: Map<string, WalkMetaItem>,
+    excludeSet: Set<string>,
+    options: WanderQueryOptions,
+    forkCount = 3,
+  ): Array<{ target: WalkMetaItem; gapSeconds: number }> {
+    const pool: Array<{
+      target: WalkMetaItem;
+      sim: number;
+      gapSeconds: number;
+      absGapSeconds: number;
+      isCrossCollection: boolean;
+    }> = [];
+
+    for (const row of edges) {
+      if (row.targetThreadId === source.threadId) continue;
+      if (excludeSet.has(row.targetThreadId)) continue;
+      const target = corpus.get(row.targetThreadId);
+      if (!target) continue;
+      if (!options.asAuthor && !isListedForReader(target.visibility)) continue;
+      if (
+        options.multilingualEnabled &&
+        options.language &&
+        target.language !== options.language
+      ) {
+        continue;
+      }
+
+      const sim = row.score / 10000;
+      const gapSeconds = target.publishedAt - source.publishedAt;
+      const isCrossCollection =
+        source.collectionIds.size > 0 &&
+        target.collectionIds.size > 0 &&
+        !hasCollectionOverlap(source.collectionIds, target.collectionIds);
+
+      pool.push({
+        target,
+        sim,
+        gapSeconds,
+        absGapSeconds: Math.abs(gapSeconds),
+        isCrossCollection,
+      });
+    }
+
+    if (pool.length === 0) return [];
+
+    const picked: Array<{
+      target: WalkMetaItem;
+      gapSeconds: number;
+    }> = [];
+    const pickedIds = new Set<string>();
+    const pickedFormats = new Set<Format>();
+    const pickedCollections = new Set<string>();
+    const pickedYears = new Set<number>();
+    const tz = options.timeZone ?? "UTC";
+
+    for (let slot = 0; slot < forkCount; slot += 1) {
+      const remaining = pool.filter((c) => !pickedIds.has(c.target.threadId));
+      if (remaining.length === 0) break;
+
+      const scored = remaining.map((c) => {
+        let score = c.sim;
+        const year = formatYearInZone(c.target.publishedAt, tz);
+        const sharesPickedCollection =
+          pickedCollections.size > 0 &&
+          hasCollectionOverlap(c.target.collectionIds, pickedCollections);
+
+        if (slot === 0) {
+          // Slot 0: strong semantic resonance across time.
+          if (c.sim > 0.94) score -= 0.05;
+          if (c.absGapSeconds >= 365 * DAY_SECONDS) score += 0.1;
+          else if (c.absGapSeconds >= 90 * DAY_SECONDS) score += 0.06;
+          else if (c.absGapSeconds >= 30 * DAY_SECONDS) score += 0.03;
+          if (c.isCrossCollection) score += 0.04;
+        } else {
+          // Slot 1+: turn a corner — distinct format (Quote / Link vs Note),
+          // cross-collection, and distinct year so the 2 side-by-side cards feel
+          // genuinely contrasting rather than near-twins.
+          if (c.sim > 0.88) score -= 0.14;
+          else if (c.sim > 0.78) score -= 0.07;
+          if (!pickedFormats.has(c.target.format)) score += 0.12;
+          if (c.absGapSeconds >= 365 * DAY_SECONDS) score += 0.12;
+          else if (c.absGapSeconds >= 90 * DAY_SECONDS) score += 0.07;
+          if (c.isCrossCollection) score += 0.1;
+          if (sharesPickedCollection) score -= 0.08;
+          if (!pickedYears.has(year)) score += 0.06;
+        }
+
+        if (c.target.richness >= 50) score += 0.02;
+        return { entry: c, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+      const topSlice = scored.slice(
+        0,
+        Math.min(slot === 0 ? 2 : 4, scored.length),
+      );
+      const chosen = pickWeighted(
+        topSlice.map((s) => ({
+          item: s.entry,
+          weight: Math.exp((s.score - 0.45) * 5.0),
+        })),
+      );
+      if (!chosen) break;
+
+      picked.push({ target: chosen.target, gapSeconds: chosen.gapSeconds });
+      pickedIds.add(chosen.target.threadId);
+      pickedFormats.add(chosen.target.format);
+      pickedYears.add(formatYearInZone(chosen.target.publishedAt, tz));
+      for (const colId of chosen.target.collectionIds) {
+        pickedCollections.add(colId);
+      }
+    }
+
+    return picked;
+  }
+
+  async function loadForksForStop(
+    source: WalkMetaItem,
+    corpus: Map<string, WalkMetaItem>,
+    excludeSet: Set<string>,
+    options: WanderQueryOptions,
+    forkCount: number,
+  ): Promise<WanderForkRef[]> {
+    const scope: WanderNeighborScope = options.asAuthor ? "author" : "public";
+    const cache = new Map<string, NeighborEdge[]>();
+    await loadNeighborsForSources([source.threadId], scope, cache);
+    const edges = cache.get(source.threadId) ?? [];
+    const chosen = pickDiverseForkCandidates(
+      source,
+      edges,
+      corpus,
+      excludeSet,
+      options,
+      forkCount,
+    );
+    return chosen.map((c) => ({
+      threadId: c.target.threadId,
+      gapSeconds: c.gapSeconds,
+    }));
+  }
+
   function openingWeight(item: WalkMetaItem): number {
     let w = 1 + Math.min(1.6, item.richness / 220);
     // Favor quotes and mid-length reflective prose as inviting Wander openers.
@@ -1661,6 +1853,204 @@ export function createWanderService(
         ],
         hasMore: chained.hasMore,
       };
+    },
+
+    async getInitialStopWithForks(options) {
+      const forkCount = Math.max(1, Math.min(5, options.forkCount ?? 3));
+      const [meta, readyIds] = await Promise.all([
+        loadWalkMetadata(),
+        loadReadyThreadIds(),
+      ]);
+      const visible = filterCorpusForViewer(meta, options).filter((c) =>
+        readyIds.has(c.threadId),
+      );
+      const excludeSet = new Set(options.excludeThreadIds ?? []);
+
+      let start: WalkMetaItem | null = null;
+      let isOnThisDay = false;
+
+      if (options.fromThreadId) {
+        const requested = meta.get(options.fromThreadId);
+        if (
+          requested &&
+          (options.asAuthor || isListedForReader(requested.visibility)) &&
+          (!options.multilingualEnabled ||
+            !options.language ||
+            requested.language === options.language)
+        ) {
+          start = requested;
+        }
+      }
+
+      if (!start) {
+        const pool = visible.filter((c) => !excludeSet.has(c.threadId));
+        const effectivePool = pool.length > 0 ? pool : visible;
+        const picked = pickStartCandidate(
+          effectivePool,
+          options.timeZone ?? "UTC",
+          true,
+        );
+        if (!picked) return null;
+        start = picked.item;
+        isOnThisDay = picked.isOnThisDay;
+      }
+
+      const walkExclude = new Set(excludeSet);
+      walkExclude.add(start.threadId);
+      const forks = await loadForksForStop(
+        start,
+        meta,
+        walkExclude,
+        options,
+        forkCount,
+      );
+
+      return {
+        stop: { threadId: start.threadId, isOnThisDay, gapSeconds: null },
+        forks,
+      };
+    },
+
+    async getNextStopWithForks(options) {
+      const forkCount = Math.max(1, Math.min(5, options.forkCount ?? 3));
+      const meta = await loadWalkMetadata();
+      const target = meta.get(options.toThreadId);
+      if (!target) return null;
+      if (!options.asAuthor && !isListedForReader(target.visibility)) {
+        return null;
+      }
+      if (
+        options.multilingualEnabled &&
+        options.language &&
+        target.language !== options.language
+      ) {
+        return null;
+      }
+
+      const rawPrev = meta.get(options.fromThreadId);
+      const prev =
+        rawPrev &&
+        (options.asAuthor || isListedForReader(rawPrev.visibility)) &&
+        (!options.multilingualEnabled ||
+          !options.language ||
+          rawPrev.language === options.language)
+          ? rawPrev
+          : undefined;
+      const gapSeconds = prev ? target.publishedAt - prev.publishedAt : null;
+
+      const excludeSet = new Set(options.excludeThreadIds ?? []);
+      if (prev) excludeSet.add(prev.threadId);
+      excludeSet.add(target.threadId);
+
+      const forks = await loadForksForStop(
+        target,
+        meta,
+        excludeSet,
+        options,
+        forkCount,
+      );
+
+      return {
+        stop: { threadId: target.threadId, isOnThisDay: false, gapSeconds },
+        forks,
+        prevThreadId: prev?.threadId ?? null,
+      };
+    },
+
+    async getShuffleStopWithForks(options) {
+      const forkCount = Math.max(1, Math.min(5, options.forkCount ?? 3));
+      const [meta, readyIds] = await Promise.all([
+        loadWalkMetadata(),
+        loadReadyThreadIds(),
+      ]);
+      const visible = filterCorpusForViewer(meta, options).filter((c) =>
+        readyIds.has(c.threadId),
+      );
+      const excludeSet = new Set(options.excludeThreadIds ?? []);
+
+      const avoidIds = new Set<string>(excludeSet);
+      let awayCollections = new Set<string>();
+      if (options.awayFromThreadId) {
+        avoidIds.add(options.awayFromThreadId);
+        const awayItem = meta.get(options.awayFromThreadId);
+        if (
+          awayItem &&
+          (options.asAuthor || isListedForReader(awayItem.visibility))
+        ) {
+          awayCollections = awayItem.collectionIds;
+        }
+        const scope: WanderNeighborScope = options.asAuthor
+          ? "author"
+          : "public";
+        const neighbors = await db
+          .select({ targetThreadId: threadNeighbors.targetThreadId })
+          .from(threadNeighbors)
+          .where(
+            and(
+              eq(threadNeighbors.siteId, siteId),
+              eq(threadNeighbors.sourceThreadId, options.awayFromThreadId),
+              eq(threadNeighbors.scope, scope),
+            ),
+          );
+        for (const n of neighbors) avoidIds.add(n.targetThreadId);
+      }
+
+      let pool = visible.filter(
+        (c) =>
+          !avoidIds.has(c.threadId) &&
+          !hasCollectionOverlap(c.collectionIds, awayCollections),
+      );
+      if (pool.length === 0) {
+        pool = visible.filter((c) => !avoidIds.has(c.threadId));
+      }
+      if (pool.length === 0) {
+        pool = visible.filter((c) => !excludeSet.has(c.threadId));
+      }
+      if (pool.length === 0) {
+        pool = visible;
+      }
+
+      const picked = pickStartCandidate(pool, options.timeZone ?? "UTC", false);
+      if (!picked) return null;
+
+      const walkExclude = new Set(excludeSet);
+      walkExclude.add(picked.item.threadId);
+      const forks = await loadForksForStop(
+        picked.item,
+        meta,
+        walkExclude,
+        options,
+        forkCount,
+      );
+
+      return {
+        stop: {
+          threadId: picked.item.threadId,
+          isOnThisDay: false,
+          gapSeconds: null,
+        },
+        forks,
+      };
+    },
+
+    async getForksForThread(options) {
+      const forkCount = Math.max(1, Math.min(4, options.forkCount ?? 2));
+      const meta = await loadWalkMetadata();
+      const source = meta.get(options.fromThreadId);
+      if (!source) return [];
+      if (!options.asAuthor && !isListedForReader(source.visibility)) {
+        return [];
+      }
+      if (
+        options.multilingualEnabled &&
+        options.language &&
+        source.language !== options.language
+      ) {
+        return [];
+      }
+      const excludeSet = new Set(options.excludeThreadIds ?? []);
+      excludeSet.add(source.threadId);
+      return loadForksForStop(source, meta, excludeSet, options, forkCount);
     },
 
     async getRelatedThreads(options) {

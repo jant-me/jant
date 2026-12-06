@@ -18,6 +18,9 @@ const AUTHOR_SHEETS = ["ui-author.css", "components-author.css"] as const;
 /** "Share as image", linked by a post menu when it opens, for either audience. */
 const SHARE_SHEETS = ["share.css"] as const;
 
+/** `/wander` reading page, linked by `BaseLayout` only when `page === "wander"`. */
+const WANDER_SHEETS = ["wander.css"] as const;
+
 function read(names: readonly string[]): string {
   return names
     .map((name) => readFileSync(resolve(STYLES_DIR, name), "utf8"))
@@ -39,7 +42,12 @@ function read(names: readonly string[]): string {
  * expect(readComponentCss()).toMatch(/\.compose-post-meta-panel\s*\{/);
  */
 export function readComponentCss(): string {
-  return read([...READER_SHEETS, ...AUTHOR_SHEETS, ...SHARE_SHEETS]);
+  return read([
+    ...READER_SHEETS,
+    ...AUTHOR_SHEETS,
+    ...SHARE_SHEETS,
+    ...WANDER_SHEETS,
+  ]);
 }
 
 /**
@@ -80,6 +88,17 @@ export function readShareCss(): string {
 }
 
 /**
+ * Only the `/wander` sheet.
+ *
+ * @returns The contents of `wander.css`.
+ * @example
+ * expect(readWanderCss()).toMatch(/\.wander-page\s*\{/);
+ */
+export function readWanderCss(): string {
+  return read(WANDER_SHEETS);
+}
+
+/**
  * Every stylesheet Jant hand-writes, each paired with its filename.
  *
  * `readComponentCss()` and friends concatenate, which is right for asking
@@ -103,6 +122,7 @@ export function readAllStylesheets(): readonly {
       ...READER_SHEETS,
       ...AUTHOR_SHEETS,
       ...SHARE_SHEETS,
+      ...WANDER_SHEETS,
       "tokens.css",
       "site-media.css",
     ].map((name) => ({ name, path: resolve(STYLES_DIR, name) })),

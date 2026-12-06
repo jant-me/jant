@@ -171,6 +171,11 @@ const clientShareCssFile = readClientManifestFile(
   "client-share",
   ".css",
 );
+const clientWanderCssFile = readClientManifestFile(
+  "src/style-wander.css",
+  "client-wander",
+  ".css",
+);
 const clientCjkCssFile = readClientManifestFile(
   "src/style-cjk.css",
   "client-cjk",
@@ -204,6 +209,7 @@ export default defineConfig({
     __CLIENT_CSS_FILE__: JSON.stringify(clientCssFile),
     __CLIENT_AUTHOR_CSS_FILE__: JSON.stringify(clientAuthCssFile),
     __CLIENT_SHARE_CSS_FILE__: JSON.stringify(clientShareCssFile),
+    __CLIENT_WANDER_CSS_FILE__: JSON.stringify(clientWanderCssFile),
     __CLIENT_CJK_CSS_FILE__: JSON.stringify(clientCjkCssFile),
     __CLIENT_CJK_TC_CSS_FILE__: JSON.stringify(clientCjkTcCssFile),
     __CLIENT_CJK_JP_CSS_FILE__: JSON.stringify(clientCjkJpCssFile),
