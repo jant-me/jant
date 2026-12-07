@@ -85,10 +85,8 @@ msgstr "晚 {count} 個月"
 msgid "{count} of {total} threads"
 msgstr ""
 
-#. @context: Quiet stop count beside the bottom Share button on /wander
 #. @context: Stop count on a Wander share card with multiple stops
 #: src/lib/wander-share-card.ts
-#: src/ui/pages/WanderPage.tsx
 msgid "{count} stops"
 msgstr "{count} 站"
 
@@ -759,6 +757,11 @@ msgstr "目錄"
 #. @context: Feed link from a truncated article excerpt to its full page
 #: src/ui/feed/NoteCard.tsx
 msgid "Continue →"
+msgstr ""
+
+#. @context: Quiet prompt above a single remaining semantic fork on /wander
+#: src/ui/pages/WanderPage.tsx
+msgid "Continue this path"
 msgstr ""
 
 #. @context: Tooltip on the draft badge, which opens the editor
@@ -1763,11 +1766,6 @@ msgstr ""
 msgid "Next"
 msgstr ""
 
-#. @context: Quiet prompt above a single remaining semantic fork on /wander
-#: src/ui/pages/WanderPage.tsx
-msgid "Next along this thread"
-msgstr "順著往下走"
-
 #. @context: Compose collection combobox empty state when search has no results
 #: src/ui/compose/ComposeDialog.tsx
 msgid "No collections match that search. Try a different name."
@@ -1930,7 +1928,10 @@ msgstr ""
 msgid "Open the original in a new tab"
 msgstr ""
 
+#. @context: Quiet separator above the bottom Share as image option on /wander so the reader can wrap up the walk instead of picking another path
+#. @context: Quiet separator between the two fork cards on /wander showing the reader chooses one path or the other
 #. @context: Smart collection dialog — inline divider badge between two condition rows when Match Any is active
+#: src/ui/pages/WanderPage.tsx
 #: src/ui/shared/smart-collection-labels.ts
 msgid "or"
 msgstr ""
@@ -1975,6 +1976,11 @@ msgstr ""
 #. @context: Compose link URL placeholder
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Paste a URL..."
+msgstr ""
+
+#. @context: Quiet prompt above the 2 full-card semantic forks on /wander inviting the reader to choose one path
+#: src/ui/pages/WanderPage.tsx
+msgid "Pick a path"
 msgstr ""
 
 #. @context: Post status badge for a pinned post
@@ -2202,10 +2208,10 @@ msgstr ""
 msgid "References"
 msgstr ""
 
-#. @context: Quiet button above the 2 semantic fork cards on /wander to deal two different next candidates
+#. @context: Inline link after 'Pick a path, or' above the 2 semantic fork cards on /wander to deal two different next candidates
 #: src/ui/pages/WanderPage.tsx
-msgid "Refresh"
-msgstr "換一組"
+msgid "refresh"
+msgstr ""
 
 #. @context: Section heading for semantically related posts under a post
 #: src/ui/pages/PostPage.tsx
@@ -3113,11 +3119,6 @@ msgstr ""
 #: src/ui/pages/ThemeSamplePage.tsx
 msgid "When the accent is slightly warmer and less literal, the whole page feels more like a writing space and less like product UI."
 msgstr ""
-
-#. @context: Quiet prompt above the 2 full-card semantic forks on /wander
-#: src/ui/pages/WanderPage.tsx
-msgid "Where to next"
-msgstr "接下來去哪"
 
 #. @context: Description for the circle tile asset card
 #: src/ui/pages/BrandPage.tsx

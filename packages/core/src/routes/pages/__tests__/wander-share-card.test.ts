@@ -298,6 +298,56 @@ describe("POST /_/share-wander", () => {
     expect(html).toContain('data-count="3"');
     expect(html).toContain("+1");
   });
+
+  it("renders both root context and latest reply when a Wander stop is a Thread", async () => {
+    const { app, services } = await createWanderShareTestApp();
+    const baseTs = Date.UTC(2023, 0, 16, 12, 0, 0) / 1000;
+
+    const root = await services.posts.create({
+      format: "quote",
+      quoteText: "One in five men say they have no close friends.",
+      title: "The Times",
+      status: "published",
+      publishedAt: baseTs,
+    });
+    const middle = await services.posts.create({
+      format: "note",
+      bodyMarkdown: "Still thinking about this a year later.",
+      status: "published",
+      replyToId: root.id,
+      publishedAt: baseTs + 365 * DAY_SECONDS,
+    });
+    const latest = await services.posts.create({
+      format: "note",
+      bodyMarkdown: "Two years later, I finally have close friends.",
+      status: "published",
+      replyToId: middle.id,
+      publishedAt: baseTs + 730 * DAY_SECONDS,
+    });
+    // A trailing draft reply must never leak into the share image
+    await services.posts.create({
+      format: "note",
+      bodyMarkdown: "Secret draft follow-up",
+      status: "draft",
+      replyToId: latest.id,
+    });
+
+    const res = await app.request("/_/share-wander", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ threadIds: [root.threadId] }),
+    });
+
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("data-thread");
+    expect(html).toContain("One in five men say they have no close friends.");
+    expect(html).toContain("The Times");
+    expect(html).toContain('data-hidden="1"');
+    expect(html).toContain("Two years later, I finally have close friends.");
+    expect(html).toContain("3 / 3");
+    expect(html).not.toContain("Secret draft follow-up");
+  });
 });
 
 describe("GET /wander?trail=...", () => {

@@ -19,6 +19,7 @@ import type { AppVariables } from "../types/app-context.js";
 import { ID_PREFIX, isTypeId } from "./ids.js";
 import { buildMediaMap } from "./media-helpers.js";
 import {
+  buildShareCardThreadPost,
   canShareAsImage,
   cardFiles,
   cardImages,
@@ -28,6 +29,7 @@ import {
   type ShareCardImage,
   type ShareCardLayout,
   type ShareCardSite,
+  type ShareCardThreadPost,
 } from "./share-card.js";
 import { extractSummaryHtml } from "./summary.js";
 import {
@@ -75,6 +77,15 @@ const WANDER_STOP_NOTE_MIN_HIDDEN_CHARS = 100;
 const WANDER_STOP_ARTICLE_MAX_BLOCKS = 3;
 const WANDER_STOP_ARTICLE_MAX_CHARS = 280;
 
+export interface WanderShareStopThread {
+  /** Total published posts in the Thread (root + replies). */
+  total: number;
+  /** Published posts folded between the root and the latest reply. */
+  hidden: number;
+  /** Opening root post, shown quieter above the latest reply. */
+  root: ShareCardThreadPost & { date: string };
+}
+
 export interface WanderShareStopView {
   threadId: string;
   layout: ShareCardLayout;
@@ -109,6 +120,8 @@ export interface WanderShareStopView {
   moreFiles: number;
   /** Content language of this stop. */
   language?: string;
+  /** Thread context when the stop is a multi-post Thread; absent for standalone posts. */
+  thread?: WanderShareStopThread;
 }
 
 export interface WanderShareCardView {
@@ -303,9 +316,34 @@ export async function assembleWanderShareCard(
   if (posts.length === 0) return null;
 
   const mediaCtx = createMediaContext(appConfig);
-  const rawMediaMap = await c.var.services.media.getByPostIds(
-    posts.map((p) => p.id),
-  );
+  const rootIds = posts.map((p) => p.id);
+  const threadContexts =
+    await c.var.services.posts.getThreadTimelineContext(rootIds);
+
+  const shareableReplies = new Map<
+    string,
+    { reply: Post; totalReplyCount: number }
+  >();
+  const mediaPostIds = new Set<string>(rootIds);
+  for (const post of posts) {
+    const ctx = threadContexts.get(post.id);
+    if (
+      ctx &&
+      ctx.totalReplyCount > 0 &&
+      ctx.latestReply &&
+      canShareAsImage(ctx.latestReply)
+    ) {
+      shareableReplies.set(post.id, {
+        reply: ctx.latestReply,
+        totalReplyCount: ctx.totalReplyCount,
+      });
+      mediaPostIds.add(ctx.latestReply.id);
+    }
+  }
+
+  const rawMediaMap = await c.var.services.media.getByPostIds([
+    ...mediaPostIds,
+  ]);
   const mediaMap = buildMediaMap(
     rawMediaMap,
     mediaCtx.r2PublicUrl,
@@ -338,16 +376,55 @@ export async function assembleWanderShareCard(
       gapLabel = formatWanderGap(c, publishedAt - prevTs);
     }
 
-    const view = toPostView(
+    const rootRawMedia = rawMediaMap.get(post.id) ?? [];
+    const rootView = toPostView(
       { ...post, mediaAttachments: mediaMap.get(post.id) ?? [] },
       mediaCtx,
     );
-    stops.push(
-      buildWanderStopView(post, view, rawMediaMap.get(post.id) ?? [], site, {
-        trailDate: formatWanderTrailDate(publishedAt, timeZone),
-        gapLabel,
-      }),
-    );
+    const trailDate = formatWanderTrailDate(publishedAt, timeZone);
+    const replyInfo = shareableReplies.get(post.id);
+
+    if (replyInfo) {
+      const { reply, totalReplyCount } = replyInfo;
+      const replyRawMedia = rawMediaMap.get(reply.id) ?? [];
+      const replyView = toPostView(
+        { ...reply, mediaAttachments: mediaMap.get(reply.id) ?? [] },
+        mediaCtx,
+      );
+      const stopView = buildWanderStopView(
+        reply,
+        replyView,
+        replyRawMedia,
+        site,
+        {
+          trailDate,
+          gapLabel,
+        },
+      );
+      stops.push({
+        ...stopView,
+        thread: {
+          total: totalReplyCount + 1,
+          hidden: Math.max(0, totalReplyCount - 1),
+          root: {
+            ...buildShareCardThreadPost(
+              post,
+              rootView,
+              rootRawMedia,
+              site.sitePathPrefix,
+            ),
+            date: rootView.publishedAtFormatted,
+          },
+        },
+      });
+    } else {
+      stops.push(
+        buildWanderStopView(post, rootView, rootRawMedia, site, {
+          trailDate,
+          gapLabel,
+        }),
+      );
+    }
   }
 
   const i18n = getI18n(c);

@@ -70,27 +70,6 @@ function ShareTrailIcon({ class: className = "" }: { class?: string }) {
   );
 }
 
-function RefreshIcon({ class: className = "" }: { class?: string }) {
-  return (
-    <svg
-      class={className}
-      xmlns="http://www.w3.org/2000/svg"
-      width="12"
-      height="12"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.85"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-      <path d="M21 3v5h-5" />
-    </svg>
-  );
-}
-
 function ArrowRightIcon({ class: className = "" }: { class?: string }) {
   return (
     <svg
@@ -112,75 +91,41 @@ function ArrowRightIcon({ class: className = "" }: { class?: string }) {
   );
 }
 
-function ConnectorBranchSvg() {
+function FootprintsTrailSvg({ class: className = "" }: { class?: string }) {
   return (
     <svg
-      class="wander-connector-branch-svg"
+      class={className}
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 25 22"
-      preserveAspectRatio="none"
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
       fill="none"
+      stroke="currentColor"
+      stroke-width="1.65"
+      stroke-linecap="round"
+      stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path
-        class="wander-connector-branch-path"
-        d="M 0.75 0 Q 0.75 18 15.75 18 L 21 18"
-        stroke="currentColor"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        vector-effect="non-scaling-stroke"
-      />
-    </svg>
-  );
-}
-
-function ConnectorTipSvg() {
-  return (
-    <svg
-      class="wander-connector-tip"
-      xmlns="http://www.w3.org/2000/svg"
-      width="9"
-      height="6"
-      viewBox="0 0 9 6"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        d="M 1 1 L 4.5 4.5 L 8 1"
-        stroke="currentColor"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-      />
-    </svg>
-  );
-}
-
-function ForkElbowSvg() {
-  return (
-    <svg
-      class="wander-fork-elbow-svg"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 25 38"
-      preserveAspectRatio="none"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        class="wander-fork-elbow-stem"
-        d="M 0.75 0 L 0.75 20"
-        stroke="currentColor"
-        stroke-width="1.5"
-        vector-effect="non-scaling-stroke"
-      />
-      <path
-        class="wander-fork-elbow-arm"
-        d="M 0.75 20 Q 0.75 37 17.75 37 L 25 37"
-        stroke="currentColor"
-        stroke-width="1.5"
-        stroke-linecap="round"
-        vector-effect="non-scaling-stroke"
-      />
+      <g transform="rotate(180 12 12)">
+        {/* Top-left foot after 180° flip (step 1, softer) */}
+        <path
+          class="wander-footprint-step wander-footprint-step-1"
+          d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"
+        />
+        <path
+          class="wander-footprint-step wander-footprint-step-1"
+          d="M16 17h4"
+        />
+        {/* Bottom-right foot after 180° flip (step 2, slightly clearer) */}
+        <path
+          class="wander-footprint-step wander-footprint-step-2"
+          d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"
+        />
+        <path
+          class="wander-footprint-step wander-footprint-step-2"
+          d="M4 13h4"
+        />
+      </g>
     </svg>
   );
 }
@@ -224,27 +169,28 @@ export const WanderWalkStops: FC<{
           >
             {stop.gapLabel && (
               <div class="wander-connector">
-                <div class="wander-connector-label">
-                  <span class="wander-connector-dot" aria-hidden="true" />
+                <FootprintsTrailSvg class="wander-connector-footprints" />
+                <div class="wander-connector-body">
                   <span class="wander-connector-gap">{stop.gapLabel}</span>
-                </div>
-                {stop.altFork && (
-                  <div class="wander-connector-alt-wrap">
-                    <ConnectorBranchSvg />
-                    <button
-                      type="button"
-                      class="wander-connector-alt"
-                      data-wander-alt={stop.altFork.threadId}
-                      title={altLinkLabel}
-                    >
-                      <span class="wander-connector-alt-title">
-                        {altLinkLabel}
+                  {stop.altFork && (
+                    <>
+                      <span class="wander-connector-sep" aria-hidden="true">
+                        ·
                       </span>
-                      <ArrowRightIcon class="wander-connector-alt-arrow" />
-                    </button>
-                  </div>
-                )}
-                <ConnectorTipSvg />
+                      <button
+                        type="button"
+                        class="wander-connector-alt"
+                        data-wander-alt={stop.altFork.threadId}
+                        title={altLinkLabel}
+                      >
+                        <span class="wander-connector-alt-title">
+                          {altLinkLabel}
+                        </span>
+                        <ArrowRightIcon class="wander-connector-alt-arrow" />
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             )}
 
@@ -271,24 +217,32 @@ export const WanderForksPanel: FC<{
     forks.length > 1
       ? i18n._(
           msg({
-            message: "Where to next",
+            message: "Pick a path",
             comment:
-              "@context: Quiet prompt above the 2 full-card semantic forks on /wander",
+              "@context: Quiet prompt above the 2 full-card semantic forks on /wander inviting the reader to choose one path",
           }),
         )
       : i18n._(
           msg({
-            message: "Next along this thread",
+            message: "Continue this path",
             comment:
               "@context: Quiet prompt above a single remaining semantic fork on /wander",
           }),
         );
 
+  const orLabel = i18n._(
+    msg({
+      message: "or",
+      comment:
+        "@context: Quiet separator between the two fork cards on /wander showing the reader chooses one path or the other",
+    }),
+  );
+
   const refreshForksLabel = i18n._(
     msg({
-      message: "Refresh",
+      message: "refresh",
       comment:
-        "@context: Quiet button above the 2 semantic fork cards on /wander to deal two different next candidates",
+        "@context: Inline link after 'Pick a path, or' above the 2 semantic fork cards on /wander to deal two different next candidates",
     }),
   );
 
@@ -323,15 +277,20 @@ export const WanderForksPanel: FC<{
     >
       {forks.length > 0 ? (
         <>
+          <div class="wander-forks-lead">
+            <FootprintsTrailSvg class="wander-connector-footprints" />
+          </div>
           <div class="wander-forks-header">
-            <span class="wander-forks-heading">{nextHeading}</span>
+            <span class="wander-forks-heading">
+              {nextHeading}
+              <span class="wander-forks-or-inline">{`, ${orLabel} `}</span>
+            </span>
             <button
               type="button"
               class="wander-forks-quiet-btn"
               data-wander-refresh-forks
             >
-              <RefreshIcon class="wander-icon wander-icon-refresh" />
-              <span>{refreshForksLabel}</span>
+              {refreshForksLabel}
             </button>
           </div>
 
@@ -340,35 +299,43 @@ export const WanderForksPanel: FC<{
           >
             {forks.map((fork, index) => {
               return (
-                <div
-                  key={fork.threadId}
-                  role="button"
-                  tabindex={0}
-                  class="wander-fork-card"
-                  data-wander-fork-card={fork.threadId}
-                  data-wander-fork-index={String(index + 1)}
-                  data-wander-fork-title={fork.shortLabel}
-                >
-                  <ForkElbowSvg />
-                  <div class="wander-fork-card-head">
-                    <span class="wander-fork-gap">{fork.gapLabel}</span>
-                    <ArrowRightIcon class="wander-fork-arrow" />
-                  </div>
+                <>
+                  {index > 0 && (
+                    <div class="wander-fork-or" aria-hidden="true">
+                      {orLabel}
+                    </div>
+                  )}
+                  <div
+                    key={fork.threadId}
+                    role="button"
+                    tabindex={0}
+                    class="wander-fork-card"
+                    data-wander-fork-card={fork.threadId}
+                    data-wander-fork-index={String(index + 1)}
+                    data-wander-fork-title={fork.shortLabel}
+                  >
+                    <div class="wander-fork-card-head">
+                      <span class="wander-fork-gap">{fork.gapLabel}</span>
+                      <span class="wander-fork-go" aria-hidden="true">
+                        <ArrowRightIcon class="wander-fork-arrow" />
+                      </span>
+                    </div>
 
-                  <div class="wander-fork-card-body" data-wander-fork-body>
-                    <TimelineFeedItem
-                      item={fork.item}
-                      display={{
-                        hideStatusBadges: true,
-                        footer: {
-                          hideActions: true,
-                          hideReply: true,
-                          hideTimestamp: true,
-                        },
-                      }}
-                    />
+                    <div class="wander-fork-card-body" data-wander-fork-body>
+                      <TimelineFeedItem
+                        item={fork.item}
+                        display={{
+                          hideStatusBadges: true,
+                          footer: {
+                            hideActions: true,
+                            hideReply: true,
+                            hideTimestamp: true,
+                          },
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
+                </>
               );
             })}
           </div>
@@ -433,17 +400,13 @@ export const WanderPage: FC<WanderPageProps> = ({
       comment: "@context: Tooltip for the Share trail button on /wander",
     }),
   );
-  const stopCountTemplate = i18n._(
+  const shareOrLabel = i18n._(
     msg({
-      message: "{count} stops",
+      message: "or",
       comment:
-        "@context: Quiet stop count beside the bottom Share button on /wander",
+        "@context: Quiet separator above the bottom Share as image option on /wander so the reader can wrap up the walk instead of picking another path",
     }),
-    { count: "__COUNT__" },
   );
-  const stopCountText = walk
-    ? stopCountTemplate.replace("__COUNT__", String(walk.stops.length))
-    : "";
 
   return (
     <div
@@ -467,24 +430,20 @@ export const WanderPage: FC<WanderPageProps> = ({
           )}
         </div>
         {firstStop && (
-          <nav
-            class="wander-trail-bar"
-            data-wander-breadcrumb
-            aria-label={wanderTitle}
+          <p
+            class="wander-otd"
+            data-wander-otd-banner
             hidden={!firstStop.isOnThisDay}
           >
             {firstStop.isOnThisDay && (
               <>
-                <span
-                  class="wander-trail-dot wander-trail-dot-otd"
-                  aria-hidden="true"
-                />
-                <span class="wander-trail-origin" data-wander-origin>
+                <span class="wander-otd-dot" aria-hidden="true" />
+                <span class="wander-otd-label">
                   {firstStop.openingMetaLabel}
                 </span>
               </>
             )}
-          </nav>
+          </p>
         )}
       </header>
 
@@ -527,16 +486,12 @@ export const WanderPage: FC<WanderPageProps> = ({
             data-wander-share-bar
             hidden={walk.stops.length < 2}
           >
-            <span
-              class="wander-trail-share-count"
-              data-wander-share-count
-              data-template={stopCountTemplate}
-            >
-              {stopCountText}
-            </span>
+            <div class="wander-fork-or" aria-hidden="true">
+              {shareOrLabel}
+            </div>
             <button
               type="button"
-              class="wander-eyebrow-action"
+              class="wander-eyebrow-action wander-trail-share-btn"
               data-wander-share
               title={shareTitle}
             >

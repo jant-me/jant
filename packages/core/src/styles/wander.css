@@ -12,24 +12,9 @@
      ========================================================================== */
 
   .wander-page {
-    --wander-rail-pad: 1.9rem;
-    --wander-rail-x: 0.35rem;
-    --wander-rail-elbow-w: 1.55rem;
-    --wander-rail-elbow-h: 2.35rem;
-    --wander-rail-gap: 1.1rem;
-    --wander-rail-color: color-mix(
+    --wander-trail-dot: color-mix(
       in srgb,
-      var(--site-text-primary) 13%,
-      transparent
-    );
-    --wander-rail-dim: color-mix(
-      in srgb,
-      var(--site-text-primary) 9%,
-      transparent
-    );
-    --wander-rail-active: color-mix(
-      in srgb,
-      var(--site-text-primary) 24%,
+      var(--site-reading-meta) 44%,
       transparent
     );
     padding-bottom: var(--space-2xl);
@@ -47,79 +32,35 @@
     gap: 0.85rem;
   }
 
-  .wander-trail-bar {
-    display: flex;
+  /* Quiet "On this day · YYYY" whisper — only shown when the opening stop
+     happens to fall on today's calendar date from an earlier year. */
+  .wander-otd {
+    display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    min-width: 0;
-    margin-top: 0.55rem;
-    overflow-x: auto;
-    scrollbar-width: none;
+    margin: 0.5rem 0 0;
     font-family: var(--font-ui);
     font-size: var(--type-xs);
-    line-height: 1.3;
-    color: var(--site-reading-meta);
+    line-height: 1.35;
+    letter-spacing: 0.015em;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in srgb, var(--site-reading-meta) 84%, transparent);
   }
 
-  .wander-trail-bar[hidden] {
+  .wander-otd[hidden] {
     display: none;
   }
 
-  .wander-trail-bar::-webkit-scrollbar {
-    display: none;
-  }
-
-  .wander-trail-dot {
+  .wander-otd-dot {
     width: 6px;
     height: 6px;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--site-text-primary) 42%, transparent);
-    flex-shrink: 0;
-  }
-
-  .wander-trail-dot-otd {
     background: var(--site-accent);
-  }
-
-  .wander-trail-origin {
-    color: var(--site-reading-meta);
-    white-space: nowrap;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .wander-trail-sep {
-    color: color-mix(in srgb, var(--site-reading-meta) 50%, transparent);
     flex-shrink: 0;
   }
 
-  .wander-trail-crumb {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.12rem 0.25rem;
-    margin: -0.12rem -0.25rem;
-    border: 0;
-    border-radius: 0.35rem;
-    background: transparent;
-    font-family: var(--font-ui);
-    font-size: var(--type-xs);
-    font-variant-numeric: tabular-nums;
-    color: var(--site-reading-meta);
-    cursor: pointer;
+  .wander-otd-label {
     white-space: nowrap;
-    transition:
-      color 0.16s ease,
-      background-color 0.16s ease;
-  }
-
-  .wander-trail-crumb:hover {
-    color: var(--site-text-primary);
-    background: color-mix(in srgb, var(--site-text-primary) 4.5%, transparent);
-  }
-
-  .wander-trail-crumb-current {
-    color: var(--site-text-primary);
-    font-weight: var(--fw-medium);
   }
 
   .wander-eyebrow-action {
@@ -147,27 +88,20 @@
 
   .wander-trail-share {
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    gap: 0.7rem;
     width: var(--layout-reading-width);
     max-width: 100%;
-    margin-top: 2.75rem;
-    padding-top: 1.4rem;
-    border-top: 1px solid
-      color-mix(in srgb, var(--site-divider) 78%, transparent);
+    margin-top: 0.55rem;
   }
 
   .wander-trail-share[hidden] {
     display: none;
   }
 
-  .wander-trail-share-count {
-    font-family: var(--font-ui);
-    font-size: var(--type-xs);
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
-    color: var(--site-reading-meta);
+  .wander-trail-share-btn {
+    padding: 0.38rem 0.92rem;
   }
 
   .wander-eyebrow-action[hidden] {
@@ -194,7 +128,6 @@
   }
 
   .wander-eyebrow-action[data-loading="1"] .wander-icon,
-  .wander-forks-quiet-btn[data-loading="1"] .wander-icon,
   .wander-connector-alt[data-loading="1"] .wander-connector-alt-arrow {
     animation: wander-icon-pulse 0.8s ease-in-out infinite;
   }
@@ -320,6 +253,14 @@
     display: none;
   }
 
+  /* Keep Thread rails inside fork preview cards from clipping at -27px,
+     and match the card's live resting/hover surface token. */
+  .wander-fork-card-body .thread-group-preview {
+    --site-thread-rail-line-left: 5px;
+    --site-thread-rail-indent: 22px;
+    --site-thread-marker-surface: var(--wander-card-bg, var(--site-page-bg));
+  }
+
   .wander-stop-card a[data-note-expand]::after {
     content: "↓";
     display: inline-block;
@@ -352,137 +293,123 @@
     transform: translateY(-1.5px);
   }
 
-  /* Left-spine connector joining a walked stop to the previous one — carries a
-     Swiss-map waypoint dot, a downward chevron tip for clear reading direction,
-     and a connected curved side-branch for the untaken sibling post. */
+  /* Centered Lucide footprints break between walked stops — two delicate
+     downward-facing steps above the centered time note, followed by 2 soft
+     fade-out micro-dots leading down into the next post while staying
+     distinct from Jant's solid Thread rail. */
   .wander-connector {
-    position: relative;
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.42rem;
+    align-items: center;
+    gap: 0.48rem;
     width: var(--layout-reading-width);
     max-width: 100%;
-    margin: 2rem 0 2.15rem;
-    padding: 0.95rem 0 1.35rem var(--wander-rail-pad);
+    margin: 2.05rem 0 1.55rem;
+    text-align: center;
     color: var(--site-reading-meta);
   }
 
-  /* Continuous left vertical spine fading softly in at top and running cleanly
-     down into the downward chevron tip pointing at the next post. */
-  .wander-connector::before {
+  .wander-connector::after {
     content: "";
-    position: absolute;
-    left: var(--wander-rail-x);
-    top: 0;
-    bottom: 0.3rem;
-    width: 1.5px;
-    background: linear-gradient(
-      to bottom,
-      transparent 0%,
-      var(--wander-rail-color) 28%,
-      var(--wander-rail-color) 100%
+    display: block;
+    width: 3px;
+    height: 14px;
+    flex-shrink: 0;
+    pointer-events: none;
+    background-image: radial-gradient(
+      circle,
+      var(--wander-trail-dot) 1.05px,
+      transparent 1.35px
     );
+    background-size: 3px 7px;
+    background-repeat: repeat-y;
+    background-position: center top;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 15%,
+      rgba(0, 0, 0, 0.34) 100%
+    );
+    mask-image: linear-gradient(to bottom, #000 15%, rgba(0, 0, 0, 0.34) 100%);
+  }
+
+  .wander-connector-footprints {
+    width: 18px;
+    height: 18px;
+    color: color-mix(in srgb, var(--site-accent) 32%, var(--site-reading-meta));
     pointer-events: none;
   }
 
-  .wander-connector-tip {
-    position: absolute;
-    left: calc(var(--wander-rail-x) + 0.75px);
-    bottom: 0.15rem;
-    transform: translateX(-50%);
-    color: color-mix(in srgb, var(--site-text-primary) 24%, transparent);
-    pointer-events: none;
+  .wander-footprint-step-1 {
+    opacity: 0.28;
   }
 
-  .wander-stop-enter .wander-connector::before {
-    transform-origin: top center;
-    animation: wander-line-grow 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  .wander-footprint-step-2 {
+    opacity: 0.46;
   }
 
-  .wander-connector-label {
-    position: relative;
+  .wander-stop-enter .wander-footprint-step {
+    animation: wander-footprint-fade 0.38s ease both;
+  }
+
+  .wander-stop-enter .wander-footprint-step-1 {
+    animation-delay: 0.03s;
+  }
+
+  .wander-stop-enter .wander-footprint-step-2 {
+    animation-delay: 0.14s;
+  }
+
+  @keyframes wander-footprint-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .wander-connector-body {
     display: inline-flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    font-family: var(--font-ui);
-    font-size: var(--type-xs);
-    line-height: 1.4;
-    color: var(--site-reading-meta);
-  }
-
-  /* Delicate waypoint dot with a page-bg halo seated cleanly on the left spine */
-  .wander-connector-dot {
-    position: absolute;
-    left: calc(var(--wander-rail-x) - var(--wander-rail-pad) + 0.75px);
-    top: 50%;
-    width: 5px;
-    height: 5px;
-    border-radius: 999px;
-    background: color-mix(
-      in srgb,
-      var(--site-text-primary) 30%,
-      var(--site-page-bg)
-    );
-    box-shadow: 0 0 0 3px var(--site-page-bg);
-    transform: translate(-50%, -50%);
-    pointer-events: none;
+    justify-content: center;
+    gap: 0.42rem;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .wander-connector-gap {
     display: inline-flex;
     align-items: center;
-    gap: 0.28rem;
-    letter-spacing: 0.015em;
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-family: var(--font-ui);
+    font-size: var(--type-xs);
+    font-weight: var(--fw-regular);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
-    color: var(--site-reading-meta);
+    color: color-mix(in srgb, var(--site-reading-meta) 66%, transparent);
   }
 
-  .wander-connector-dir {
-    opacity: 0.72;
-  }
-
-  .wander-connector-alt-wrap {
-    position: relative;
-    max-width: 100%;
-    min-width: 0;
-  }
-
-  /* Curved branch growing directly out of the vertical spine into the sibling link */
-  .wander-connector-branch-svg {
-    position: absolute;
-    left: calc(var(--wander-rail-x) - var(--wander-rail-pad));
-    top: -0.4rem;
-    width: var(--wander-rail-elbow-w);
-    height: 1.25rem;
-    overflow: visible;
-    pointer-events: none;
-  }
-
-  .wander-connector-branch-path {
-    color: var(--wander-rail-color);
-    transition: color 0.18s ease;
-  }
-
-  .wander-connector-alt-wrap:has(.wander-connector-alt:hover:not(:disabled))
-    .wander-connector-branch-path {
-    color: var(--wander-rail-active);
+  .wander-connector-sep {
+    flex-shrink: 0;
+    font-size: var(--type-xs);
+    line-height: 1.4;
+    color: color-mix(in srgb, var(--site-reading-meta) 40%, transparent);
+    user-select: none;
   }
 
   .wander-connector-alt {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
-    max-width: 100%;
-    padding: 0.08rem 0;
+    justify-content: flex-start;
+    gap: 0.28rem;
+    min-width: 0;
+    max-width: 20rem;
+    padding: 0;
     border: 0;
     background: transparent;
     font-family: var(--font-ui);
     font-size: var(--type-xs);
     line-height: 1.4;
-    text-align: left;
-    color: color-mix(in srgb, var(--site-reading-meta) 82%, transparent);
+    color: color-mix(in srgb, var(--site-reading-meta) 62%, transparent);
     cursor: pointer;
     transition:
       color 0.18s ease,
@@ -504,7 +431,7 @@
     text-overflow: ellipsis;
     white-space: nowrap;
     text-decoration: underline;
-    text-decoration-color: transparent;
+    text-decoration-color: color-mix(in srgb, currentColor 34%, transparent);
     text-underline-offset: 3px;
     transition: text-decoration-color 0.18s ease;
   }
@@ -512,7 +439,7 @@
   .wander-connector-alt:hover:not(:disabled) .wander-connector-alt-title {
     text-decoration-color: color-mix(
       in srgb,
-      var(--site-text-primary) 32%,
+      var(--site-text-primary) 52%,
       transparent
     );
   }
@@ -530,19 +457,26 @@
 
   .wander-connector-alt:hover:not(:disabled) .wander-connector-alt-arrow,
   .wander-connector-alt[data-loading="1"] .wander-connector-alt-arrow {
-    opacity: 0.65;
+    opacity: 0.72;
     transform: translateX(0);
   }
 
-  /* Interactive Full-Card Forks Crossroads ("Where to next") — unified vertical
-     left-spine fork aligned to Jant's Tufte reading column on every screen size */
+  /* Interactive Crossroads ("Where to next" / "Pick a path") — aligned flush
+     with Jant's reading column, mirroring the exact footprints -> label ->
+     2 fading dots rhythm above, rendered as quiet tactile paper slips. */
   .wander-forks {
     width: var(--layout-reading-width);
     max-width: 100%;
-    margin-top: 3.25rem;
+    margin-top: 2.05rem;
     transition:
       opacity 0.16s ease,
       transform 0.16s ease;
+  }
+
+  .wander-forks-lead {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 0.48rem;
   }
 
   .wander-forks-enter {
@@ -554,119 +488,171 @@
     transform: translateY(-4px);
   }
 
-  /* Header sits flush with the cards' left edge while the vertical trunk drops
-     cleanly down the left margin beside it. */
+  /* Center "Pick a path, or refresh" directly under the footprints as one
+     calm editorial line with a subtle underlined link affordance. */
   .wander-forks-header {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    padding-left: var(--wander-rail-pad);
-    margin-bottom: 0.9rem;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 0.48rem;
+    text-align: center;
   }
 
   .wander-forks-heading {
-    flex-shrink: 0;
     font-family: var(--font-ui);
     font-size: var(--type-xs);
-    font-weight: var(--type-label-weight);
-    letter-spacing: var(--type-label-tracking);
-    text-transform: uppercase;
-    color: var(--site-reading-meta);
+    font-weight: var(--fw-regular);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    color: color-mix(in srgb, var(--site-reading-meta) 66%, transparent);
+    white-space: pre-wrap;
   }
 
   .wander-forks-quiet-btn {
     display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
+    align-items: baseline;
     flex-shrink: 0;
-    padding: 0.2rem 0;
+    padding: 0;
     border: 0;
     background: transparent;
     font-family: var(--font-ui);
     font-size: var(--type-xs);
-    color: var(--site-reading-meta);
+    font-weight: var(--fw-regular);
+    line-height: 1.4;
+    letter-spacing: 0.02em;
+    color: color-mix(in srgb, var(--site-reading-meta) 76%, transparent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 3px;
     cursor: pointer;
     transition:
       color 0.16s ease,
+      text-decoration-color 0.16s ease,
       opacity 0.16s ease;
   }
 
   .wander-forks-quiet-btn:hover:not(:disabled) {
     color: var(--site-text-primary);
+    text-decoration-color: color-mix(
+      in srgb,
+      var(--site-text-primary) 55%,
+      transparent
+    );
   }
 
   .wander-forks-quiet-btn:disabled {
-    opacity: 0.48;
+    opacity: 0.45;
     cursor: default;
   }
 
-  .wander-forks-quiet-btn:hover:not(:disabled) .wander-icon-refresh {
-    transform: rotate(35deg);
+  .wander-forks-quiet-btn[data-loading="1"] {
+    animation: wander-icon-pulse 0.8s ease-in-out infinite;
   }
 
-  /* Stacked editorial fork cards sharing one continuous left vertical spine */
   .wander-fork-grid {
-    position: relative;
     display: flex;
     flex-direction: column;
-    gap: var(--wander-rail-gap);
+    gap: 0.55rem;
     width: 100%;
-    padding-left: var(--wander-rail-pad);
   }
 
-  /* Top fade-in trunk dropping from under the post past the header into Card 1.
-     Uses `currentColor` inside the gradient so `color` transitions at 60fps. */
   .wander-fork-grid::before {
     content: "";
-    position: absolute;
-    left: var(--wander-rail-x);
-    top: -2.9rem;
-    width: 1.5px;
-    height: 2.9rem;
-    color: var(--wander-rail-color);
-    background: linear-gradient(
-      to bottom,
-      transparent 0%,
-      currentColor 44%,
-      currentColor 100%
-    );
+    display: block;
+    width: 3px;
+    height: 14px;
+    margin: 0 auto 0.45rem;
     pointer-events: none;
-    transition: color 0.2s ease;
+    background-image: radial-gradient(
+      circle,
+      var(--wander-trail-dot) 1.05px,
+      transparent 1.35px
+    );
+    background-size: 3px 7px;
+    background-repeat: repeat-y;
+    background-position: center top;
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 15%,
+      rgba(0, 0, 0, 0.34) 100%
+    );
+    mask-image: linear-gradient(to bottom, #000 15%, rgba(0, 0, 0, 0.34) 100%);
   }
 
-  .wander-forks:has(.wander-fork-card:is(:hover, [data-chosen="1"]))
-    .wander-fork-grid::before {
-    color: var(--wander-rail-active);
+  /* Bookbinder-style whispered "— or —" centered on the exact same vertical
+     axis as the footprints and "Pick a path" above. */
+  .wander-fork-or {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    padding: 0.2rem 0;
+    font-family: var(--font-display, var(--font-serif, Georgia, serif));
+    font-size: var(--type-xs);
+    font-style: italic;
+    line-height: 1;
+    letter-spacing: 0.04em;
+    color: color-mix(in srgb, var(--site-reading-meta) 56%, transparent);
+    user-select: none;
+    transition: opacity 0.2s ease;
   }
 
-  /* Organic Minimalism paper stationery card matching Jant's .feed-card recipe */
+  .wander-fork-or::before,
+  .wander-fork-or::after {
+    content: "";
+    display: block;
+    width: 26px;
+    height: 1px;
+    flex-shrink: 0;
+  }
+
+  .wander-fork-or::before {
+    background: linear-gradient(
+      to right,
+      transparent,
+      color-mix(in srgb, var(--site-divider) 85%, transparent)
+    );
+  }
+
+  .wander-fork-or::after {
+    background: linear-gradient(
+      to left,
+      transparent,
+      color-mix(in srgb, var(--site-divider) 85%, transparent)
+    );
+  }
+
+  .wander-forks-choosing .wander-fork-or {
+    opacity: 0.18;
+  }
+
+  /* Borderless tonal paper slip: soft resting tint distinguishes candidate
+     paths from walked posts without rigid box lines, paired with a crisp
+     circular -> button for unmistakable click/tap affordance. */
   .wander-fork-card {
     --layout-content-width: 100%;
     --layout-reading-width: 100%;
     --type-body-size: calc(var(--type-body) * 0.76);
     --feed-note-title-size: calc(var(--type-body-size) * 1.28);
+    --wander-card-bg: color-mix(
+      in srgb,
+      var(--site-subtle-bg) 48%,
+      var(--site-page-bg)
+    );
     position: relative;
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: 1.15rem 1.35rem 1.25rem;
-    border: 1px solid var(--site-feed-card-border);
-    border-radius: 14px;
-    background:
-      linear-gradient(
-        180deg,
-        var(--site-feed-card-tint, transparent),
-        transparent 58%
-      ),
-      var(--site-feed-card-bg);
-    box-shadow: 0 18px 36px -34px var(--site-feed-card-shadow);
+    padding: 1.25rem 1.45rem 1.35rem;
+    border: 1px solid transparent;
+    border-radius: 16px;
+    background: var(--wander-card-bg);
     cursor: pointer;
     transition:
-      border-color 0.2s ease,
-      box-shadow 0.2s ease,
-      opacity 0.2s ease,
-      background-color 0.2s ease;
+      border-color 0.16s ease,
+      background-color 0.16s ease,
+      opacity 0.2s ease;
   }
 
   .wander-fork-card:focus-visible {
@@ -674,118 +660,30 @@
     outline-offset: 2px;
   }
 
-  /* Smooth SVG curved elbow joining the left spine cleanly to the card's flat side */
-  .wander-fork-elbow-svg {
-    position: absolute;
-    left: calc(var(--wander-rail-elbow-w) * -1 - 1px);
-    top: -1px;
-    width: var(--wander-rail-elbow-w);
-    height: var(--wander-rail-elbow-h);
-    overflow: visible;
-    pointer-events: none;
-  }
-
-  .wander-fork-elbow-stem,
-  .wander-fork-elbow-arm {
-    color: var(--wander-rail-color);
-    transition: color 0.2s ease;
-  }
-
-  /* Resting continuation trunk from Card 1's curve tangent down to Card 2's top */
-  .wander-fork-card:not(:last-child)::after {
-    content: "";
-    position: absolute;
-    left: calc(var(--wander-rail-elbow-w) * -1 - 1px);
-    top: calc(1.24rem - 1px);
-    bottom: calc(var(--wander-rail-gap) * -1 - 1px);
-    width: 1.5px;
-    background: var(--wander-rail-color);
-    pointer-events: none;
-    transition: background-color 0.2s ease;
-  }
-
-  /* Unified continuous path illumination on hover/selection — the entire route
-     from the post to the focused card deepens calmly in one breath, while the
-     alternate branch quietly recedes. */
-  .wander-fork-card:nth-child(1):is(:hover, [data-chosen="1"])
-    .wander-fork-elbow-stem,
-  .wander-fork-card:nth-child(1):is(:hover, [data-chosen="1"])
-    .wander-fork-elbow-arm {
-    color: var(--wander-rail-active);
-  }
-
-  .wander-forks:has(
-      .wander-fork-card:nth-child(1):is(:hover, [data-chosen="1"])
-    )
-    .wander-fork-card:not(:last-child)::after {
-    background: var(--wander-rail-dim);
-  }
-
-  .wander-forks:has(
-      .wander-fork-card:nth-child(1):is(:hover, [data-chosen="1"])
-    )
-    .wander-fork-card:nth-child(2)
-    .wander-fork-elbow-stem,
-  .wander-forks:has(
-      .wander-fork-card:nth-child(1):is(:hover, [data-chosen="1"])
-    )
-    .wander-fork-card:nth-child(2)
-    .wander-fork-elbow-arm {
-    color: var(--wander-rail-dim);
-  }
-
-  .wander-forks:has(
-      .wander-fork-card:nth-child(2):is(:hover, [data-chosen="1"])
-    )
-    .wander-fork-card:nth-child(1)
-    .wander-fork-elbow-stem,
-  .wander-fork-card:nth-child(2):is(:hover, [data-chosen="1"])
-    .wander-fork-elbow-stem,
-  .wander-fork-card:nth-child(2):is(:hover, [data-chosen="1"])
-    .wander-fork-elbow-arm {
-    color: var(--wander-rail-active);
-  }
-
-  .wander-forks:has(
-      .wander-fork-card:nth-child(2):is(:hover, [data-chosen="1"])
-    )
-    .wander-fork-card:nth-child(1)
-    .wander-fork-elbow-arm {
-    color: var(--wander-rail-dim);
-  }
-
-  .wander-forks:has(
-      .wander-fork-card:nth-child(2):is(:hover, [data-chosen="1"])
-    )
-    .wander-fork-card:not(:last-child)::after {
-    background: var(--wander-rail-active);
-  }
-
-  .wander-forks-choosing:has(.wander-fork-card[data-chosen="1"]) {
-    --wander-rail-active: var(--site-accent);
-  }
-
   .wander-fork-card:hover {
-    border-color: color-mix(
+    --wander-card-bg: color-mix(
       in srgb,
-      var(--site-text-primary) 8%,
-      var(--site-feed-card-border)
+      var(--site-subtle-bg) 95%,
+      var(--site-page-bg)
     );
-    box-shadow: 0 20px 38px -34px var(--site-feed-card-shadow);
+  }
+
+  .wander-fork-card:active {
+    --wander-card-bg: var(--site-subtle-bg);
   }
 
   .wander-forks-choosing .wander-fork-card:not([data-chosen="1"]) {
-    opacity: 0.34;
+    opacity: 0.3;
     pointer-events: none;
   }
 
   .wander-fork-card[data-chosen="1"] {
-    border-color: color-mix(
+    --wander-card-bg: color-mix(
       in srgb,
-      var(--site-accent) 36%,
-      var(--site-divider)
+      var(--site-subtle-bg) 92%,
+      var(--site-page-bg)
     );
-    transform: none;
+    border-color: color-mix(in srgb, var(--site-accent) 36%, transparent);
   }
 
   .wander-fork-card-head {
@@ -817,21 +715,52 @@
     color: var(--site-text-primary);
   }
 
+  .wander-fork-go {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--site-divider) 78%, transparent);
+    background: var(--site-page-bg);
+    color: var(--site-reading-meta);
+    box-shadow: 0 1px 2px
+      color-mix(in srgb, var(--site-text-primary) 4%, transparent);
+    transition:
+      border-color 0.16s ease,
+      background-color 0.16s ease,
+      color 0.16s ease,
+      box-shadow 0.16s ease;
+  }
+
+  .wander-fork-card:hover .wander-fork-go {
+    border-color: color-mix(
+      in srgb,
+      var(--site-text-primary) 20%,
+      var(--site-divider)
+    );
+    color: var(--site-text-primary);
+    box-shadow: 0 1px 3px
+      color-mix(in srgb, var(--site-text-primary) 7%, transparent);
+  }
+
+  .wander-fork-card[data-chosen="1"] .wander-fork-go {
+    background: var(--site-accent);
+    border-color: var(--site-accent);
+    color: var(--site-page-bg);
+    box-shadow: none;
+  }
+
   .wander-fork-arrow {
     flex-shrink: 0;
-    color: var(--site-reading-meta);
-    opacity: 0.32;
-    transition:
-      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.18s ease,
-      color 0.18s ease;
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .wander-fork-card:hover .wander-fork-arrow,
   .wander-fork-card[data-chosen="1"] .wander-fork-arrow {
-    color: var(--site-text-primary);
-    opacity: 0.62;
-    transform: translateX(2px);
+    transform: translateX(1.5px);
   }
 
   .wander-fork-card[data-loading="1"] .wander-fork-arrow {
@@ -898,22 +827,10 @@
     }
   }
 
-  /* Phones: slightly tighter rail and card clamp so both cards compare cleanly in one view */
+  /* Phones: slightly tighter card padding and clamp so both cards compare cleanly */
   @media (max-width: 699px) {
-    .wander-page {
-      --wander-rail-pad: 1.6rem;
-      --wander-rail-x: 0.25rem;
-      --wander-rail-elbow-w: 1.35rem;
-      --wander-rail-elbow-h: 2.2rem;
-      --wander-rail-gap: 0.9rem;
-    }
-
     .wander-fork-card {
-      padding: 1.05rem 1.15rem 1.1rem;
-    }
-
-    .wander-fork-card:not(:last-child)::after {
-      top: calc(1.16rem - 1px);
+      padding: 1.1rem 1.2rem 1.15rem;
     }
 
     .wander-fork-card-body {
@@ -926,18 +843,13 @@
     .wander-forks-slot,
     .wander-forks,
     .wander-fork-card,
-    .wander-fork-grid::before,
-    .wander-fork-card::after,
-    .wander-fork-elbow-stem,
-    .wander-fork-elbow-arm,
     .wander-connector-alt,
     .wander-connector-alt-arrow,
-    .wander-connector-branch-path,
     .wander-stop-enter,
-    .wander-stop-enter .wander-connector::before,
+    .wander-stop-enter .wander-footprint-step,
     .wander-forks-enter,
     .wander-fork-card[data-loading="1"] .wander-fork-arrow,
-    .wander-forks-quiet-btn[data-loading="1"] .wander-icon,
+    .wander-forks-quiet-btn[data-loading="1"],
     .wander-eyebrow-action[data-loading="1"] .wander-icon {
       animation: none;
       transition: none;

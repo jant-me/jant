@@ -25,13 +25,17 @@
   .share-dialog-print {
     --share-card-mat: color-mix(
       in oklch,
-      var(--site-accent) 24%,
-      var(--site-page-bg)
+      var(--site-accent) 7%,
+      color-mix(in oklch, var(--site-subtle-bg) 58%, var(--site-page-bg))
     );
     --share-card-paper: var(--site-raised-bg);
-    --share-card-paper-edge: transparent;
+    --share-card-paper-edge: color-mix(
+      in oklch,
+      var(--site-text-primary) 6%,
+      transparent
+    );
     --share-card-paper-shadow:
-      0 1px 2px rgb(0 0 0 / 0.05), 0 18px 40px -18px rgb(0 0 0 / 0.35);
+      0 1px 2px rgb(0 0 0 / 0.03), 0 14px 32px -18px rgb(0 0 0 / 0.16);
   }
 
   .share-card {
@@ -884,38 +888,45 @@
      ========================================================================== */
 
   .share-card-wander {
-    padding: 38px 32px 34px;
-    /* Slightly tighter lift than single-post card so stacked cards float
-       cleanly without muddying the delicate connector line between them. */
+    padding: 40px 30px 36px;
+    /* Slightly tighter lift than single-post cards so stacked paper sheets
+       stay airy above the footprint connectors between them. */
     --share-card-paper-shadow:
-      0 1px 2px rgb(0 0 0 / 0.045), 0 12px 28px -16px rgb(0 0 0 / 0.26);
+      0 1px 2px rgb(0 0 0 / 0.03), 0 10px 24px -16px rgb(0 0 0 / 0.13);
   }
 
-  /* Centered chapbook masthead on the mat, aligned to the same vertical silk
-     thread that links the cards below. */
+  /* Centered chapbook masthead on the mat, mirroring /wander's downward
+     footprints -> title -> 2 fading micro-dots rhythm. */
   .share-wander-head {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    margin: 0 0 8px;
+    margin: 0 0 14px;
   }
 
   .share-wander-mark {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     color: color-mix(
       in oklch,
-      var(--site-accent) 62%,
+      var(--site-accent) 44%,
       var(--site-text-primary)
     );
-    opacity: 0.72;
+  }
+
+  .share-wander-footprint-1 {
+    opacity: 0.36;
+  }
+
+  .share-wander-footprint-2 {
+    opacity: 0.58;
   }
 
   .share-wander-title {
     margin: 8px 0 0;
     font-family: var(--font-heading);
-    font-size: 26px;
+    font-size: 25px;
     font-weight: var(--type-heading-weight);
     line-height: 1.15;
     letter-spacing: -0.01em;
@@ -926,19 +937,44 @@
     margin-top: 6px;
     font-family: var(--font-ui);
     font-size: 11.5px;
-    font-weight: var(--fw-medium);
+    font-weight: var(--fw-regular);
     line-height: 1.35;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.04em;
     font-variant-numeric: tabular-nums;
-    color: color-mix(in oklch, var(--site-text-primary) 52%, transparent);
+    color: color-mix(in oklch, var(--site-text-primary) 54%, transparent);
   }
 
-  .share-wander-head-stem {
+  /* Two explicit fading micro-dots (rendered as spans rather than mask-image
+     so snapdom captures them razor-sharp at any scale in Safari & Chrome). */
+  .share-wander-dots {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .share-wander-head-dots {
+    margin-top: 12px;
+  }
+
+  .share-wander-dot {
     display: block;
-    width: 1px;
-    height: 20px;
-    margin-top: 14px;
-    background: color-mix(in oklch, var(--site-text-primary) 22%, transparent);
+    width: 2.5px;
+    height: 2.5px;
+    border-radius: 999px;
+    background: color-mix(
+      in oklch,
+      var(--site-text-primary) 72%,
+      var(--site-accent)
+    );
+  }
+
+  .share-wander-dot-1 {
+    opacity: 0.36;
+  }
+
+  .share-wander-dot-2 {
+    opacity: 0.17;
   }
 
   .share-wander-trail {
@@ -951,28 +987,32 @@
     display: block;
   }
 
-  /* Quiet centered silk-thread connector floating directly on the mat */
+  /* Matching /wander's downward footprints -> time note -> 2 fading micro-dots
+     transition, floating directly on the warm mat between paper cards. */
   .share-wander-connector {
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 8px 0;
+    gap: 7px;
+    padding: 20px 0 14px;
   }
 
-  .share-wander-connector-line {
-    display: block;
-    width: 1px;
-    height: 22px;
-    background: color-mix(in oklch, var(--site-text-primary) 22%, transparent);
+  .share-wander-connector-footprints {
+    width: 17px;
+    height: 17px;
+    color: color-mix(
+      in oklch,
+      var(--site-accent) 42%,
+      var(--site-text-primary)
+    );
   }
 
   .share-wander-gap {
-    padding: 6px 0;
     font-family: var(--font-ui);
     font-size: 11.5px;
-    font-weight: var(--fw-medium);
+    font-weight: var(--fw-regular);
     line-height: 1.35;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.025em;
     font-variant-numeric: tabular-nums;
     color: color-mix(in oklch, var(--site-text-primary) 56%, transparent);
   }
@@ -982,18 +1022,48 @@
     padding: 24px 28px 26px;
   }
 
+  .share-wander-card[data-thread] .share-wander-card-inner {
+    padding-top: 22px;
+  }
+
+  /* Inside a multi-post Thread stop card, the root sits quieter on the rail
+     above the latest reply (reusing `.share-card-thread` geometry). */
+  .share-wander-thread .share-card-context.is-root {
+    --share-card-dot-y: 8.5px;
+
+    padding-top: 0;
+    padding-bottom: 18px;
+  }
+
+  .share-wander-context-date {
+    margin-bottom: 6px;
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: var(--fw-regular);
+    line-height: 1.4;
+    letter-spacing: 0.03em;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in oklch, var(--site-text-secondary) 82%, transparent);
+  }
+
+  .share-wander-thread .share-card-thread-current .share-wander-images {
+    margin-top: 14px;
+    overflow: hidden;
+    border-radius: 10px;
+  }
+
   .share-wander-images + .share-wander-card-inner {
     padding-top: 20px;
   }
 
   .share-wander-stop-date {
     font-family: var(--font-ui);
-    font-size: 12px;
-    font-weight: var(--fw-medium);
+    font-size: 11.5px;
+    font-weight: var(--fw-regular);
     line-height: 1.4;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.03em;
     font-variant-numeric: tabular-nums;
-    color: color-mix(in oklch, var(--site-text-secondary) 85%, transparent);
+    color: color-mix(in oklch, var(--site-text-secondary) 78%, transparent);
   }
 
   .share-wander-stop-title,
@@ -1157,7 +1227,7 @@
 
   /* Colophon directly on the warm mat below the last paper card */
   .share-wander-foot {
-    margin: 26px 4px 0;
+    margin: 28px 4px 0;
     padding-top: 0;
     border-top: 0;
   }
@@ -1167,12 +1237,12 @@
   }
 
   .share-wander-address {
-    color: color-mix(in oklch, var(--site-text-primary) 58%, transparent);
+    color: color-mix(in oklch, var(--site-text-primary) 54%, transparent);
   }
 
   .share-wander-qr {
-    width: 78px;
-    height: 78px;
+    width: 76px;
+    height: 76px;
     padding: 5px;
     border-radius: 8px;
   }
