@@ -21,10 +21,10 @@ This page is also served as raw Markdown at `https://jant.me/docs/theming.md`, s
 Send a prompt like this to Claude, ChatGPT, Claude Code, or Codex (adjust the style description or attach a reference screenshot):
 
 ```text
-Read https://jant.me/docs/theming.md and https://jant.me/skill.md, and update the Custom CSS for my Jant blog: warm paper background, serif body text, subtle link underlines, supporting both light and dark modes. Apply it directly if you can; otherwise give me the CSS to paste.
+Read https://jant.me/docs/theming.md and https://jant.me/skill.md, and update the Custom CSS for my Jant blog at https://example.com: warm paper background, serif body text, subtle link underlines, supporting both light and dark modes. Apply it directly if you can; otherwise give me the CSS to paste.
 ```
 
-Paste the generated CSS into **Settings → Custom CSS** and save. Assistants that can make HTTP or MCP requests follow [`https://jant.me/skill.md`](https://jant.me/skill.md) (or your site's own `/skill.md`) to read and update `CUSTOM_CSS` through the Settings API.
+Replace `https://example.com` with your Jant blog address before sending. Assistants that can make HTTP or MCP requests follow [`https://jant.me/skill.md`](https://jant.me/skill.md) (or your site's own `/skill.md`) to read and update `CUSTOM_CSS` through the Settings API; otherwise paste the generated CSS into **Settings → Custom CSS** and save.
 
 ## Color variables
 

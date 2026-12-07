@@ -21,10 +21,10 @@
 向 Claude、ChatGPT、Claude Code 或 Codex 发送类似提示词（按需替换风格描述，也可以附上参考截图）：
 
 ```text
-阅读 https://jant.me/docs/theming.md 和 https://jant.me/skill.md，帮我修改 Jant 博客的 Custom CSS：整体偏纸质杂志风格，背景更暖、正文用衬线体、链接下划线更克制，同时兼容浅色和深色模式。如果能直接应用请引导我授权并修改，否则给我完整 CSS 粘贴。
+阅读 https://jant.me/docs/theming.md 和 https://jant.me/skill.md，帮我修改 Jant 博客 https://example.com 的 Custom CSS：整体偏纸质杂志风格，背景更暖、正文用衬线体、链接下划线更克制，同时兼容浅色和深色模式。如果能直接应用请引导我授权并修改，否则给我完整 CSS 粘贴。
 ```
 
-将生成的 CSS 粘贴到 **Settings → Custom CSS** 保存即可生效。支持发起 HTTP 或 MCP 请求的 AI 助手会按 [`https://jant.me/skill.md`](https://jant.me/skill.md)（或你站点的 `/skill.md`）通过 Settings API 读取并更新 `CUSTOM_CSS`。
+发送前将 `https://example.com` 替换为你的 Jant 博客地址。支持发起 HTTP 或 MCP 请求的 AI 助手会按 [`https://jant.me/skill.md`](https://jant.me/skill.md)（或你站点的 `/skill.md`）通过 Settings API 读取并更新 `CUSTOM_CSS`；否则将生成的 CSS 粘贴到 **Settings → Custom CSS** 保存即可生效。
 
 ## 颜色变量
 
