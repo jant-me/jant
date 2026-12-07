@@ -189,22 +189,76 @@ describe("getLinkPreviewProvider", () => {
     ["https://youtu.be/dQw4w9WgXcQ", "youtube"],
     ["https://www.bilibili.com/video/BV1GJ411x7h7/", "bilibili"],
     ["https://m.bilibili.com/video/BV1GJ411x7h7", "bilibili"],
+    ["https://www.bilibili.tv/en/video/2049704073", "bilibili"],
     ["https://b23.tv/BV1GJ411x7h7", "bilibili"],
     ["https://vimeo.com/76979871", "vimeo"],
     ["https://player.vimeo.com/video/76979871", "vimeo"],
+    ["https://www.tiktok.com/@user/video/123456", "tiktok"],
+    ["https://vm.tiktok.com/ZM123456/", "tiktok"],
+    ["https://www.douyin.com/video/7123456789", "douyin"],
+    ["https://v.douyin.com/i123456/", "douyin"],
+    ["https://www.twitch.tv/videos/123456", "twitch"],
+    ["https://clips.twitch.tv/ClipSlug", "twitch"],
+    ["https://www.dailymotion.com/video/x84sh87", "dailymotion"],
+    ["https://dai.ly/x84sh87", "dailymotion"],
+    ["https://www.nicovideo.jp/watch/sm9", "niconico"],
+    ["https://nico.ms/sm9", "niconico"],
+    ["https://www.loom.com/share/abc123", "loom"],
+    ["https://www.tella.tv/video/demo", "tella"],
+    ["https://streamable.com/abc123", "streamable"],
+    ["https://www.ted.com/talks/example", "ted"],
+    ["https://nebula.tv/videos/example", "nebula"],
+    ["https://rumble.com/v12345-example.html", "rumble"],
+    ["https://odysee.com/@channel/video", "odysee"],
+    ["https://kick.com/streamer/videos/123", "kick"],
+    ["https://v.youku.com/v_show/id_XMTIzNA==.html", "youku"],
+    ["https://www.iqiyi.com/v_123456.html", "iqiyi"],
+    ["https://www.iq.com/play/123456", "iqiyi"],
+    ["https://v.qq.com/x/cover/123456.html", "qqvideo"],
+    ["https://www.ixigua.com/7123456789", "ixigua"],
+    ["https://www.acfun.cn/v/ac123456", "acfun"],
+    ["https://www.kuaishou.com/short-video/abc123", "kuaishou"],
+    ["https://www.mgtv.com/b/123/456.html", "mgtv"],
   ])("names %s", (url, provider) => {
     expect(getLinkPreviewProvider(url)).toBe(provider);
   });
 
-  it.each(["https://notyoutube.com/", "https://example.com/", "not a url"])(
-    "names nothing for %s",
-    (url) => {
-      expect(getLinkPreviewProvider(url)).toBeNull();
-    },
-  );
+  it.each([
+    "https://notyoutube.com/",
+    "https://mouthwash.studio/",
+    "https://news.qq.com/rain/a/123",
+    "https://example.com/",
+    "not a url",
+  ])("names nothing for %s", (url) => {
+    expect(getLinkPreviewProvider(url)).toBeNull();
+  });
 
   it("has a label for every provider it names", () => {
-    for (const provider of ["youtube", "bilibili", "vimeo"]) {
+    for (const provider of [
+      "youtube",
+      "bilibili",
+      "vimeo",
+      "tiktok",
+      "douyin",
+      "twitch",
+      "dailymotion",
+      "niconico",
+      "loom",
+      "tella",
+      "streamable",
+      "ted",
+      "nebula",
+      "rumble",
+      "odysee",
+      "kick",
+      "youku",
+      "iqiyi",
+      "qqvideo",
+      "ixigua",
+      "acfun",
+      "kuaishou",
+      "mgtv",
+    ]) {
       expect(getLinkPreviewProviderLabel(provider)).toBeTruthy();
     }
   });
@@ -324,19 +378,49 @@ describe("resolveLinkPreview", () => {
     );
   });
 
-  it("names no provider for a video site it doesn't know", async () => {
+  it("keeps non-allowlisted sites icon-only even when they declare og:video", async () => {
     routes.set(
-      "https://videos.example/watch/1",
+      "https://mouthwash.studio/",
       html(
-        '<meta property="og:type" content="video.other"><meta property="og:image" content="/t.jpg">',
+        `<meta property="og:type" content="website">
+         <meta property="og:video" content="https://cdn.example/reel.mp4">
+         <meta property="og:image" content="https://mouthwash.studio/og.png">
+         <link rel="icon" href="/icon.png">`,
       ),
     );
-    routes.set("https://videos.example/t.jpg", image(file(JPEG), "image/jpeg"));
+    routes.set("https://mouthwash.studio/og.png", image(file(PNG)));
+    routes.set("https://mouthwash.studio/icon.png", image(file(PNG)));
 
-    const preview = await resolveLinkPreview("https://videos.example/watch/1");
+    const preview = await resolveLinkPreview("https://mouthwash.studio/");
 
-    expect(preview.kind).toBe("video");
-    expect(preview.provider).toBeNull();
+    expect(preview).toMatchObject({ kind: null, provider: null, image: null });
+    expect(preview.icon?.contentType).toBe("image/png");
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      "https://mouthwash.studio/og.png",
+      expect.anything(),
+    );
+  });
+
+  it("keeps non-video pages on allowlisted hosts icon-only", async () => {
+    routes.set(
+      "https://www.loom.com/",
+      html(
+        `<meta property="og:type" content="website">
+         <meta property="og:image" content="https://www.loom.com/og.png">
+         <link rel="icon" href="/icon.png">`,
+      ),
+    );
+    routes.set("https://www.loom.com/og.png", image(file(PNG)));
+    routes.set("https://www.loom.com/icon.png", image(file(PNG)));
+
+    const preview = await resolveLinkPreview("https://www.loom.com/");
+
+    expect(preview).toMatchObject({ kind: null, provider: null, image: null });
+    expect(preview.icon?.contentType).toBe("image/png");
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      "https://www.loom.com/og.png",
+      expect.anything(),
+    );
   });
 
   it("never reads a YouTube page", async () => {
@@ -406,17 +490,14 @@ describe("resolveLinkPreview", () => {
 
   it("doesn't take an .ico for a video thumbnail", async () => {
     routes.set(
-      "https://videos.example/watch/2",
+      "https://vimeo.com/76979871",
       html(
         '<meta property="og:video" content="/embed/2"><meta property="og:image" content="/t.ico">',
       ),
     );
-    routes.set(
-      "https://videos.example/t.ico",
-      image(file(ICO), "image/x-icon"),
-    );
+    routes.set("https://vimeo.com/t.ico", image(file(ICO), "image/x-icon"));
 
-    const preview = await resolveLinkPreview("https://videos.example/watch/2");
+    const preview = await resolveLinkPreview("https://vimeo.com/76979871");
 
     expect(preview.kind).toBeNull();
     expect(preview.image).toBeNull();

@@ -146,8 +146,7 @@
 Link 帖子保存时（新建，或网址、格式改变时），服务端读一次目标页面，把预览存进帖子：
 
 - 站点图标：每篇 Link 帖子都有，显示在域名前。依次取页面声明的 `rel="icon"`、`apple-touch-icon`、`/favicon.ico`。
-- 视频缩略图：页面的 `og:type` 是 `video.*`，或者有 `og:video`，就取 `og:image`，渲染时加播放标记。YouTube 按视频 ID 拼出缩略图地址，不读页面。
-- 提供方（`youtube`、`bilibili`、`vimeo`）按跳转后的域名判断，用来显示徽标；其他视频站只显示播放标记。
+- 视频缩略图：仅对白名单内的常见视频平台生效（YouTube、Bilibili、Vimeo、TikTok、Douyin、Twitch、Dailymotion、Niconico、Loom、Tella、Streamable、TED、Nebula、Rumble、Odysee、Kick、Youku、iQIYI、Tencent Video、Xigua Video、AcFun、Kuaishou、Mango TV），按跳转后的域名识别提供方并显示徽标。命中白名单且页面声明了 `og:type` 为 `video.*` 或 `og:video` 时，才取 `og:image` 并渲染播放标记；非白名单网站即使带有 `og:video` 也只保留站点图标。YouTube 按视频 ID 拼出缩略图地址，不读页面。
 - 图片都存进站点自己的存储，不引用原站。只收位图，按文件头判断：缩略图收 PNG、JPEG、GIF、WebP、AVIF，图标另收 ICO。
 - 抓取经过 `lib/url-fetch.ts` 的 SSRF 检查，整次解析限时 3 秒。抓不到就没有预览，保存照常完成。
 - 读者打开页面不会触发抓取；已有帖子不回填。

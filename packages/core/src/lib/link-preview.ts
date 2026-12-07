@@ -3,14 +3,17 @@
  *
  * A preview is resolved once, when the post is saved, and stored with it. It
  * has two parts. The site's icon stands in front of the domain on every Link
- * post. A video page also gets its thumbnail, drawn with a play mark and,
- * for a known provider, the provider's name.
+ * post. A video page on a recognized video platform also gets its thumbnail,
+ * drawn with a play mark and the provider's name.
  *
- * Whether a page is a video is read from the page itself — `og:type` of
- * `video.*`, or an `og:video` player — so any site that declares it works
- * without a rule of its own. YouTube is the one exception: its thumbnail
- * follows from the video id, so youtube.com, whose watch pages are 1.4 MB with
- * the tags 850 KB in and wall off datacenter addresses, is never fetched.
+ * Video previews are restricted to hosts in `PROVIDER_HOSTS` whose page head
+ * declares video metadata (`og:type` of `video` / `video.*`, or `og:video`).
+ * That keeps ordinary websites that attach a decorative `og:video` clip (such
+ * as studio landing pages) — and non-video pages on video hosts (such as a
+ * homepage or channel) — icon-only. YouTube is the one fast path: its
+ * thumbnail follows from the video id, so youtube.com, whose watch pages are
+ * 1.4 MB with the tags 850 KB in and wall off datacenter addresses, is never
+ * fetched.
  *
  * Every fetch goes through `url-fetch.ts`, whose guard checks each redirect
  * hop. Every image is checked by its signature, not its declared type, and
@@ -30,21 +33,66 @@ const LINK_PREVIEW_PROVIDER_LABELS: Record<string, string> = {
   youtube: "YouTube",
   vimeo: "Vimeo",
   bilibili: "Bilibili",
+  tiktok: "TikTok",
+  douyin: "Douyin",
+  twitch: "Twitch",
+  dailymotion: "Dailymotion",
+  niconico: "Niconico",
+  loom: "Loom",
+  tella: "Tella",
+  streamable: "Streamable",
+  ted: "TED",
+  nebula: "Nebula",
+  rumble: "Rumble",
+  odysee: "Odysee",
+  kick: "Kick",
+  youku: "Youku",
+  iqiyi: "iQIYI",
+  qqvideo: "Tencent Video",
+  ixigua: "Xigua Video",
+  acfun: "AcFun",
+  kuaishou: "Kuaishou",
+  mgtv: "Mango TV",
 };
 
 /**
- * The provider a host belongs to, matched on the host itself or any of its
- * subdomains. Matched on the URL a page was served from, after redirects, so
- * a short link (`b23.tv`) or a mobile host (`m.bilibili.com`) lands on its
- * provider either way.
+ * Video-platform allowlist: only hosts matched here (or their subdomains) can
+ * produce a video thumbnail preview. Matched on the URL a page was served
+ * from, after redirects, so a short link (`b23.tv`, `dai.ly`) or a mobile
+ * host (`m.bilibili.com`, `v.douyin.com`) lands on its provider either way.
  */
 const PROVIDER_HOSTS: ReadonlyArray<readonly [string, string]> = [
   ["youtube.com", "youtube"],
   ["youtu.be", "youtube"],
   ["youtube-nocookie.com", "youtube"],
   ["bilibili.com", "bilibili"],
+  ["bilibili.tv", "bilibili"],
   ["b23.tv", "bilibili"],
   ["vimeo.com", "vimeo"],
+  ["tiktok.com", "tiktok"],
+  ["douyin.com", "douyin"],
+  ["iesdouyin.com", "douyin"],
+  ["twitch.tv", "twitch"],
+  ["dailymotion.com", "dailymotion"],
+  ["dai.ly", "dailymotion"],
+  ["nicovideo.jp", "niconico"],
+  ["nico.ms", "niconico"],
+  ["loom.com", "loom"],
+  ["tella.tv", "tella"],
+  ["streamable.com", "streamable"],
+  ["ted.com", "ted"],
+  ["nebula.tv", "nebula"],
+  ["rumble.com", "rumble"],
+  ["odysee.com", "odysee"],
+  ["kick.com", "kick"],
+  ["youku.com", "youku"],
+  ["iqiyi.com", "iqiyi"],
+  ["iq.com", "iqiyi"],
+  ["v.qq.com", "qqvideo"],
+  ["ixigua.com", "ixigua"],
+  ["acfun.cn", "acfun"],
+  ["kuaishou.com", "kuaishou"],
+  ["mgtv.com", "mgtv"],
 ];
 
 /**
@@ -367,8 +415,9 @@ export async function resolveLinkPreview(
         iconUrls: [new URL("/favicon.ico", pageUrl).toString()],
       };
 
+  const provider = getLinkPreviewProvider(page?.url ?? pageUrl);
   const [image, icon] = await Promise.all([
-    metadata.video && metadata.imageUrl
+    provider && metadata.video && metadata.imageUrl
       ? fetchFirstImage([metadata.imageUrl], {
           maxBytes: MAX_PREVIEW_IMAGE_BYTES,
           timeoutMs: assetTimeout,
@@ -382,11 +431,11 @@ export async function resolveLinkPreview(
     }),
   ]);
 
-  return image
+  return image && provider
     ? {
         image,
         kind: "video",
-        provider: getLinkPreviewProvider(page?.url ?? pageUrl),
+        provider,
         icon,
       }
     : { ...none, icon };
