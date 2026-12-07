@@ -44,6 +44,8 @@ export interface SearchOptions {
    * language — so this is a plain residual predicate on the matched rows.
    */
   lang?: string;
+  /** Restrict to posts whose Thread belongs to this Collection ID. */
+  collectionId?: string;
 }
 
 export interface SearchService {
@@ -257,6 +259,17 @@ function buildSearchFilters(
   if (options.lang) {
     conditions.push("post.language = ?");
     params.push(options.lang);
+  }
+  if (options.collectionId) {
+    conditions.push(
+      `EXISTS (
+        SELECT 1 FROM thread_collection
+        WHERE thread_collection.site_id = post.site_id
+          AND thread_collection.thread_id = post.thread_id
+          AND thread_collection.collection_id = ?
+      )`,
+    );
+    params.push(options.collectionId);
   }
 
   return {

@@ -8,7 +8,7 @@
 import { Hono } from "hono";
 import type { Bindings } from "../../../types.js";
 import type { AppVariables } from "../../../types/app-context.js";
-import { loadSearchApiResults } from "../../../lib/api-search.js";
+import { runApiPostSearch } from "../../../lib/api-search.js";
 import { ExternalServiceError, ValidationError } from "../../../lib/errors.js";
 import { checkRequestRateLimit } from "../../../lib/rate-limit.js";
 import { SearchPostsQuerySchema } from "../../../lib/schemas.js";
@@ -25,7 +25,7 @@ publicSearchApiRoutes.get(
   "/",
   validate("query", SearchPostsQuerySchema),
   async (c) => {
-    const { q: query, limit } = c.req.valid("query");
+    const input = c.req.valid("query");
 
     const { searchPerMinute } = c.var.appConfig.rateLimit;
     if (!c.var.isAuthenticated && searchPerMinute > 0) {
@@ -47,17 +47,7 @@ publicSearchApiRoutes.get(
     }
 
     try {
-      const results = await c.var.services.search.search(query, {
-        limit,
-        status: ["published"],
-        asAuthor: false,
-      });
-
-      return c.json({
-        query,
-        results: await loadSearchApiResults(c.var, results),
-        count: results.length,
-      });
+      return c.json(await runApiPostSearch(c.var, input, { asAuthor: false }));
     } catch (err) {
       if (err instanceof ValidationError) throw err;
       // eslint-disable-next-line no-console -- Error logging is intentional

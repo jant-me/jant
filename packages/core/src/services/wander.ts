@@ -67,6 +67,12 @@ export interface RelatedPostItem {
   isPrivate: boolean;
 }
 
+export interface RelatedThreadScore {
+  threadId: string;
+  /** Cosine similarity normalized to 0..1. */
+  score: number;
+}
+
 export interface WanderWalkStop {
   threadId: string;
   isOnThisDay: boolean;
@@ -87,8 +93,6 @@ export interface WanderForkRef {
 export interface WanderForkStepResult {
   stop: WanderWalkStop;
   forks: WanderForkRef[];
-  /** Service-validated previous stop thread ID when `fromThreadId` is visible to the viewer. */
-  prevThreadId?: string | null;
 }
 
 export interface WanderQueryOptions {
@@ -176,6 +180,10 @@ export interface WanderService {
       limit?: number;
     },
   ): Promise<RelatedPostItem[]>;
+  getRelatedThreadScores(options: {
+    threadId: string;
+    asAuthor: boolean;
+  }): Promise<RelatedThreadScore[]>;
   updateSettings(data: {
     access?: WanderAccessMode;
     showRelated?: boolean;
@@ -1953,7 +1961,6 @@ export function createWanderService(
       return {
         stop: { threadId: target.threadId, isOnThisDay: false, gapSeconds },
         forks,
-        prevThreadId: prev?.threadId ?? null,
       };
     },
 
@@ -2189,6 +2196,31 @@ export function createWanderService(
 
       ranked.sort((a, b) => b.score - a.score);
       return ranked.slice(0, limit).map((r) => r.item);
+    },
+
+    async getRelatedThreadScores(options) {
+      const scope: WanderNeighborScope = options.asAuthor ? "author" : "public";
+      const rows = await db
+        .select({
+          targetThreadId: threadNeighbors.targetThreadId,
+          score: threadNeighbors.score,
+        })
+        .from(threadNeighbors)
+        .where(
+          and(
+            eq(threadNeighbors.siteId, siteId),
+            eq(threadNeighbors.sourceThreadId, options.threadId),
+            eq(threadNeighbors.scope, scope),
+          ),
+        )
+        .orderBy(asc(threadNeighbors.rank));
+
+      return rows
+        .filter((row) => row.score >= RELATED_MIN_SCORE)
+        .map((row) => ({
+          threadId: row.targetThreadId,
+          score: row.score / 10000,
+        }));
     },
 
     async updateSettings(data) {

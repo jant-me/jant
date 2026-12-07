@@ -69,7 +69,7 @@ function RefreshIcon({ class: className = "" }: { class?: string }) {
   );
 }
 
-function ArrowDownIcon({ class: className = "" }: { class?: string }) {
+function ArrowRightIcon({ class: className = "" }: { class?: string }) {
   return (
     <svg
       class={className}
@@ -84,118 +84,82 @@ function ArrowDownIcon({ class: className = "" }: { class?: string }) {
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d="M12 5v14" />
-      <path d="m19 12-7 7-7-7" />
+      <path d="M5 12h14" />
+      <path d="m12 5 7 7-7 7" />
     </svg>
   );
 }
 
-function SplitThreadSvg({ single = false }: { single?: boolean }) {
-  if (single) {
-    return (
-      <div class="wander-split-canvas wander-split-canvas-single">
-        <svg
-          class="wander-split-svg"
-          xmlns="http://www.w3.org/2000/svg"
-          viewBox="0 0 100 64"
-          preserveAspectRatio="none"
-          fill="none"
-          aria-hidden="true"
-        >
-          <defs>
-            <linearGradient
-              id="wander-fork-fade-single"
-              gradientUnits="userSpaceOnUse"
-              x1="0"
-              y1="0"
-              x2="0"
-              y2="64"
-            >
-              <stop offset="0%" stop-color="currentColor" stop-opacity="0" />
-              <stop offset="35%" stop-color="currentColor" stop-opacity="0.7" />
-              <stop offset="100%" stop-color="currentColor" stop-opacity="1" />
-            </linearGradient>
-          </defs>
-          <path
-            class="wander-split-base wander-split-base-left"
-            d="M 50 0 L 50 64"
-            stroke="url(#wander-fork-fade-single)"
-            stroke-width="1"
-            vector-effect="non-scaling-stroke"
-          />
-          <path
-            class="wander-split-ink wander-split-ink-left"
-            d="M 50 0 L 50 64"
-            pathLength="100"
-            stroke-width="1.35"
-            vector-effect="non-scaling-stroke"
-          />
-        </svg>
-        <span class="wander-split-node wander-split-node-single" />
-      </div>
-    );
-  }
-
+function ConnectorBranchSvg() {
   return (
-    <div class="wander-split-canvas">
-      <svg
-        class="wander-split-svg"
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 1000 104"
-        preserveAspectRatio="none"
-        fill="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient
-            id="wander-fork-fade"
-            gradientUnits="userSpaceOnUse"
-            x1="0"
-            y1="0"
-            x2="0"
-            y2="104"
-          >
-            <stop offset="0%" stop-color="currentColor" stop-opacity="0" />
-            <stop offset="26%" stop-color="currentColor" stop-opacity="0.72" />
-            <stop offset="100%" stop-color="currentColor" stop-opacity="1" />
-          </linearGradient>
-        </defs>
-        {/* Resting whisper-thin architectural fork:
-            straight trunk into Card 1 (24.4%), smooth rounded-elbow crossbar
-            into Card 2 (75.6%) with level horizontal geometry. */}
-        <path
-          class="wander-split-base wander-split-base-left"
-          d="M 244 0 L 244 104"
-          stroke="url(#wander-fork-fade)"
-          stroke-width="1"
-          vector-effect="non-scaling-stroke"
-        />
-        <path
-          class="wander-split-base wander-split-base-right"
-          d="M 244 0 L 244 26 Q 244 52 272 52 L 728 52 Q 756 52 756 78 L 756 104"
-          stroke="url(#wander-fork-fade)"
-          stroke-width="1"
-          vector-effect="non-scaling-stroke"
-        />
-        {/* Active ink-flow overlay drawn on card hover/select */}
-        <path
-          class="wander-split-ink wander-split-ink-left"
-          d="M 244 0 L 244 104"
-          pathLength="100"
-          stroke-width="1.35"
-          vector-effect="non-scaling-stroke"
-        />
-        <path
-          class="wander-split-ink wander-split-ink-right"
-          d="M 244 0 L 244 26 Q 244 52 272 52 L 728 52 Q 756 52 756 78 L 756 104"
-          pathLength="100"
-          stroke-width="1.35"
-          vector-effect="non-scaling-stroke"
-        />
-      </svg>
-      <span class="wander-split-node wander-split-node-left" />
-      <span class="wander-split-node wander-split-node-right" />
-    </div>
+    <svg
+      class="wander-connector-branch-svg"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 25 22"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        class="wander-connector-branch-path"
+        d="M 0.75 0 Q 0.75 18 15.75 18 L 21 18"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+function ConnectorTipSvg() {
+  return (
+    <svg
+      class="wander-connector-tip"
+      xmlns="http://www.w3.org/2000/svg"
+      width="9"
+      height="6"
+      viewBox="0 0 9 6"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M 1 1 L 4.5 4.5 L 8 1"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ForkElbowSvg() {
+  return (
+    <svg
+      class="wander-fork-elbow-svg"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 25 38"
+      preserveAspectRatio="none"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        class="wander-fork-elbow-stem"
+        d="M 0.75 0 L 0.75 20"
+        stroke="currentColor"
+        stroke-width="1.5"
+        vector-effect="non-scaling-stroke"
+      />
+      <path
+        class="wander-fork-elbow-arm"
+        d="M 0.75 20 Q 0.75 37 17.75 37 L 25 37"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        vector-effect="non-scaling-stroke"
+      />
+    </svg>
   );
 }
 
@@ -204,11 +168,11 @@ export const WanderWalkStops: FC<{
   animateEnter?: boolean;
 }> = ({ stops, animateEnter = false }) => {
   const { i18n } = useLingui();
-  const otherPathLabel = i18n._(
+  const switchBranchFallback = i18n._(
     msg({
-      message: "Other path",
+      message: "Try the other branch",
       comment:
-        "@context: Quiet inline action on a walked connector in /wander to switch to the unchosen sibling fork",
+        "@context: Fallback label on a walked /wander connector to switch to the unchosen sibling post when it has no title",
     }),
   );
 
@@ -221,16 +185,16 @@ export const WanderWalkStops: FC<{
             : stop.gapDirection === "later"
               ? "→"
               : null;
-        const altTitle = stop.altFork?.label
+        const altLinkLabel = stop.altFork?.label
           ? i18n._(
               msg({
-                message: "Switch to: {title}",
+                message: "Or: {title}",
                 comment:
-                  "@context: Tooltip previewing the unchosen post when hovering 'Other path' on a walked /wander connector",
+                  "@context: Quiet inline link on a walked /wander connector showing the unchosen sibling post so the reader can switch directly to it",
               }),
               { title: stop.altFork.label },
             )
-          : otherPathLabel;
+          : switchBranchFallback;
 
         return (
           <article
@@ -244,11 +208,8 @@ export const WanderWalkStops: FC<{
           >
             {stop.gapLabel && (
               <div class="wander-connector">
-                <span
-                  class="wander-connector-line wander-connector-line-top"
-                  aria-hidden="true"
-                />
                 <div class="wander-connector-label">
+                  <span class="wander-connector-dot" aria-hidden="true" />
                   <span class="wander-connector-gap">
                     {gapPrefix && (
                       <span class="wander-connector-dir" aria-hidden="true">
@@ -257,37 +218,24 @@ export const WanderWalkStops: FC<{
                     )}
                     <span>{stop.gapLabel}</span>
                   </span>
-                  {stop.collectionTurnLabel && (
-                    <>
-                      <span class="wander-connector-sep" aria-hidden="true">
-                        ·
-                      </span>
-                      <span class="wander-connector-turn">
-                        {stop.collectionTurnLabel}
-                      </span>
-                    </>
-                  )}
-                  {stop.altFork && (
-                    <>
-                      <span class="wander-connector-sep" aria-hidden="true">
-                        ·
-                      </span>
-                      <button
-                        type="button"
-                        class="wander-connector-alt"
-                        data-wander-alt={stop.altFork.threadId}
-                        title={altTitle}
-                      >
-                        <span>{otherPathLabel}</span>
-                        <RefreshIcon class="wander-connector-alt-icon" />
-                      </button>
-                    </>
-                  )}
                 </div>
-                <span
-                  class="wander-connector-line wander-connector-line-bottom"
-                  aria-hidden="true"
-                />
+                {stop.altFork && (
+                  <div class="wander-connector-alt-wrap">
+                    <ConnectorBranchSvg />
+                    <button
+                      type="button"
+                      class="wander-connector-alt"
+                      data-wander-alt={stop.altFork.threadId}
+                      title={altLinkLabel}
+                    >
+                      <span class="wander-connector-alt-title">
+                        {altLinkLabel}
+                      </span>
+                      <ArrowRightIcon class="wander-connector-alt-arrow" />
+                    </button>
+                  </div>
+                )}
+                <ConnectorTipSvg />
               </div>
             )}
 
@@ -327,19 +275,11 @@ export const WanderForksPanel: FC<{
           }),
         );
 
-  const wanderFromHereLabel = i18n._(
+  const refreshForksLabel = i18n._(
     msg({
-      message: "Wander from here",
+      message: "Refresh",
       comment:
-        "@context: Action label at the bottom of each full-card fork option on /wander",
-    }),
-  );
-
-  const otherPathsLabel = i18n._(
-    msg({
-      message: "Other paths",
-      comment:
-        "@context: Quiet button to deal 2 different semantic fork cards from the current post on /wander",
+        "@context: Quiet button above the 2 semantic fork cards on /wander to deal two different next candidates",
     }),
   );
 
@@ -374,22 +314,16 @@ export const WanderForksPanel: FC<{
     >
       {forks.length > 0 ? (
         <>
-          <div
-            class={`wander-forks-bridge${forks.length === 1 ? " wander-forks-bridge-single" : ""}`}
-          >
-            <SplitThreadSvg single={forks.length === 1} />
-            <div class="wander-forks-header">
-              <span class="wander-forks-heading">{nextHeading}</span>
-              <span class="wander-forks-rule" aria-hidden="true" />
-              <button
-                type="button"
-                class="wander-forks-quiet-btn"
-                data-wander-refresh-forks
-              >
-                <RefreshIcon class="wander-icon wander-icon-refresh" />
-                <span>{otherPathsLabel}</span>
-              </button>
-            </div>
+          <div class="wander-forks-header">
+            <span class="wander-forks-heading">{nextHeading}</span>
+            <button
+              type="button"
+              class="wander-forks-quiet-btn"
+              data-wander-refresh-forks
+            >
+              <RefreshIcon class="wander-icon wander-icon-refresh" />
+              <span>{refreshForksLabel}</span>
+            </button>
           </div>
 
           <div
@@ -402,15 +336,17 @@ export const WanderForksPanel: FC<{
                   : fork.gapDirection === "later"
                     ? "→"
                     : "·";
-              const post = fork.item.post;
-              const firstCollection = post.collections[0]?.title ?? null;
               return (
                 <div
                   key={fork.threadId}
+                  role="button"
+                  tabindex={0}
                   class="wander-fork-card"
                   data-wander-fork-card={fork.threadId}
+                  data-wander-fork-index={String(index + 1)}
                   data-wander-fork-title={fork.shortLabel}
                 >
+                  <ForkElbowSvg />
                   <div class="wander-fork-card-head">
                     <span class="wander-fork-gap">
                       <span class="wander-fork-dir" aria-hidden="true">
@@ -418,9 +354,7 @@ export const WanderForksPanel: FC<{
                       </span>
                       <span>{fork.gapLabel}</span>
                     </span>
-                    <span class="wander-fork-num" aria-hidden="true">
-                      {index + 1}
-                    </span>
+                    <ArrowRightIcon class="wander-fork-arrow" />
                   </div>
 
                   <div class="wander-fork-card-body" data-wander-fork-body>
@@ -435,31 +369,6 @@ export const WanderForksPanel: FC<{
                         },
                       }}
                     />
-                  </div>
-
-                  <div class="wander-fork-card-foot">
-                    <span class="wander-fork-card-meta">
-                      <span>{post.publishedAtFormatted}</span>
-                      {firstCollection && (
-                        <>
-                          <span class="wander-fork-meta-dot" aria-hidden="true">
-                            ·
-                          </span>
-                          <span class="wander-fork-meta-col">
-                            {firstCollection}
-                          </span>
-                        </>
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      class="wander-fork-choose"
-                      data-wander-fork={fork.threadId}
-                      data-wander-fork-index={String(index + 1)}
-                    >
-                      <span>{wanderFromHereLabel}</span>
-                      <ArrowDownIcon class="wander-fork-arrow" />
-                    </button>
                   </div>
                 </div>
               );

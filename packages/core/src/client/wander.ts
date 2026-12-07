@@ -256,15 +256,25 @@ function initWanderPage(): void {
     breadcrumb.replaceChildren(frag);
   }
 
-  function setBusy(state: boolean, activeBtn?: HTMLButtonElement | null): void {
+  function setBusy(state: boolean, activeEl?: HTMLElement | null): void {
     busy = state;
     rootEl
       .querySelectorAll<HTMLButtonElement>(
-        "[data-wander-shuffle], [data-wander-fork], [data-wander-refresh-forks], [data-wander-alt]",
+        "[data-wander-shuffle], [data-wander-refresh-forks], [data-wander-alt]",
       )
       .forEach((btn) => {
         btn.disabled = state;
-        btn.dataset.loading = state && btn === activeBtn ? "1" : "0";
+        btn.dataset.loading = state && btn === activeEl ? "1" : "0";
+      });
+    rootEl
+      .querySelectorAll<HTMLElement>("[data-wander-fork-card]")
+      .forEach((card) => {
+        if (state) {
+          card.setAttribute("aria-disabled", "true");
+        } else {
+          card.removeAttribute("aria-disabled");
+        }
+        card.dataset.loading = state && card === activeEl ? "1" : "0";
       });
   }
 
@@ -313,8 +323,6 @@ function initWanderPage(): void {
         ...forksSlotEl.querySelectorAll<HTMLElement>("[data-wander-fork-card]"),
       ].find((el) => el.dataset.wanderForkCard === targetThreadId) ??
       null;
-    const chooseBtn =
-      chosenCard?.querySelector<HTMLButtonElement>("[data-wander-fork]");
 
     if (chosenCard) {
       chosenCard.dataset.chosen = "1";
@@ -322,7 +330,7 @@ function initWanderPage(): void {
     if (forksPanel) {
       forksPanel.classList.add("wander-forks-choosing");
     }
-    setBusy(true, chooseBtn ?? null);
+    setBusy(true, chosenCard);
     let replaced = false;
 
     try {
@@ -678,14 +686,6 @@ function initWanderPage(): void {
       return;
     }
 
-    const forkBtn = target.closest<HTMLButtonElement>("[data-wander-fork]");
-    if (forkBtn && !busy) {
-      const toId = forkBtn.dataset.wanderFork;
-      const cardEl = forkBtn.closest<HTMLElement>("[data-wander-fork-card]");
-      if (toId) void handleChooseFork(toId, cardEl);
-      return;
-    }
-
     const forkCard = target.closest<HTMLElement>("[data-wander-fork-card]");
     if (forkCard && !busy) {
       if (target.closest("a[href]")) {
@@ -693,6 +693,21 @@ function initWanderPage(): void {
       }
       const toId = forkCard.dataset.wanderForkCard;
       if (toId) void handleChooseFork(toId, forkCard);
+    }
+  });
+
+  rootEl.addEventListener("keydown", (event) => {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key !== "Enter" && event.key !== " ") return;
+    const target = event.target;
+    if (!(target instanceof globalThis.Element)) return;
+    const forkCard = target.closest<HTMLElement>("[data-wander-fork-card]");
+    if (forkCard && !busy) {
+      const toId = forkCard.dataset.wanderForkCard;
+      if (toId) {
+        event.preventDefault();
+        void handleChooseFork(toId, forkCard);
+      }
     }
   });
 
@@ -712,12 +727,11 @@ function initWanderPage(): void {
     }
 
     if (event.key === "1" || event.key === "2") {
-      const forkBtn = forksSlotEl.querySelector<HTMLButtonElement>(
+      const cardEl = forksSlotEl.querySelector<HTMLElement>(
         `[data-wander-fork-index="${event.key}"]`,
       );
-      const toId = forkBtn?.dataset.wanderFork;
-      const cardEl = forkBtn?.closest<HTMLElement>("[data-wander-fork-card]");
-      if (forkBtn && toId) {
+      const toId = cardEl?.dataset.wanderForkCard;
+      if (cardEl && toId) {
         event.preventDefault();
         void handleChooseFork(toId, cardEl);
       }

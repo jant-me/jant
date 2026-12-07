@@ -253,4 +253,64 @@ describe("Search API Routes", () => {
       expect(res.status).toBe(200);
     }
   });
+
+  describe("filters", () => {
+    it("filters by format, lang, and collection slug", async () => {
+      const { app, services } = setup();
+
+      const wisdom = await services.collections.create({
+        title: "Wisdom",
+        slug: "wisdom",
+      });
+
+      const noteEn = await services.posts.create({
+        format: "note",
+        language: "en",
+        body: tiptapDoc("Quiet compasses guide long walks."),
+      });
+      const quoteEn = await services.posts.create({
+        format: "quote",
+        language: "en",
+        title: "Seneca",
+        quoteText: "Quiet compasses steady the mind.",
+      });
+      const noteZh = await services.posts.create({
+        format: "note",
+        language: "zh-Hans",
+        body: tiptapDoc("Quiet compasses in bilingual writing."),
+      });
+
+      await services.collections.addThread(wisdom.id, quoteEn.id);
+
+      const byFormat = await (
+        await app.request("/api/search?q=compasses&format=quote")
+      ).json();
+      expect(byFormat.count).toBe(1);
+      expect(byFormat.results[0].id).toBe(quoteEn.id);
+
+      const byLang = await (
+        await app.request("/api/search?q=compasses&lang=zh-Hans")
+      ).json();
+      expect(byLang.count).toBe(1);
+      expect(byLang.results[0].id).toBe(noteZh.id);
+
+      const byCollection = await (
+        await app.request("/api/search?q=compasses&collection=wisdom")
+      ).json();
+      expect(byCollection.count).toBe(1);
+      expect(byCollection.results[0].id).toBe(quoteEn.id);
+
+      const combined = await (
+        await app.request("/api/search?q=compasses&format=note&lang=en")
+      ).json();
+      expect(combined.count).toBe(1);
+      expect(combined.results[0].id).toBe(noteEn.id);
+
+      const unknownCollection = await (
+        await app.request("/api/search?q=compasses&collection=does-not-exist")
+      ).json();
+      expect(unknownCollection.count).toBe(0);
+      expect(unknownCollection.results).toEqual([]);
+    });
+  });
 });

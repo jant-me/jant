@@ -19,7 +19,10 @@ import {
 import { requireAuthApi } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { loadApiPostResponses } from "../../lib/api-posts.js";
-import { loadApiThreadResponses } from "../../lib/api-threads.js";
+import {
+  loadApiRelatedThreadResponses,
+  loadApiThreadResponses,
+} from "../../lib/api-threads.js";
 import {
   parseThreadInclude,
   parseThreadSelection,
@@ -56,6 +59,11 @@ const ListThreadPostsQuerySchema = z.object({
   status: StatusSchema.optional(),
   cursor: z.string().optional(),
   limit: pageLimitSchema(100, 100),
+  content: PostContentSchema.optional(),
+});
+
+const RelatedThreadsQuerySchema = z.object({
+  limit: pageLimitSchema(20, 10),
   content: PostContentSchema.optional(),
 });
 
@@ -134,5 +142,22 @@ threadsApiRoutes.get(
       posts: await loadApiPostResponses(c.var, posts, { content }),
       nextCursor,
     });
+  },
+);
+
+threadsApiRoutes.get(
+  "/:id/related",
+  validate("query", RelatedThreadsQuerySchema),
+  async (c) => {
+    const id = parseIdParam(c.req.param("id"), ID_PREFIX.post);
+    const { limit, content } = c.req.valid("query");
+    const root = await c.var.services.threads.findRoot({ id }, "author");
+    if (!root) throw new NotFoundError("Thread");
+
+    const related = await loadApiRelatedThreadResponses(c.var, root, {
+      limit,
+      content,
+    });
+    return c.json({ related });
   },
 );

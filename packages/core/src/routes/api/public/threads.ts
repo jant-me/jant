@@ -19,7 +19,10 @@ import {
 } from "../../../lib/schemas.js";
 import { NotFoundError } from "../../../lib/errors.js";
 import { loadPublicPostResponses } from "../../../lib/api-public-posts.js";
-import { loadPublicThreadResponses } from "../../../lib/api-threads.js";
+import {
+  loadPublicRelatedThreadResponses,
+  loadPublicThreadResponses,
+} from "../../../lib/api-threads.js";
 import {
   parseThreadInclude,
   parseThreadSelection,
@@ -54,6 +57,11 @@ const GetThreadQuerySchema = z.object({
 const ListThreadPostsQuerySchema = z.object({
   cursor: z.string().optional(),
   limit: pageLimitSchema(100, 100),
+  content: PostContentSchema.optional(),
+});
+
+const RelatedThreadsQuerySchema = z.object({
+  limit: pageLimitSchema(20, 10),
   content: PostContentSchema.optional(),
 });
 
@@ -136,5 +144,24 @@ publicThreadsApiRoutes.get(
       posts: await loadPublicPostResponses(c.var, posts, { content }),
       nextCursor,
     });
+  },
+);
+
+publicThreadsApiRoutes.get(
+  "/:slug/related",
+  validate("query", RelatedThreadsQuerySchema),
+  async (c) => {
+    const { limit, content } = c.req.valid("query");
+    const root = await c.var.services.threads.findRoot(
+      { slug: c.req.param("slug") },
+      "reader",
+    );
+    if (!root) throw new NotFoundError("Thread");
+
+    const related = await loadPublicRelatedThreadResponses(c.var, root, {
+      limit,
+      content,
+    });
+    return c.json({ related });
   },
 );

@@ -98,8 +98,6 @@ export interface WanderStopView {
   gapLabel: string | null;
   /** Direction of the time jump from the previous stop. */
   gapDirection?: "earlier" | "later" | "same";
-  /** Quiet label when stepping across two distinct collections (e.g. "Articles → Wisdom"). */
-  collectionTurnLabel?: string | null;
   /** Compact snippet for this stop, used as a preview when toggling back to it. */
   shortLabel?: string;
   /** The unchosen sibling fork at this crossroads, allowing a one-click switch. */

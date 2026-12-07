@@ -287,8 +287,8 @@ function buildShortStopLabel(post: Post): string {
     post.url?.trim() ||
     "";
   const singleLine = raw.replace(/\s+/g, " ").trim();
-  if (singleLine.length <= 36) return singleLine;
-  return `${singleLine.slice(0, 35).trimEnd()}…`;
+  if (singleLine.length <= 56) return singleLine;
+  return `${singleLine.slice(0, 55).trimEnd()}…`;
 }
 
 /**
@@ -353,9 +353,6 @@ export async function hydrateWanderForkStep(
   if (!result) return null;
 
   const ids = [result.stop.threadId, ...result.forks.map((f) => f.threadId)];
-  const prevThreadId = result.prevThreadId ?? null;
-  const prevIndex = prevThreadId ? ids.length : -1;
-  if (prevThreadId) ids.push(prevThreadId);
 
   const fetched = await Promise.all(
     ids.map((id) => c.var.services.posts.getById(id)),
@@ -372,21 +369,10 @@ export async function hydrateWanderForkStep(
     postsToRender.push(post);
     forkMetaByThread.set(post.threadId, ref.gapSeconds);
   }
-  const prevPost = prevIndex >= 0 ? fetched[prevIndex] : null;
-  const prevRenderIndex = prevPost ? postsToRender.length : -1;
-  if (prevPost) postsToRender.push(prevPost);
 
   const items = await assembleTimelineItems(c, postsToRender);
   const stopItem = items[0];
   if (!stopItem) return null;
-
-  const prevItem = prevRenderIndex >= 0 ? items[prevRenderIndex] : null;
-  const prevColTitle = prevItem?.post.collections[0]?.title ?? null;
-  const nextColTitle = stopItem.post.collections[0]?.title ?? null;
-  const collectionTurnLabel =
-    prevColTitle && nextColTitle && prevColTitle !== nextColTitle
-      ? `${prevColTitle} → ${nextColTitle}`
-      : null;
 
   const timeZone = c.var.appConfig.timeZone;
   const stopPublishedAt = stopPost.publishedAt ?? stopPost.createdAt;
@@ -409,7 +395,6 @@ export async function hydrateWanderForkStep(
     isOnThisDay: result.stop.isOnThisDay,
     gapLabel: gapSeconds != null ? formatWanderGap(c, gapSeconds) : null,
     gapDirection,
-    collectionTurnLabel,
     shortLabel: buildShortStopLabel(stopPost),
     altFork: extra?.altFork ?? null,
     trailDateLabel: formatWanderTrailDate(stopPublishedAt, timeZone),
@@ -420,9 +405,8 @@ export async function hydrateWanderForkStep(
     ),
   };
 
-  const forkEndIndex = prevRenderIndex >= 0 ? prevRenderIndex : items.length;
   const forks: WanderForkView[] = [];
-  for (let i = 1; i < forkEndIndex; i += 1) {
+  for (let i = 1; i < items.length; i += 1) {
     const item = items[i];
     const post = postsToRender[i];
     if (!item || !post) continue;

@@ -1893,6 +1893,11 @@ msgstr ""
 msgid "or"
 msgstr ""
 
+#. @context: Quiet inline link on a walked /wander connector showing the unchosen sibling post so the reader can switch directly to it
+#: src/ui/pages/WanderPage.tsx
+msgid "Or: {title}"
+msgstr "或看：{title}"
+
 #. @context: Collection editing dialog field
 #: src/ui/shared/collection-management-labels.ts
 msgid "Order by"
@@ -1902,16 +1907,6 @@ msgstr ""
 #: src/ui/shared/CollectionsManager.tsx
 msgid "Organize"
 msgstr ""
-
-#. @context: Quiet inline action on a walked connector in /wander to switch to the unchosen sibling fork
-#: src/ui/pages/WanderPage.tsx
-msgid "Other path"
-msgstr "另一条路"
-
-#. @context: Quiet button to deal 2 different semantic fork cards from the current post on /wander
-#: src/ui/pages/WanderPage.tsx
-msgid "Other paths"
-msgstr "换两条路"
 
 #. @context: Outline badge label on sample page
 #: src/ui/pages/ThemeSamplePage.tsx
@@ -2164,6 +2159,11 @@ msgstr ""
 #: src/ui/pages/ThemeSamplePage.tsx
 msgid "References"
 msgstr ""
+
+#. @context: Quiet button above the 2 semantic fork cards on /wander to deal two different next candidates
+#: src/ui/pages/WanderPage.tsx
+msgid "Refresh"
+msgstr "换一组"
 
 #. @context: Section heading for semantically related posts under a post
 #: src/ui/pages/PostPage.tsx
@@ -2591,11 +2591,6 @@ msgstr ""
 msgid "Switch to the white logo when the standard green version would lose contrast."
 msgstr ""
 
-#. @context: Tooltip previewing the unchosen post when hovering 'Other path' on a walked /wander connector
-#: src/ui/pages/WanderPage.tsx
-msgid "Switch to: {title}"
-msgstr "换走这条路：{title}"
-
 #. @context: Accessible label for the compose table toolbar
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Table controls"
@@ -2874,6 +2869,11 @@ msgstr ""
 msgid "Transparent square"
 msgstr ""
 
+#. @context: Fallback label on a walked /wander connector to switch to the unchosen sibling post when it has no title
+#: src/ui/pages/WanderPage.tsx
+msgid "Try the other branch"
+msgstr "看看另一条"
+
 #. @context: Title on the public theme sample page
 #: src/ui/pages/ThemeSamplePage.tsx
 msgid "Tune color in a real reading context"
@@ -3010,10 +3010,8 @@ msgctxt "nav"
 msgid "Wander"
 msgstr ""
 
-#. @context: Action label at the bottom of each full-card fork option on /wander
 #. @context: Link at the bottom of a post's Related section to start wandering from this post
 #: src/ui/pages/PostPage.tsx
-#: src/ui/pages/WanderPage.tsx
 msgid "Wander from here"
 msgstr ""
 

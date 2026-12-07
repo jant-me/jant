@@ -1,6 +1,6 @@
 import type { Services } from "../services/index.js";
 import type { AppConfig } from "../types/config.js";
-import type { Post } from "../types.js";
+import type { Format, Post } from "../types.js";
 import { getPostPath, toPublicPath } from "./url.js";
 
 export type SearchApiResult = {
@@ -95,4 +95,54 @@ export async function loadSearchApiResults(
       aliases.get(result.post.id)?.[0],
     ),
   );
+}
+
+/**
+ * Execute a post search for the HTTP API or MCP, resolving optional Collection
+ * slug filtering before running the full-text search.
+ *
+ * @param deps - Services and app config; a request's `c.var` or MCP context
+ * @param input - Validated search parameters
+ * @param options - Audience scope (`asAuthor`)
+ * @returns Standard `{ query, results, count }` response payload
+ * @example
+ * const payload = await runApiPostSearch(c.var, query, { asAuthor: false });
+ */
+export async function runApiPostSearch(
+  deps: {
+    services: Pick<Services, "search" | "collections" | "paths">;
+    appConfig: Pick<AppConfig, "sitePathPrefix">;
+  },
+  input: {
+    q: string;
+    limit: number;
+    format?: Format;
+    lang?: string;
+    collection?: string;
+  },
+  options: { asAuthor: boolean },
+): Promise<{ query: string; results: SearchApiResult[]; count: number }> {
+  let collectionId: string | undefined;
+  if (input.collection) {
+    const col = await deps.services.collections.getBySlug(input.collection);
+    if (!col) {
+      return { query: input.q, results: [], count: 0 };
+    }
+    collectionId = col.id;
+  }
+
+  const results = await deps.services.search.search(input.q, {
+    limit: input.limit,
+    status: ["published"],
+    asAuthor: options.asAuthor,
+    format: input.format,
+    lang: input.lang,
+    collectionId,
+  });
+
+  return {
+    query: input.q,
+    results: await loadSearchApiResults(deps, results),
+    count: results.length,
+  };
 }

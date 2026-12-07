@@ -7,8 +7,12 @@
  * reading view.
  */
 
-import type { ThreadSummary } from "../services/thread.js";
-import type { Post } from "../types.js";
+import type { ThreadService, ThreadSummary } from "../services/thread.js";
+import type { PostService } from "../services/post.js";
+import type { WanderService } from "../services/wander.js";
+import type { AppConfig, Post } from "../types.js";
+import { isListedForReader } from "../types/constants.js";
+import { canViewWander } from "./wander-access.js";
 import {
   loadApiPostResponses,
   type ApiPostResponse,
@@ -203,6 +207,127 @@ export async function loadPublicThreadResponses(
       cursor,
     }),
   );
+}
+
+/** One related Thread paired with its normalized semantic similarity score (0..1). */
+export interface ApiRelatedThreadItem<T> {
+  thread: T;
+  score: number;
+}
+
+export type RelatedThreadLoadDeps = {
+  services: {
+    wander: Pick<WanderService, "getRelatedThreadScores">;
+    posts: Pick<PostService, "getByIds">;
+    threads: Pick<ThreadService, "summarize">;
+  };
+  appConfig: AppConfig;
+};
+
+async function selectRelatedThreadRoots(
+  deps: RelatedThreadLoadDeps,
+  root: Post,
+  options: { asAuthor: boolean; limit: number },
+): Promise<Array<{ root: Post; score: number }>> {
+  if (!canViewWander(deps.appConfig, options.asAuthor)) {
+    return [];
+  }
+  const neighbors = await deps.services.wander.getRelatedThreadScores({
+    threadId: root.id,
+    asAuthor: options.asAuthor,
+  });
+  if (neighbors.length === 0) return [];
+
+  const fetched = await deps.services.posts.getByIds(
+    neighbors.map((neighbor) => neighbor.threadId),
+  );
+  const byId = new Map(fetched.map((post) => [post.id, post] as const));
+
+  const matched: Array<{ root: Post; score: number }> = [];
+  for (const neighbor of neighbors) {
+    const candidate = byId.get(neighbor.threadId);
+    if (!candidate || candidate.status !== "published") continue;
+    const visibility = candidate.visibility ?? "public";
+    if (!options.asAuthor && !isListedForReader(visibility)) continue;
+    if (
+      deps.appConfig.multilingualEnabled &&
+      root.language &&
+      candidate.language !== root.language
+    ) {
+      continue;
+    }
+    matched.push({ root: candidate, score: neighbor.score });
+    if (matched.length >= options.limit) break;
+  }
+  return matched;
+}
+
+/**
+ * Related Threads for the author API and author MCP, ordered by semantic
+ * similarity from precomputed `thread_neighbor` edges.
+ *
+ * @param deps - Services and app config
+ * @param root - Root Post of the source Thread
+ * @param options - Result limit and optional body content format
+ * @returns Related Thread objects paired with normalized 0..1 similarity scores
+ * @example
+ * const related = await loadApiRelatedThreadResponses(c.var, root, { limit: 10 });
+ */
+export async function loadApiRelatedThreadResponses(
+  deps: ApiPostResponseDeps & RelatedThreadLoadDeps,
+  root: Post,
+  options: { limit: number; content?: PostContent },
+): Promise<ApiRelatedThreadItem<ApiAuthorThreadResponse>[]> {
+  const matched = await selectRelatedThreadRoots(deps, root, {
+    asAuthor: true,
+    limit: options.limit,
+  });
+  if (matched.length === 0) return [];
+  const summaries = await deps.services.threads.summarize(
+    matched.map((item) => item.root),
+    { fold: false },
+  );
+  const threads = await loadApiThreadResponses(deps, summaries, {
+    content: options.content,
+  });
+  return threads.map((thread, index) => ({
+    thread,
+    score: matched[index]?.score ?? 0,
+  }));
+}
+
+/**
+ * Related public Threads for the public API and public MCP, ordered by
+ * semantic similarity from precomputed `thread_neighbor` edges.
+ *
+ * @param deps - Services and app config
+ * @param root - Root Post of the source Thread
+ * @param options - Result limit and optional body content format
+ * @returns Related public Thread objects paired with normalized 0..1 similarity scores
+ * @example
+ * const related = await loadPublicRelatedThreadResponses(c.var, root, { limit: 10 });
+ */
+export async function loadPublicRelatedThreadResponses(
+  deps: PublicResponseDeps & RelatedThreadLoadDeps,
+  root: Post,
+  options: { limit: number; content?: PostContent },
+): Promise<ApiRelatedThreadItem<PublicThreadResponse>[]> {
+  const matched = await selectRelatedThreadRoots(deps, root, {
+    asAuthor: false,
+    limit: options.limit,
+  });
+  if (matched.length === 0) return [];
+  const summaries = await deps.services.threads.summarize(
+    matched.map((item) => item.root),
+    { fold: false },
+  );
+  const threads = await loadPublicThreadResponses(deps, summaries, {
+    content: options.content,
+  });
+  return threads.map((thread, index) => ({
+    thread,
+    score: matched[index]?.score ?? 0,
+  }));
 }
 
 /** Render every Post the Threads show in one batch, then assemble them. */

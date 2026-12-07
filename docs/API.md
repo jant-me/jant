@@ -157,7 +157,7 @@ Current transport behavior:
 Current tool groups:
 
 - posts: `jant_posts_list`, `jant_posts_get`, `jant_posts_search`, `jant_posts_create`, `jant_posts_update`, `jant_posts_delete`
-- threads: `jant_threads_list`, `jant_threads_get`, `jant_threads_list_posts`
+- threads: `jant_threads_list`, `jant_threads_get`, `jant_threads_list_posts`, `jant_threads_related`
 - media: `jant_media_list`, `jant_media_get`, `jant_media_upload`, `jant_media_update`, `jant_media_set_poster`, `jant_media_delete`
 - attachments: `jant_attachments_get_content`
 - collections: `jant_collections_list`, `jant_collections_get`, `jant_collections_create`, `jant_collections_update`, `jant_collections_delete`, `jant_collections_add_thread`, `jant_collections_remove_thread`
@@ -165,7 +165,7 @@ Current tool groups:
 
 Tool calls return normal MCP `result` envelopes. Successful tool calls include both `structuredContent` and a JSON string copy in `content[0].text`, and a tool returns the objects its HTTP endpoint does. A failed call returns `200 OK` with `isError: true`; its `structuredContent` has the [HTTP error shape](#error-format), `{ error, code }` with `details` for a validation error, and `content[0].text` repeats the message.
 
-`jant_posts_search` takes `q` and `limit`, searches as `GET /api/search` does, and returns the same result objects.
+`jant_posts_search` takes `q`, `limit`, and optional `format`, `lang`, and `collection` filters, searches as `GET /api/search` does, and returns the same result objects.
 
 `jant_posts_list`, `jant_threads_list`, and `jant_threads_list_posts` take `cursor` and return `nextCursor` as `GET /api/posts`, `GET /api/threads`, and `GET /api/threads/:id/posts` do; see [Pagination](#pagination). `jant_threads_list` takes the same filters as `GET /api/threads`, and `fold: true` in place of `include=fold`. The tools that return posts take `content: "markdown"` as their endpoints take `content=markdown`.
 
@@ -199,8 +199,9 @@ Anonymous read-only MCP JSON-RPC endpoint gated by `PUBLIC_API_ENABLED`. Uses th
 
 - `jant_public_threads_list` — list public Threads with optional `collection`, `format`, `featured`, `lang`, `sort`, `cursor`, `limit`, and `content` (defaults to `"markdown"`)
 - `jant_public_thread_get` — read a complete public Thread (root and replies) by `slug`
+- `jant_public_thread_related` — list semantically related public Threads for a Thread by `slug`, with optional `limit` (1 to 20, default 10) and `content` (defaults to `"markdown"`)
 - `jant_public_collections_list` — list curated Collections and Smart Collections with public Thread counts
-- `jant_public_posts_search` — full-text search across published public posts
+- `jant_public_posts_search` — full-text search across published public posts with optional `format`, `lang`, and `collection` filters
 
 ---
 
@@ -1147,6 +1148,30 @@ Notes:
 - `/api/public/threads/:slug/posts` returns published posts only.
 - A reply published during a walk joins the end of the Thread, so the walk reaches it.
 - Paging follows [Pagination](#pagination).
+
+### List related Threads
+
+`GET /api/public/threads/:slug/related`
+
+`GET /api/threads/:id/related`
+
+Auth: `Public when enabled` for `/api/public/threads/:slug/related`, `Session or token` for `/api/threads/:id/related`
+
+Returns semantically related Threads for the Thread the slug or ID names, ordered by descending similarity score from the precomputed Wander neighbor graph. No external embedding API is called at read time.
+
+Query parameters:
+
+| Parameter | Type       | Required | Default | Notes                                                     |
+| --------- | ---------- | -------- | ------- | --------------------------------------------------------- |
+| `limit`   | integer    | no       | `10`    | `1` to `20`                                               |
+| `content` | `markdown` | no       | none    | Return `bodyMarkdown` instead of the rendered body fields |
+
+Response: `{ "related": [{ "thread": Thread, "score": number }] }`, where `score` is the cosine similarity normalized to `0`–`1` and `thread` uses the Public Threads or Author Threads shape.
+
+Notes:
+
+- `/api/public/threads/:slug/related` returns `404` when the slug names a draft or a private post. It returns `{ "related": [] }` when Wander is disabled for public readers or no semantic index has been built yet, and omits Unlisted and private neighbors.
+- `/api/threads/:id/related` includes Unlisted and private neighbors when Wander is enabled for the author, and returns `{ "related": [] }` when Wander is off or not yet indexed.
 
 ---
 
@@ -2697,10 +2722,13 @@ Auth: `Session or token`
 
 Query parameters:
 
-| Parameter | Type    | Required | Default | Notes                |
-| --------- | ------- | -------- | ------- | -------------------- |
-| `q`       | string  | yes      | none    | Maximum length `200` |
-| `limit`   | integer | no       | `20`    | `1` to `50`          |
+| Parameter    | Type                        | Required | Default | Notes                                                           |
+| ------------ | --------------------------- | -------- | ------- | --------------------------------------------------------------- |
+| `q`          | string                      | yes      | none    | Maximum length `200`                                            |
+| `limit`      | integer                     | no       | `20`    | `1` to `50`                                                     |
+| `format`     | `note` \| `link` \| `quote` | no       | none    | Filter matches to one post format                               |
+| `lang`       | string                      | no       | none    | Filter matches by BCP 47 content language tag                   |
+| `collection` | string                      | no       | none    | Filter matches to posts whose Thread is in this Collection slug |
 
 Result objects include these fields:
 
@@ -2758,10 +2786,13 @@ Searches published public posts only (leaving out Unlisted, private, and draft p
 
 Query parameters:
 
-| Parameter | Type    | Required | Default | Notes                |
-| --------- | ------- | -------- | ------- | -------------------- |
-| `q`       | string  | yes      | none    | Maximum length `200` |
-| `limit`   | integer | no       | `20`    | `1` to `50`          |
+| Parameter    | Type                        | Required | Default | Notes                                                           |
+| ------------ | --------------------------- | -------- | ------- | --------------------------------------------------------------- |
+| `q`          | string                      | yes      | none    | Maximum length `200`                                            |
+| `limit`      | integer                     | no       | `20`    | `1` to `50`                                                     |
+| `format`     | `note` \| `link` \| `quote` | no       | none    | Filter matches to one post format                               |
+| `lang`       | string                      | no       | none    | Filter matches by BCP 47 content language tag                   |
+| `collection` | string                      | no       | none    | Filter matches to posts whose Thread is in this Collection slug |
 
 ---
 

@@ -431,6 +431,7 @@ describe("AI agent-ready surface", () => {
     expect(tools.map((t) => t.name)).toEqual([
       "jant_public_threads_list",
       "jant_public_thread_get",
+      "jant_public_thread_related",
       "jant_public_collections_list",
       "jant_public_posts_search",
     ]);

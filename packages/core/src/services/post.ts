@@ -433,6 +433,7 @@ export interface PostWithCanonicalAlias {
 
 export interface PostService {
   getById(id: string): Promise<Post | null>;
+  getByIds(ids: string[]): Promise<Post[]>;
   /**
    * The Post a resolved path points at, plus its canonical address, in one
    * read.
@@ -2428,6 +2429,23 @@ export function createPostService(
         .where(and(eq(posts.siteId, siteId), eq(posts.id, id)))
         .limit(1);
       return hydratePost(result[0]);
+    },
+
+    async getByIds(ids) {
+      const uniqueIds = [...new Set(ids)];
+      if (uniqueIds.length === 0) return [];
+      const rows = await db
+        .select(hydratedPostColumns)
+        .from(posts)
+        .where(and(eq(posts.siteId, siteId), inArray(posts.id, uniqueIds)));
+      const byId = new Map<string, Post>();
+      for (const row of rows) {
+        const post = hydratePost(row);
+        if (post) byId.set(post.id, post);
+      }
+      return uniqueIds
+        .map((id) => byId.get(id))
+        .filter((post): post is Post => post !== undefined);
     },
 
     async getWithCanonicalAlias(postId) {

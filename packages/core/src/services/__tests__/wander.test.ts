@@ -317,7 +317,6 @@ describe("WanderService", () => {
     });
     expect(privateFromStep?.stop.threadId).toBe(pCraft1.threadId);
     expect(privateFromStep?.stop.gapSeconds).toBeNull();
-    expect(privateFromStep?.prevThreadId).toBeNull();
 
     // Refreshing forks for a stop excludes previously dealt fork IDs.
     const dealtIds = forkStart!.forks.map((f) => f.threadId);

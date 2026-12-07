@@ -35,10 +35,12 @@ import {
   loadApiPostResponse,
   loadApiPostResponses,
 } from "../lib/api-posts.js";
-import { loadSearchApiResults } from "../lib/api-search.js";
+import { runApiPostSearch } from "../lib/api-search.js";
 import { loadPublicPostResponses } from "../lib/api-public-posts.js";
 import {
+  loadApiRelatedThreadResponses,
   loadApiThreadResponses,
+  loadPublicRelatedThreadResponses,
   loadPublicThreadResponses,
 } from "../lib/api-threads.js";
 import {
@@ -282,6 +284,14 @@ const ListThreadPostsToolSchema = z.object({
   ),
 });
 
+const RelatedThreadsToolSchema = z.object({
+  id: PostIdSchema.describe("TypeID of any post in the Thread"),
+  limit: pageLimitSchema(20, 10),
+  content: PostContentSchema.optional().describe(
+    "markdown returns bodyMarkdown in place of body, bodyHtml, and bodyText",
+  ),
+});
+
 /**
  * A tool's advertised input, generated from the schema its handler parses
  * with, so the two can't drift apart. `extra` adds properties the handler
@@ -338,6 +348,28 @@ const mcpTools: McpToolDefinition[] = [
           content: input.content,
         }),
         nextCursor,
+      };
+    },
+  },
+  {
+    name: "jant_threads_related",
+    description:
+      "List semantically related Threads for the Thread any post belongs to, ordered by similarity score (0 to 1), including unlisted and private Threads.",
+    inputSchema: toolInputSchema(RelatedThreadsToolSchema),
+    async execute(args, context) {
+      const input = RelatedThreadsToolSchema.parse(args ?? {});
+      const root = await context.services.threads.findRoot(
+        { id: input.id },
+        "author",
+      );
+      if (!root) {
+        throw new NotFoundError("Thread");
+      }
+      return {
+        related: await loadApiRelatedThreadResponses(context, root, {
+          limit: input.limit,
+          content: input.content,
+        }),
       };
     },
   },
@@ -453,6 +485,28 @@ const mcpTools: McpToolDefinition[] = [
           content: input.content,
         }),
         nextCursor,
+      };
+    },
+  },
+  {
+    name: "jant_threads_related",
+    description:
+      "List semantically related Threads for the Thread any post belongs to, ordered by similarity score (0 to 1), including unlisted and private Threads.",
+    inputSchema: toolInputSchema(RelatedThreadsToolSchema),
+    async execute(args, context) {
+      const input = RelatedThreadsToolSchema.parse(args ?? {});
+      const root = await context.services.threads.findRoot(
+        { id: input.id },
+        "author",
+      );
+      if (!root) {
+        throw new NotFoundError("Thread");
+      }
+      return {
+        related: await loadApiRelatedThreadResponses(context, root, {
+          limit: input.limit,
+          content: input.content,
+        }),
       };
     },
   },
@@ -816,24 +870,14 @@ const mcpTools: McpToolDefinition[] = [
   {
     name: "jant_posts_search",
     description:
-      "Search published posts, including unlisted and private ones. Each result carries its visibility.",
+      "Search published posts, including unlisted and private ones, with optional format, language, and collection filters. Each result carries its visibility.",
     inputSchema: toolInputSchema(SearchPostsToolSchema),
     async execute(args, context) {
       const input = SearchPostsToolSchema.parse(args ?? {});
       // The author's search, the same as `GET /api/search`: unlisted and
       // private posts match, and each result says which visibility it has, so
       // an agent can tell before linking one.
-      const results = await context.services.search.search(input.q, {
-        limit: input.limit,
-        status: ["published"],
-        asAuthor: true,
-      });
-
-      return {
-        count: results.length,
-        query: input.q,
-        results: await loadSearchApiResults(context, results),
-      };
+      return runApiPostSearch(context, input, { asAuthor: true });
     },
   },
 ];
@@ -1002,6 +1046,58 @@ const publicMcpTools: McpToolDefinition[] = [
     },
   },
   {
+    name: "jant_public_thread_related",
+    description:
+      "List semantically related public Threads for a Thread by any post's slug, ordered by similarity score (0 to 1).",
+    inputSchema: {
+      type: "object",
+      required: ["slug"],
+      properties: {
+        slug: {
+          type: "string",
+          description: "Slug of the Thread root or any reply in the Thread.",
+        },
+        limit: {
+          type: "integer",
+          minimum: 1,
+          maximum: 20,
+          description:
+            "Maximum number of related Threads to return (default 10).",
+        },
+        content: {
+          type: "string",
+          enum: ["markdown"],
+          description: "How post bodies are returned (default: markdown).",
+        },
+      },
+      additionalProperties: false,
+    },
+    execute: async (args, context) => {
+      const input = z
+        .object({
+          slug: z.string().trim().min(1),
+          limit: pageLimitSchema(20, 10),
+          content: PostContentSchema.optional(),
+        })
+        .parse(args);
+
+      const root = await context.services.threads.findRoot(
+        { slug: input.slug },
+        "reader",
+      );
+      if (!root) {
+        throw new NotFoundError("Thread");
+      }
+
+      return {
+        related: await loadPublicRelatedThreadResponses(context, root, {
+          limit: input.limit,
+          content: input.content ?? "markdown",
+        }),
+      };
+    },
+  },
+  {
     name: "jant_public_collections_list",
     description:
       "List this Jant site's curated Collections and Smart Collections with descriptions and public Thread counts.",
@@ -1034,7 +1130,7 @@ const publicMcpTools: McpToolDefinition[] = [
   {
     name: "jant_public_posts_search",
     description:
-      "Full-text search across published public posts on this Jant site.",
+      "Full-text search across published public posts on this Jant site, with optional format, language, and collection filters.",
     inputSchema: {
       type: "object",
       required: ["q"],
@@ -1049,22 +1145,25 @@ const publicMcpTools: McpToolDefinition[] = [
           maximum: 50,
           description: "Maximum number of results to return.",
         },
+        format: {
+          type: "string",
+          enum: ["note", "link", "quote"],
+          description: "Filter by post format.",
+        },
+        lang: {
+          type: "string",
+          description: "BCP 47 language code to filter posts by language.",
+        },
+        collection: {
+          type: "string",
+          description: "Filter by Collection slug.",
+        },
       },
       additionalProperties: false,
     },
     execute: async (args, context) => {
       const input = SearchPostsQuerySchema.parse(args);
-      const results = await context.services.search.search(input.q, {
-        limit: input.limit,
-        status: ["published"],
-        asAuthor: false,
-      });
-
-      return {
-        count: results.length,
-        query: input.q,
-        results: await loadSearchApiResults(context, results),
-      };
+      return runApiPostSearch(context, input, { asAuthor: false });
     },
   },
 ];
