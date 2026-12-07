@@ -52,6 +52,7 @@
     align-items: center;
     gap: 0.45rem;
     min-width: 0;
+    margin-top: 0.55rem;
     overflow-x: auto;
     scrollbar-width: none;
     font-family: var(--font-ui);
@@ -279,8 +280,8 @@
     padding: 0.25rem 0;
     font-family: var(--font-ui);
     font-size: var(--type-ui-meta);
-    font-weight: var(--fw-medium);
-    color: var(--site-text-secondary);
+    font-weight: var(--fw-regular);
+    color: var(--site-reading-meta);
     text-decoration: none;
     transition: color 0.16s ease;
   }

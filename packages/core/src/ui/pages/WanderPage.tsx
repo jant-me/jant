@@ -179,12 +179,6 @@ export const WanderWalkStops: FC<{
   return (
     <>
       {stops.map((stop) => {
-        const gapPrefix =
-          stop.gapDirection === "earlier"
-            ? "←"
-            : stop.gapDirection === "later"
-              ? "→"
-              : null;
         const altLinkLabel = stop.altFork?.label
           ? i18n._(
               msg({
@@ -210,14 +204,7 @@ export const WanderWalkStops: FC<{
               <div class="wander-connector">
                 <div class="wander-connector-label">
                   <span class="wander-connector-dot" aria-hidden="true" />
-                  <span class="wander-connector-gap">
-                    {gapPrefix && (
-                      <span class="wander-connector-dir" aria-hidden="true">
-                        {gapPrefix}
-                      </span>
-                    )}
-                    <span>{stop.gapLabel}</span>
-                  </span>
+                  <span class="wander-connector-gap">{stop.gapLabel}</span>
                 </div>
                 {stop.altFork && (
                   <div class="wander-connector-alt-wrap">
@@ -330,12 +317,6 @@ export const WanderForksPanel: FC<{
             class={`wander-fork-grid${forks.length === 1 ? " wander-fork-grid-single" : ""}`}
           >
             {forks.map((fork, index) => {
-              const gapPrefix =
-                fork.gapDirection === "earlier"
-                  ? "←"
-                  : fork.gapDirection === "later"
-                    ? "→"
-                    : "·";
               return (
                 <div
                   key={fork.threadId}
@@ -348,12 +329,7 @@ export const WanderForksPanel: FC<{
                 >
                   <ForkElbowSvg />
                   <div class="wander-fork-card-head">
-                    <span class="wander-fork-gap">
-                      <span class="wander-fork-dir" aria-hidden="true">
-                        {gapPrefix}
-                      </span>
-                      <span>{fork.gapLabel}</span>
-                    </span>
+                    <span class="wander-fork-gap">{fork.gapLabel}</span>
                     <ArrowRightIcon class="wander-fork-arrow" />
                   </div>
 
