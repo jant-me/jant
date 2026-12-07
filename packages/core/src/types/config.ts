@@ -700,7 +700,7 @@ export const CONFIG_FIELDS = {
     envOnly: true,
     envKeys: ["GITHUB_APP_SLUG"],
   },
-  /** Optional app-level webhook secret (overrides per-site secret for App-mode sites). */
+  /** Optional App-level webhook secret for `/api/github-sync/app-webhook` (also accepted as a fallback on `/api/github-sync/webhook`). */
   GITHUB_APP_WEBHOOK_SECRET: {
     defaultValue: "",
     envOnly: true,

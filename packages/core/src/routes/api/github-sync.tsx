@@ -42,21 +42,35 @@ export const githubSyncWebhookRoutes = new Hono<Env>();
 // apply it route-locally rather than per-subrouter — the sibling
 // `/app-webhook` is host-agnostic and doesn't need site config.
 githubSyncWebhookRoutes.post("/webhook", withConfig(), async (c) => {
-  // Prefer an app-level webhook secret when configured (GitHub App deployments
-  // can set a single shared secret on the App and skip per-site secrets);
-  // otherwise fall back to the per-site secret saved during setup.
+  // Per-repo push webhooks created by `setupWebhook()` use a random per-site
+  // secret (`GITHUB_SYNC_WEBHOOK_SECRET`). Also accept the optional
+  // `GITHUB_APP_WEBHOOK_SECRET` as a fallback so enabling the App-level
+  // webhook never breaks per-repo deliveries signed with the per-site secret.
   const app = getGitHubAppConfig(c.env);
-  const secret =
-    app?.webhookSecret ??
-    (await c.var.services.settings.get("GITHUB_SYNC_WEBHOOK_SECRET"));
-  if (!secret) {
+  const siteSecret = await c.var.services.settings.get(
+    "GITHUB_SYNC_WEBHOOK_SECRET",
+  );
+  const secrets = [
+    ...new Set(
+      [siteSecret, app?.webhookSecret].filter((value): value is string =>
+        Boolean(value),
+      ),
+    ),
+  ];
+  if (secrets.length === 0) {
     return c.json({ error: "GitHub Sync not configured" }, 404);
   }
 
   const signature = c.req.header("X-Hub-Signature-256") ?? "";
   const rawBody = await c.req.text();
 
-  const valid = await verifyGitHubWebhookSignature(rawBody, signature, secret);
+  let valid = false;
+  for (const secret of secrets) {
+    if (await verifyGitHubWebhookSignature(rawBody, signature, secret)) {
+      valid = true;
+      break;
+    }
+  }
   if (!valid) {
     return c.json({ error: "Invalid signature" }, 401);
   }

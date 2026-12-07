@@ -148,7 +148,7 @@ Set these environment variables:
 | `GITHUB_APP_SLUG`           | Yes      | App slug from `github.com/apps/<slug>`, used to build install URLs                                                                                           |
 | `GITHUB_APP_CLIENT_ID`      | No       | Client ID (distinct from App ID). Recommended with `GITHUB_APP_CLIENT_SECRET` so Jant can look up existing App installations on the author's GitHub accounts |
 | `GITHUB_APP_CLIENT_SECRET`  | No       | Client secret paired with `GITHUB_APP_CLIENT_ID`                                                                                                             |
-| `GITHUB_APP_WEBHOOK_SECRET` | No       | Shared secret for both per-repo push webhooks (overrides per-site secret) and the App-level webhook at `/api/github-sync/app-webhook`                        |
+| `GITHUB_APP_WEBHOOK_SECRET` | No       | Secret for the App-level webhook at `/api/github-sync/app-webhook` (also accepted as a fallback on `/api/github-sync/webhook` alongside the per-site secret) |
 
 ### Creating the GitHub App
 

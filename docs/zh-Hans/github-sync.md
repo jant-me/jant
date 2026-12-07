@@ -141,14 +141,14 @@ visibility: public
 
 在部署环境中配置以下环境变量即可启用 GitHub App 连接流程：
 
-| 变量                        | 必需 | 说明                                                                                                                              |
-| --------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `GITHUB_APP_ID`             | 是   | GitHub App 设置页中的数字 App ID                                                                                                  |
-| `GITHUB_APP_PRIVATE_KEY`    | 是   | PKCS#8 PEM 私钥（`\n` 转义会自动展开，支持单行环境变量存储）                                                                      |
-| `GITHUB_APP_SLUG`           | 是   | App slug（`github.com/apps/<slug>` 末段），用于拼接安装地址                                                                       |
-| `GITHUB_APP_CLIENT_ID`      | 否   | Client ID（不同于 App ID）。建议与 `GITHUB_APP_CLIENT_SECRET` 一并配置，用于查询作者账号下已有的 App 安装（例如站点迁至新部署时） |
-| `GITHUB_APP_CLIENT_SECRET`  | 否   | 与 `GITHUB_APP_CLIENT_ID` 配套的 client secret                                                                                    |
-| `GITHUB_APP_WEBHOOK_SECRET` | 否   | 共享 webhook secret，同时用于单仓库 push webhook（优先于站点级 secret）与 App 级 webhook `/api/github-sync/app-webhook`           |
+| 变量                        | 必需 | 说明                                                                                                                                  |
+| --------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `GITHUB_APP_ID`             | 是   | GitHub App 设置页中的数字 App ID                                                                                                      |
+| `GITHUB_APP_PRIVATE_KEY`    | 是   | PKCS#8 PEM 私钥（`\n` 转义会自动展开，支持单行环境变量存储）                                                                          |
+| `GITHUB_APP_SLUG`           | 是   | App slug（`github.com/apps/<slug>` 末段），用于拼接安装地址                                                                           |
+| `GITHUB_APP_CLIENT_ID`      | 否   | Client ID（不同于 App ID）。建议与 `GITHUB_APP_CLIENT_SECRET` 一并配置，用于查询作者账号下已有的 App 安装（例如站点迁至新部署时）     |
+| `GITHUB_APP_CLIENT_SECRET`  | 否   | 与 `GITHUB_APP_CLIENT_ID` 配套的 client secret                                                                                        |
+| `GITHUB_APP_WEBHOOK_SECRET` | 否   | App 级 webhook `/api/github-sync/app-webhook` 使用的 secret（也作为单仓库 push webhook `/api/github-sync/webhook` 的备用验签 secret） |
 
 ### 创建 GitHub App
 
