@@ -27,15 +27,15 @@
 
 ## 从别的博客或 CMS 迁移过来
 
-不同博客平台（WordPress、Tumblr、Ghost 等）的导出格式差异较大，Jant 不内置平台专用导入器，直接通过站点的 `/skill.md` 交给 AI 助手迁移。
+不同博客平台（WordPress、Tumblr、Ghost 等）的导出格式差异较大，Jant 不内置平台专用导入器，直接用 [`https://jant.me/skill.md`](https://jant.me/skill.md) 交给 AI 助手迁移。
 
-站点就绪后，向 Claude Code、Codex 等支持执行命令的 AI 助手发送（将 `example.com` 替换为你的域名）：
+站点就绪后，向 Claude Code、Codex 等支持执行命令的 AI 助手发送：
 
 ```text
-阅读 https://example.com/skill.md 并帮我把旧博客迁移到这里。
+阅读 https://jant.me/skill.md 并帮我把旧博客迁移到我的 Jant 站点。
 ```
 
-`/skill.md` 会引导 AI 助手了解旧博客来源、协助导出内容，并在首次写入前向你索取 [API 令牌](automation-and-api.md)。
+`skill.md` 会先确认你的 Jant 站点地址，再引导 AI 助手了解旧博客来源、协助导出内容，并在首次写入前向你索取 [API 令牌](automation-and-api.md)。每个 Jant 站点也自带已绑定域名的 `/skill.md`。
 
 如需在 Jant 站点之间执行 `site export` / `site import` 或快照恢复，也可以直接把本页纯 Markdown 地址（`https://jant.me/docs/export-and-import.md`）发给 AI 助手，让它先跑 `--dry-run` 校验后再执行。
 

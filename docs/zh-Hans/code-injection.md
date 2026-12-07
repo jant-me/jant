@@ -25,7 +25,7 @@
 阅读 https://jant.me/docs/code-injection.md 并为我的 Jant 博客生成接入 <评论 / 统计 / 字体服务> 的注入代码。只在帖子页显示的组件挂载到 [data-post-end]，评论按 canonical 路径关联 Thread，并说明应粘贴到网站头部还是网站页脚。
 ```
 
-将生成的代码粘贴到 **Settings → 高级 → 代码注入** 对应位置保存即可。如果 AI 助手已通过站点的 `/skill.md` 和 API 令牌连接，也可以直接由它更新设置。
+将生成的代码粘贴到 **Settings → 高级 → 代码注入** 对应位置保存即可。代码注入会在全站页面执行脚本，因此仅限在后台设置页保存，不通过 Settings API 写入。
 
 ## giscus（GitHub Discussions 评论）
 

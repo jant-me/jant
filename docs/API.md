@@ -7,7 +7,7 @@ Jant exposes a compact HTTP API for automations, content migration, settings too
 - Timestamps: Unix seconds
 - Auth: session cookies, Bearer API tokens, or an internal admin token for `/api/internal/*`
 
-For an overview and quickstart examples, see [Automation and API](automation-and-api.md). For static export and round-trip import, see [Export and import](export-and-import.md). For backup planning, see [Backups and recovery](backups.md). When having an AI assistant build an integration, point it to your site's `https://your-site.com/skill.md` or this page's raw Markdown at `https://jant.me/docs/API.md`.
+For an overview and quickstart examples, see [Automation and API](automation-and-api.md). For static export and round-trip import, see [Export and import](export-and-import.md). For backup planning, see [Backups and recovery](backups.md). When having an AI assistant build an integration, point it to `https://jant.me/skill.md` (or your site's own `/skill.md`) alongside this page's raw Markdown at `https://jant.me/docs/API.md`.
 
 `/api/auth/*` is handled by better-auth and is primarily intended for browser auth flows, so it is not covered here.
 

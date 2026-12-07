@@ -8,18 +8,18 @@ Jant 提供 HTTP JSON API、MCP 接口以及内置的 agent 发现文件，供�
 
 - **HTTP JSON API**：默认选择，适合脚本、定时任务、外部系统集成和批量写入。
 - **MCP**（`/api/mcp` 和 `/api/public/mcp`）：适合本身已支持 MCP 工具调用协议、希望把 Jant 暴露成一组工具的客户端。
-- **通过 `/skill.md` 接入 AI 助手**：把站点的 `https://example.com/skill.md` 交给 AI 助手，它会按该站点的实际配置通过 HTTP 或 MCP 读取、发布、整理或迁移内容。迁移旧博客见[导出与导入](export-and-import.md#从别的博客或-cms-迁移过来)。
+- **通过 `skill.md` 接入 AI 助手**：把 [`https://jant.me/skill.md`](https://jant.me/skill.md)（或你站点自带的 `/skill.md`）交给 AI 助手，它会通过 HTTP 或 MCP 读取、发布、整理、定制外观或迁移内容。迁移旧博客见[导出与导入](export-and-import.md#从别的博客或-cms-迁移过来)。
 - **本机 CLI**：用于初始化、迁移、部署、重置密码、快照和数据库导出（`setup`、`migrate`、`deploy`、`reset-password`、`site export`、`site import`、`site snapshot`、`db export`）。其中 `site export` 和 `site import` 通过 API 令牌调用站点 HTTP API，其余命令直接读写数据库。详见[命令行](cli.md)。
 
 ## 接入 AI 助手
 
-如果想让编程或写作助手帮你发帖、整理合集或编写自动化脚本，可以直接把站点的 `/skill.md` 交给它：
+如果想让编程或写作助手帮你发帖、整理合集、调整外观设置或编写自动化脚本，可以直接把 [`https://jant.me/skill.md`](https://jant.me/skill.md) 交给它：
 
 ```text
-请先阅读 https://example.com/skill.md 并帮我写一个向我的 Jant 站点发帖的脚本。执行任何写入操作前先向我确认。
+请先阅读 https://jant.me/skill.md 并帮我写一个向我的 Jant 站点发帖的脚本。执行任何写入操作前先向我确认。
 ```
 
-把 `example.com` 换成你的站点域名。如果要编写自定义 HTTP 集成，也可以同时附上 `https://jant.me/docs/automation-and-api.md` 和 `https://jant.me/docs/API.md`。
+`skill.md` 会在发请求前先确认你的站点地址；每个 Jant 站点也会自动提供绑定自身域名的 `/skill.md`。如果要编写自定义 HTTP 集成，也可以同时附上 `https://jant.me/docs/automation-and-api.md` 和 `https://jant.me/docs/API.md`。
 
 每个 Jant 站点也会自动提供以下机器可读的发现端点：
 

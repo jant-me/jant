@@ -14,17 +14,17 @@ Under **Settings → Color Theme**, choose between GitHub (default), Solarized, 
 
 Add a language tag after the opening backticks (such as `js`, `python`, `html`, or `bash`) to enable highlighting. Existing posts with supported language tags update automatically; blocks without a supported tag render as plain code.
 
-## Generate Custom CSS with AI
+## Customize with AI
 
 This page is also served as raw Markdown at `https://jant.me/docs/theming.md`, so an AI assistant can read Jant's exact variables and dark-mode selectors directly.
 
 Send a prompt like this to Claude, ChatGPT, Claude Code, or Codex (adjust the style description or attach a reference screenshot):
 
 ```text
-Read https://jant.me/docs/theming.md and write Custom CSS for my Jant blog using only the documented CSS variables, data attributes, and dark mode rules: warm paper background, serif body text, subtle link underlines, supporting both light and dark modes. Do not target undocumented internal classes.
+Read https://jant.me/docs/theming.md and https://jant.me/skill.md, and update the Custom CSS for my Jant blog: warm paper background, serif body text, subtle link underlines, supporting both light and dark modes. Apply it directly if you can; otherwise give me the CSS to paste.
 ```
 
-Paste the generated CSS into **Settings → Custom CSS** and save. If your coding agent is already connected via your site's `/skill.md` and an API token, it can update Custom CSS directly through the API.
+Paste the generated CSS into **Settings → Custom CSS** and save. Assistants that can make HTTP or MCP requests follow [`https://jant.me/skill.md`](https://jant.me/skill.md) (or your site's own `/skill.md`) to read and update `CUSTOM_CSS` through the Settings API.
 
 ## Color variables
 

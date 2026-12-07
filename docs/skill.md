@@ -17,7 +17,7 @@ The full HTTP API reference lives at <https://jant.me/docs/API.md>. This skill e
 
 ## Scope and Safety
 
-- Use this skill only for the target site identified below. Do not substitute another site without the user's confirmation.
+- Work only against the user's target Jant site. If no site URL is bound above, confirm the user's site URL before sending any request (never send API requests to `jant.me`). Do not substitute another site without the user's confirmation.
 - Start with read-only inspection when the state of the site or the user's intent is unclear.
 - Get explicit confirmation before bulk publishing, bulk deletion, destructive settings changes, or any action that is difficult to reverse. A request to perform a specific ordinary write, such as publishing one post, already supplies that confirmation.
 - For uncertain or bulk content changes, ask whether to save posts as drafts or publish them immediately.
@@ -142,6 +142,14 @@ Use `PUT /api/posts/:id` to update a post and `DELETE /api/posts/:id` to delete 
 Use `POST /api/upload` for an ordinary single-file script or one-time migration. Use the session-based `/api/uploads` flow for large files, unreliable connections, or clients that need resumable transport. Save the returned `med_*` ID before attaching media to a post.
 
 Use `GET /api/settings` before `PUT /api/settings`. Settings values are strings in the HTTP API; preserve settings outside the user's requested change.
+
+When changing site appearance (`THEME`, `FONT_THEME`, `THEME_MODE`, `CODE_THEME`, `CUSTOM_CSS`, `SHOW_HEADER_AVATAR`):
+
+- Read [Theming](https://jant.me/docs/theming.md) first so you use Jant's documented CSS variables, data attributes, and dual dark-mode selectors. Inspect the live site HTML if a layout change goes beyond the documented variables, and flag any internal selectors that may change across upgrades.
+- Read `GET /api/settings` before writing `CUSTOM_CSS`, and merge with any existing rules instead of overwriting them.
+- If you cannot make authenticated HTTP or MCP calls (or the user asks for CSS only), output the complete CSS and tell them to paste it into **Settings → Custom CSS** (appending if they already have custom rules).
+
+Code injection (**Site Header** / **Site Footer**) is not writable through `/api/settings` by design. When the user asks to embed comments, analytics, fonts, or scripts, read [Code injection](https://jant.me/docs/code-injection.md), output the snippet, and tell them which slot to paste it into under **Settings → Advanced → Code Injection**.
 
 For exact fields, filters, pagination, and response schemas, read the [full HTTP API reference](https://jant.me/docs/API.md).
 
@@ -358,5 +366,7 @@ For MCP, transport and protocol failures use JSON-RPC errors. Tool validation an
 
 - Full HTTP API: <https://jant.me/docs/API.md> — endpoints, fields, filters, and response schemas.
 - Automation overview: <https://jant.me/docs/automation-and-api.md> — tokens, HTTP, MCP, and debugging.
+- Theming and Custom CSS: <https://jant.me/docs/theming.md> — CSS variables, data attributes, and dark-mode selectors.
+- Code injection: <https://jant.me/docs/code-injection.md> — `[data-post-end]` mount slot, canonical Thread paths, and header/footer slots.
 - Round-trip Jant exports: <https://jant.me/docs/export-and-import.md> — use `site export` and `site import` when both ends are Jant.
 - Public documentation index: <https://jant.me/docs/SUMMARY.md>.

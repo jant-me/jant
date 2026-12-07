@@ -137,10 +137,10 @@ Do not use `site snapshot` for hosted migrations. Snapshots require direct datab
 
 ### How do I move my old blog into Jant (WordPress, Tumblr, etc.)?
 
-Jant does not ship a fixed importer because every platform exports differently. Once your Jant site is running, send this prompt to an AI assistant that can run local commands (such as Claude Code or Codex), replacing `example.com` with your site domain:
+Jant does not ship a fixed importer because every platform exports differently. Once your Jant site is running, send this prompt to an AI assistant that can run local commands (such as Claude Code or Codex):
 
 ```text
-Read https://example.com/skill.md and help me move my old blog here.
+Read https://jant.me/skill.md and help me move my old blog to my Jant site.
 ```
 
 The assistant walks through exporting the old blog, requesting an API token, and importing posts and media. See [Export and import § Coming from another blog or CMS](export-and-import.md#coming-from-another-blog-or-cms).
@@ -163,7 +163,7 @@ Yes. Jant supports three entry points:
 
 - **HTTP JSON API**: the default (`POST /api/posts` with a Bearer token) for scripts, scheduled jobs, and integrations.
 - **MCP** (`/api/mcp`): for clients that speak the MCP tool-calling protocol, authenticated via OAuth 2.1 or a Bearer token.
-- **Site skill** (`/skill.md`): give any AI assistant `https://example.com/skill.md` for a site-bound automation guide.
+- **Agent skill** (`skill.md`): give any AI assistant [`https://jant.me/skill.md`](https://jant.me/skill.md), or your site's own `/skill.md` for a site-bound automation guide.
 
 Projects created with `create-jant` include `AGENTS.md` and `examples/agent-content-automation/`. See [Automation and API](automation-and-api.md). With [GitHub sync](github-sync.md) enabled, coding agents can also edit existing posts directly as Markdown in Git.
 

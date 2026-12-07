@@ -25,7 +25,7 @@ Send a prompt like this to Claude, ChatGPT, Claude Code, or Codex (replace the r
 Read https://jant.me/docs/code-injection.md and write a Site Footer snippet for my Jant blog to embed <comment / analytics / widget service>. Mount post-only widgets into [data-post-end], use the canonical path for Threads, and tell me which slot (Site Header or Site Footer) to paste it into.
 ```
 
-Paste the result into **Settings → Advanced → Code Injection** and save. If your coding agent is already connected via your site's `/skill.md` and an API token, it can update the setting directly.
+Paste the result into **Settings → Advanced → Code Injection** and save. Code injection runs scripts on every page, so it is saved through Settings rather than the Settings API.
 
 ## giscus (GitHub Discussions comments)
 

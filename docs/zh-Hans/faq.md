@@ -137,10 +137,10 @@ $10.46 是 Cloudflare 注册和续费一个 `.com` 域名一年的价格。这�
 
 ### 怎么把旧博客的内容迁进来（WordPress、Tumblr 等）？
 
-Jant 不内置固定导入器，因为不同平台的导出格式差异很大。创建好 Jant 站点后，把下面这句话发给能运行本地命令的 AI 助手（如 Claude Code 或 Codex），并将 `example.com` 换成你的站点域名：
+Jant 不内置固定导入器，因为不同平台的导出格式差异很大。创建好 Jant 站点后，把下面这句话发给能运行本地命令的 AI 助手（如 Claude Code 或 Codex）：
 
 ```text
-读取 https://example.com/skill.md 并帮我把旧博客迁移到这里。
+阅读 https://jant.me/skill.md 并帮我把旧博客迁移到我的 Jant 站点。
 ```
 
 AI 助手会引导完成旧博客导出、签发 API 令牌以及导入帖子和媒体。详见[导出与导入 § 从别的博客或 CMS 迁移过来](export-and-import.md#从别的博客或-cms-迁移过来)。
@@ -163,7 +163,7 @@ AI 助手会引导完成旧博客导出、签发 API 令牌以及导入帖子和
 
 - **HTTP JSON API**：默认方式（`POST /api/posts` 配合 Bearer 令牌），适合脚本、定时任务和外部集成。
 - **MCP**（`/api/mcp`）：适合已支持 MCP 工具调用协议的客户端，支持 OAuth 2.1 或 Bearer 令牌认证。
-- **站点 skill**（`/skill.md`）：直接把 `https://example.com/skill.md` 交给 AI 助手获取绑定当前站点的操作指南。
+- **Agent skill**（`skill.md`）：直接把 [`https://jant.me/skill.md`](https://jant.me/skill.md) 或你站点自身的 `/skill.md` 交给 AI 助手即可获取操作指南。
 
 `create-jant` 生成的项目自带 `AGENTS.md` 和 `examples/agent-content-automation/`。详见[自动化与 API](automation-and-api.md)。开启[GitHub 同步](github-sync.md)后，编程助手也可以直接在 Git 仓库中编辑已有帖子的 Markdown。
 

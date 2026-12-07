@@ -753,6 +753,7 @@ export function renderLlmsTxt(options: RenderLlmsTxtOptions): string {
       ? [`Languages: ${allLanguages.join(", ")}.`]
       : []),
     "Any public page on this site supports `Accept: text/markdown` content negotiation as well as an explicit `.md` URL.",
+    `Site owner AI guide (API, MCP, settings, and publishing): [skill.md](${abs("/skill.md")}).`,
   );
 
   lines.push("", "## Start Here");
@@ -826,7 +827,7 @@ export function renderLlmsTxt(options: RenderLlmsTxtOptions): string {
 
   lines.push("", "## Managing This Site (For the Site Owner's AI Assistant)");
   lines.push(
-    `- [Site Skill](${abs("/skill.md")}): Full instructions for publishing, editing, organizing Collections, uploading media, and migrating content.`,
+    `- [Site Skill](${abs("/skill.md")}): Full instructions for publishing, editing, organizing Collections, uploading media, updating site settings (including Custom CSS), and migrating content.`,
   );
   lines.push(
     `- **Authenticated MCP**: \`POST ${abs("/api/mcp")}\` — supports OAuth 2.1 discovery (\`${abs("/.well-known/oauth-protected-resource")}\`) and API Bearer tokens.`,

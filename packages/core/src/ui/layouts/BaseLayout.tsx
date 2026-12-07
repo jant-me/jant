@@ -594,6 +594,11 @@ export const BaseLayout: FC<PropsWithChildren<BaseLayoutProps>> = ({
           {markdownHref && (
             <link rel="alternate" type="text/markdown" href={markdownHref} />
           )}
+          <link
+            rel="describedby"
+            type="text/markdown"
+            href={toPublicPath("/skill.md", sitePathPrefix)}
+          />
           {IS_VITE_DEV && (
             <script type="module" src={assetPath("/@vite/client")} />
           )}

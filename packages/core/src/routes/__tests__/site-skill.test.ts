@@ -73,6 +73,8 @@ describe("GET /skill.md", () => {
     expect(markdown).not.toContain("## If You Need to Start Over");
     expect(markdown).toContain('"url": "https://example.com/post"');
     expect(markdown).toContain("https://jant.me/docs/API.md");
+    expect(markdown).toContain("https://jant.me/docs/theming.md");
+    expect(markdown).toContain("https://jant.me/docs/code-injection.md");
   });
 
   it("uses the configured canonical URL and path prefix in single-site mode", async () => {

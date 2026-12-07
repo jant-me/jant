@@ -270,6 +270,9 @@ describe("AI agent-ready surface", () => {
     expect(homeHtml).toContain(
       '<link rel="alternate" type="text/markdown" href="/latest.md"/>',
     );
+    expect(homeHtml).toContain(
+      '<link rel="describedby" type="text/markdown" href="/skill.md"/>',
+    );
   });
 
   it("serves native Markdown via Accept: text/markdown and explicit .md routes across posts, threads, collections, and /llms.txt", async () => {

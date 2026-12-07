@@ -8,18 +8,18 @@ Projects created with `create-jant` include `AGENTS.md` (which points agents at 
 
 - **HTTP JSON API** — the default choice for scripts, scheduled jobs, external integrations, and bulk operations.
 - **MCP** (`/api/mcp` and `/api/public/mcp`) — for clients that already speak the MCP tool-calling protocol and want Jant exposed as a tool set.
-- **AI assistant via `/skill.md`** — for an AI assistant working with a specific site. Give it `https://example.com/skill.md` for a site-bound guide to reading, publishing, organizing, and migrating content. To migrate from another blog, see [Export and import](export-and-import.md#coming-from-another-blog-or-cms).
+- **AI assistant via `skill.md`** — give an assistant [`https://jant.me/skill.md`](https://jant.me/skill.md) (or your site's own `/skill.md` for a copy bound to its URL) to read, publish, organize, customize, or migrate content. To migrate from another blog, see [Export and import](export-and-import.md#coming-from-another-blog-or-cms).
 - **Local CLI** — for setup, migrations, deployment, password resets, snapshots, and database exports (`setup`, `migrate`, `deploy`, `reset-password`, `site export`, `site import`, `site snapshot`, `db export`). `site export` and `site import` call the site's HTTP API with an API token; the other commands read and write the database directly. See [Command line](cli.md).
 
 ## Connect an AI assistant
 
-If you want a coding or writing assistant to publish posts, organize collections, or build an automation script against your site, give it your site's `/skill.md` URL:
+If you want a coding or writing assistant to publish posts, organize collections, update appearance settings, or build an automation script against your site, send it [`https://jant.me/skill.md`](https://jant.me/skill.md):
 
 ```text
-Read https://example.com/skill.md and help me set up a script to publish notes to my Jant site. Ask me before writing anything.
+Read https://jant.me/skill.md and help me set up a script to publish notes to my Jant site. Ask me before writing anything.
 ```
 
-Replace `example.com` with your site domain. For writing custom HTTP integrations against the full spec, you can also point the assistant to `https://jant.me/docs/automation-and-api.md` and `https://jant.me/docs/API.md`.
+`skill.md` asks for your site URL before sending requests; every Jant site also serves a site-bound copy at `/skill.md`. For writing custom HTTP integrations against the full spec, you can also point the assistant to `https://jant.me/docs/automation-and-api.md` and `https://jant.me/docs/API.md`.
 
 Every Jant site also publishes machine-readable discovery endpoints automatically:
 

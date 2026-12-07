@@ -27,13 +27,13 @@ All commands below are one-shot operations. For ongoing backups, see [Backups an
 
 ## Coming from another blog or CMS
 
-Jant does not ship per-platform importers for WordPress, Tumblr, Ghost, or other platforms. Instead, hand the migration to an AI coding assistant (such as Claude Code or Codex) using your site's `/skill.md`:
+Jant does not ship per-platform importers for WordPress, Tumblr, Ghost, or other platforms. Instead, hand the migration to an AI coding assistant (such as Claude Code or Codex) with [`https://jant.me/skill.md`](https://jant.me/skill.md):
 
 ```text
-Read https://example.com/skill.md and help me move my old blog here.
+Read https://jant.me/skill.md and help me move my old blog to my Jant site.
 ```
 
-Replace `example.com` with your Jant site. `/skill.md` directs the assistant to inspect your old blog, export its posts and media, and request an [API token](automation-and-api.md) before writing.
+`skill.md` asks for your Jant site URL, directs the assistant to inspect your old blog and export its posts and media, and requests an [API token](automation-and-api.md) before writing. Every Jant site also serves a site-bound copy at `/skill.md`.
 
 For Jant-to-Jant migrations, exports, or snapshot restores, you can also point an AI assistant at this page (`https://jant.me/docs/export-and-import.md`) to run `--dry-run`, verify flags, and handle the commands safely.
 
