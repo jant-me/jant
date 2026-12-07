@@ -6,8 +6,13 @@ vi.mock("@zumer/snapdom", () => ({ snapdom: vi.fn() }));
 
 const { snapdom } = await import("@zumer/snapdom");
 const { __testOnly, prepareShareCard } = await import("../share-capture.js");
-const { cutToScreen, paintPaperShadow, parseBoxShadow, MAX_CARD_HEIGHT } =
-  __testOnly;
+const {
+  captureScale,
+  cutToScreen,
+  paintPaperShadow,
+  parseBoxShadow,
+  MAX_CARD_HEIGHT,
+} = __testOnly;
 
 const LINE_HEIGHT = 30;
 /** The body is 900 px and the card 300 px too tall: 600 px of body fit. */
@@ -449,5 +454,45 @@ describe("capture", () => {
     expect(fills[0]!.color).toBe("rgba(0, 0, 0, 0.35)");
     expect(image.fileName).toBe("hello.png");
     expect(document.querySelector(".share-card-host")).toBeNull();
+  });
+
+  it("keeps uncut cards uncropped and steps down scale for tall trails", async () => {
+    expect(captureScale(540, 1200)).toBe(3);
+    expect(captureScale(540, 3500)).toBe(2);
+    expect(captureScale(540, 8000)).toBe(1.5);
+    expect(captureScale(540, 12000)).toBe(1);
+
+    Object.defineProperty(document, "fonts", {
+      configurable: true,
+      value: [],
+    });
+    vi.stubGlobal("FontFaceSet", class {});
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(540);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
+      3600,
+    );
+
+    const { context } = recordingContext(1080, 7200);
+    const canvas = Object.assign(context.canvas, {
+      getContext: () => context,
+      toBlob: (done: (blob: Blob) => void) => done(new Blob(["png"])),
+    });
+    let usedScale: number | undefined;
+    vi.mocked(snapdom).mockImplementation((async (
+      _el: unknown,
+      opts?: { scale?: number },
+    ) => {
+      usedScale = opts?.scale;
+      return { toCanvas: async () => canvas };
+    }) as unknown as typeof snapdom);
+
+    const prepared = await prepareShareCard(
+      '<div data-share-card data-share-card-uncut data-file-name="wander-trail"><div data-share-card-body><p>Stop 1</p><p>Stop 2</p></div></div>',
+    );
+    expect(prepared.html).not.toContain("share-card-fade");
+
+    const image = await prepared.capture();
+    expect(usedScale).toBe(2);
+    expect(image.fileName).toBe("wander-trail.png");
   });
 });

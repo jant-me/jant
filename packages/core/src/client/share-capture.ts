@@ -26,6 +26,31 @@ const MAX_CARD_HEIGHT = 1170;
  * shrinks the picture starts from a sharper one.
  */
 const SCALE = 3;
+/**
+ * Safe pixel area and edge limits for tall uncut captures (such as multi-stop
+ * Wander trails). WebKit caps a single canvas around 16.7M pixels, and many
+ * GPUs cap canvas dimensions at 16,384 px; stepping scale down keeps long
+ * trails sharp without failing on phones or ultra-long desktop walks.
+ */
+const MAX_UNCUT_CAPTURE_PIXELS = 15_000_000;
+const MAX_UNCUT_CAPTURE_HEIGHT = 16_000;
+const UNCUT_SCALE_STEPS = [3, 2, 1.5, 1] as const;
+
+/** Pick the sharpest scale that fits an uncut card within safe canvas limits. */
+function captureScale(width: number, height: number): number {
+  const safeWidth = Math.max(1, width);
+  const safeHeight = Math.max(1, height);
+  for (const candidate of UNCUT_SCALE_STEPS) {
+    if (
+      safeWidth * safeHeight * candidate * candidate <=
+        MAX_UNCUT_CAPTURE_PIXELS &&
+      safeHeight * candidate <= MAX_UNCUT_CAPTURE_HEIGHT
+    ) {
+      return candidate;
+    }
+  }
+  return 1;
+}
 /** Lines of a paragraph that may run under the fade at the cut. */
 const FADE_MIN_LINES = 3;
 /**
@@ -363,23 +388,29 @@ interface PaperShadow {
   layers: ShadowLayer[];
 }
 
-/** Read the paper's shadow while the page still draws it. */
-function readPaperShadow(card: HTMLElement): PaperShadow | null {
-  const paper = card.querySelector<HTMLElement>(".share-card-paper");
-  if (!paper) return null;
-  const style = getComputedStyle(paper);
-  const layers = parseBoxShadow(style.boxShadow);
-  if (layers.length === 0) return null;
+/** Read every paper sheet's shadow while the page still draws it. */
+function readPaperShadows(card: HTMLElement): PaperShadow[] {
+  const papers = Array.from(
+    card.querySelectorAll<HTMLElement>(".share-card-paper"),
+  );
+  if (papers.length === 0) return [];
   const cardBox = card.getBoundingClientRect();
-  const box = paper.getBoundingClientRect();
-  return {
-    x: box.left - cardBox.left,
-    y: box.top - cardBox.top,
-    width: box.width,
-    height: box.height,
-    radius: Number.parseFloat(style.borderTopLeftRadius) || 0,
-    layers,
-  };
+  const shadows: PaperShadow[] = [];
+  for (const paper of papers) {
+    const style = getComputedStyle(paper);
+    const layers = parseBoxShadow(style.boxShadow);
+    if (layers.length === 0) continue;
+    const box = paper.getBoundingClientRect();
+    shadows.push({
+      x: box.left - cardBox.left,
+      y: box.top - cardBox.top,
+      width: box.width,
+      height: box.height,
+      radius: Number.parseFloat(style.borderTopLeftRadius) || 0,
+      layers,
+    });
+  }
+  return shadows;
 }
 
 /** A rounded rectangle's path; `roundRect` is newer than this needs. */
@@ -414,20 +445,23 @@ function paintPaperShadow(
   context: CanvasRenderingContext2D,
   shadow: PaperShadow,
   scale: number,
+  allPapers: readonly PaperShadow[] = [shadow],
 ): void {
   const { canvas } = context;
   const away = canvas.width + (shadow.width + 200) * scale;
   context.save();
   context.beginPath();
   context.rect(0, 0, canvas.width, canvas.height);
-  roundedRectPath(
-    context,
-    shadow.x * scale,
-    shadow.y * scale,
-    shadow.width * scale,
-    shadow.height * scale,
-    shadow.radius * scale,
-  );
+  for (const paper of allPapers) {
+    roundedRectPath(
+      context,
+      paper.x * scale,
+      paper.y * scale,
+      paper.width * scale,
+      paper.height * scale,
+      paper.radius * scale,
+    );
+  }
   context.clip("evenodd");
   // CSS paints the first layer on top.
   for (const layer of [...shadow.layers].reverse()) {
@@ -497,21 +531,27 @@ export async function prepareShareCard(
     );
     await settle(card);
     const excludedFamilies = unusedFontFamilies();
-    cutToScreen(card);
+    const uncut = card.hasAttribute("data-share-card-uncut");
+    if (!uncut) {
+      cutToScreen(card);
+    }
+    const width = card.offsetWidth;
+    const height = card.offsetHeight;
+    const scale = uncut ? captureScale(width, height) : SCALE;
     return {
       html: card.outerHTML,
-      width: card.offsetWidth,
-      height: card.offsetHeight,
+      width,
+      height,
       dispose,
       async capture() {
         try {
-          const paperShadow = readPaperShadow(card);
+          const paperShadows = readPaperShadows(card);
           host.dataset.capturing = "";
           const canvas = await withTimeout(
             withSettledFontsReady(() =>
               withReadableAssetFetch(async () => {
                 const capture = await snapdom(card, {
-                  scale: SCALE,
+                  scale,
                   dpr: 1,
                   reconcile: true,
                   excludeFonts: { families: excludedFamilies },
@@ -523,8 +563,10 @@ export async function prepareShareCard(
             CAPTURE_TIMEOUT_MS,
           );
           const context = canvas.getContext("2d");
-          if (paperShadow && context) {
-            paintPaperShadow(context, paperShadow, SCALE);
+          if (context) {
+            for (const shadow of paperShadows) {
+              paintPaperShadow(context, shadow, scale, paperShadows);
+            }
           }
           const blob = await canvasToBlob(canvas);
           const { width, height } = canvas;
@@ -548,6 +590,7 @@ export async function prepareShareCard(
 }
 
 export const __testOnly = {
+  captureScale,
   cutToScreen,
   paintPaperShadow,
   parseBoxShadow,

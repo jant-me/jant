@@ -2434,10 +2434,12 @@ export function createPostService(
     async getByIds(ids) {
       const uniqueIds = [...new Set(ids)];
       if (uniqueIds.length === 0) return [];
-      const rows = await db
-        .select(hydratedPostColumns)
-        .from(posts)
-        .where(and(eq(posts.siteId, siteId), inArray(posts.id, uniqueIds)));
+      const rows = await batchQueryRows(uniqueIds, (chunk) =>
+        db
+          .select(hydratedPostColumns)
+          .from(posts)
+          .where(and(eq(posts.siteId, siteId), inArray(posts.id, chunk))),
+      );
       const byId = new Map<string, Post>();
       for (const row of rows) {
         const post = hydratePost(row);

@@ -22,6 +22,7 @@ import { toPlainText } from "../lib/markdown.js";
 import { now } from "../lib/time.js";
 import {
   isListedForReader,
+  isOpenableByReader,
   type Format,
   type WanderAccessMode,
   type WanderNeighborScope,
@@ -95,6 +96,11 @@ export interface WanderForkStepResult {
   forks: WanderForkRef[];
 }
 
+export interface WanderTrailWithForksResult {
+  stops: WanderWalkStop[];
+  forks: WanderForkRef[];
+}
+
 export interface WanderQueryOptions {
   asAuthor: boolean;
   multilingualEnabled: boolean;
@@ -152,6 +158,12 @@ export interface WanderService {
       forkCount?: number;
     },
   ): Promise<WanderForkStepResult | null>;
+  getTrailWithForks(
+    options: WanderQueryOptions & {
+      threadIds: string[];
+      forkCount?: number;
+    },
+  ): Promise<WanderTrailWithForksResult | null>;
   getNextStopWithForks(
     options: WanderQueryOptions & {
       fromThreadId: string;
@@ -1917,6 +1929,56 @@ export function createWanderService(
         stop: { threadId: start.threadId, isOnThisDay, gapSeconds: null },
         forks,
       };
+    },
+
+    async getTrailWithForks(options) {
+      const forkCount = Math.max(1, Math.min(5, options.forkCount ?? 2));
+      const uniqueIds: string[] = [];
+      const seen = new Set<string>();
+      for (const rawId of options.threadIds) {
+        const id = rawId.trim();
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        uniqueIds.push(id);
+        if (uniqueIds.length >= 50) break;
+      }
+      if (uniqueIds.length === 0) return null;
+
+      const meta = await loadWalkMetadata();
+      const resolved: WalkMetaItem[] = [];
+      for (const id of uniqueIds) {
+        const item = meta.get(id);
+        if (!item) continue;
+        if (!options.asAuthor && !isOpenableByReader(item.visibility)) {
+          continue;
+        }
+        if (
+          options.multilingualEnabled &&
+          options.language &&
+          item.language !== options.language
+        ) {
+          continue;
+        }
+        resolved.push(item);
+      }
+      if (resolved.length === 0) return null;
+
+      const stops: WanderWalkStop[] = resolved.map((item, idx) => {
+        const prev = idx > 0 ? resolved[idx - 1] : undefined;
+        return {
+          threadId: item.threadId,
+          isOnThisDay: false,
+          gapSeconds: prev ? item.publishedAt - prev.publishedAt : null,
+        };
+      });
+
+      const excludeSet = new Set(resolved.map((item) => item.threadId));
+      const last = resolved[resolved.length - 1];
+      const forks = last
+        ? await loadForksForStop(last, meta, excludeSet, options, forkCount)
+        : [];
+
+      return { stops, forks };
     },
 
     async getNextStopWithForks(options) {

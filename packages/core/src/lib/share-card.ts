@@ -227,7 +227,10 @@ export function canShareAsImage(
  * Same-origin path for a storage key. `/media/*` and `/sites/*` serve the
  * site's public objects whatever CDN host the timeline links to.
  */
-function storagePath(storageKey: string, sitePathPrefix: string): string {
+export function storagePath(
+  storageKey: string,
+  sitePathPrefix: string,
+): string {
   return toPublicPath(`/${storageKey}`, sitePathPrefix);
 }
 
@@ -238,10 +241,11 @@ function imageSize(item: Media): Pick<ShareCardImage, "width" | "height"> {
     : {};
 }
 
-function cardImages(
+export function cardImages(
   media: Media[],
   previewImageKey: string | null,
   sitePathPrefix: string,
+  maxImages = SHARE_CARD_MAX_IMAGES,
 ): { images: ShareCardImage[]; moreImages: number } {
   const visuals: ShareCardImage[] = [];
   for (const item of media) {
@@ -266,8 +270,8 @@ function cardImages(
     });
   }
   return {
-    images: visuals.slice(0, SHARE_CARD_MAX_IMAGES),
-    moreImages: Math.max(0, visuals.length - SHARE_CARD_MAX_IMAGES),
+    images: visuals.slice(0, maxImages),
+    moreImages: Math.max(0, visuals.length - maxImages),
   };
 }
 
@@ -298,7 +302,10 @@ function withoutExtension(name: string): string {
  * the top of the card; everything else is listed, so a post whose point is
  * a PDF or a recording does not lose it.
  */
-function cardFiles(media: Media[]): {
+export function cardFiles(
+  media: Media[],
+  maxFiles = SHARE_CARD_MAX_FILES,
+): {
   files: ShareCardFile[];
   moreFiles: number;
 } {
@@ -332,8 +339,8 @@ function cardFiles(media: Media[]): {
     }
   }
   return {
-    files: files.slice(0, SHARE_CARD_MAX_FILES),
-    moreFiles: Math.max(0, files.length - SHARE_CARD_MAX_FILES),
+    files: files.slice(0, maxFiles),
+    moreFiles: Math.max(0, files.length - maxFiles),
   };
 }
 
@@ -448,7 +455,7 @@ export function buildShareCardThreadPost(
   };
 }
 
-function quoteSize(text: string): "short" | "medium" | "long" {
+export function quoteSize(text: string): "short" | "medium" | "long" {
   const length = Array.from(text).length;
   if (length <= SHORT_QUOTE_CHARS) return "short";
   if (length > LONG_QUOTE_CHARS) return "long";
@@ -461,7 +468,7 @@ function quoteSize(text: string): "short" | "medium" | "long" {
  * already says it, such as a site named `example.com` at
  * `www.example.com`.
  */
-function toSiteAddress(site: ShareCardSite): string | null {
+export function toSiteAddress(site: ShareCardSite): string | null {
   const url = new URL(buildSiteUrl(site.siteOrigin, site.sitePathPrefix));
   let path = url.pathname;
   try {

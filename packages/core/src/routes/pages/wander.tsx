@@ -19,9 +19,11 @@ import type { AppVariables } from "../../types/app-context.js";
 import type {
   WanderForkRef,
   WanderForkStepResult,
+  WanderTrailWithForksResult,
   WanderWalkResult,
 } from "../../services/wander.js";
 import { getI18n } from "../../i18n/index.js";
+import { ID_PREFIX, isTypeId } from "../../lib/ids.js";
 import { getNavigationData } from "../../lib/navigation.js";
 import { buildPageTitle } from "../../lib/page-title.js";
 import { checkRequestRateLimit } from "../../lib/rate-limit.js";
@@ -29,164 +31,20 @@ import { renderPublicPage } from "../../lib/render.js";
 import { now } from "../../lib/time.js";
 import { assembleTimelineItems } from "../../lib/timeline.js";
 import { canViewWander } from "../../lib/wander-access.js";
+import {
+  formatWanderGap,
+  formatWanderTrailDate,
+} from "../../lib/wander-format.js";
 import { getViewLang, viewBasePath } from "../../lib/view-language.js";
 import { WanderPage } from "../../ui/pages/WanderPage.js";
+
+export { formatWanderGap, formatWanderTrailDate };
 
 type Env = { Bindings: Bindings; Variables: AppVariables };
 
 export const wanderRoutes = new Hono<Env>();
 
 const DAY_SECONDS = 24 * 60 * 60;
-
-/**
- * Format the directional time gap between two connected posts
- * ("3 months earlier", "2 years later", "Same day").
- */
-export function formatWanderGap(c: Context<Env>, gapSeconds: number): string {
-  const i18n = getI18n(c);
-  const isEarlier = gapSeconds < 0;
-  const diffDays = Math.floor(Math.abs(gapSeconds) / DAY_SECONDS);
-  if (diffDays >= 365) {
-    const years = Math.max(1, Math.round(diffDays / 365));
-    if (isEarlier) {
-      return years === 1
-        ? i18n._(
-            msg({
-              message: "1 year earlier",
-              comment:
-                "@context: Time gap on /wander when the next post is 1 year older than the previous one",
-            }),
-          )
-        : i18n._(
-            msg({
-              message: "{count} years earlier",
-              comment:
-                "@context: Time gap on /wander when the next post is multiple years older than the previous one",
-            }),
-            { count: years },
-          );
-    }
-    return years === 1
-      ? i18n._(
-          msg({
-            message: "1 year later",
-            comment:
-              "@context: Time gap on /wander when the next post is 1 year newer than the previous one",
-          }),
-        )
-      : i18n._(
-          msg({
-            message: "{count} years later",
-            comment:
-              "@context: Time gap on /wander when the next post is multiple years newer than the previous one",
-          }),
-          { count: years },
-        );
-  }
-  if (diffDays >= 30) {
-    const months = Math.min(11, Math.max(1, Math.round(diffDays / 30)));
-    if (isEarlier) {
-      return months === 1
-        ? i18n._(
-            msg({
-              message: "1 month earlier",
-              comment:
-                "@context: Time gap on /wander when the next post is 1 month older than the previous one",
-            }),
-          )
-        : i18n._(
-            msg({
-              message: "{count} months earlier",
-              comment:
-                "@context: Time gap on /wander when the next post is multiple months older than the previous one",
-            }),
-            { count: months },
-          );
-    }
-    return months === 1
-      ? i18n._(
-          msg({
-            message: "1 month later",
-            comment:
-              "@context: Time gap on /wander when the next post is 1 month newer than the previous one",
-          }),
-        )
-      : i18n._(
-          msg({
-            message: "{count} months later",
-            comment:
-              "@context: Time gap on /wander when the next post is multiple months newer than the previous one",
-          }),
-          { count: months },
-        );
-  }
-  if (diffDays >= 1) {
-    if (isEarlier) {
-      return diffDays === 1
-        ? i18n._(
-            msg({
-              message: "1 day earlier",
-              comment:
-                "@context: Time gap on /wander when the next post is 1 day older than the previous one",
-            }),
-          )
-        : i18n._(
-            msg({
-              message: "{count} days earlier",
-              comment:
-                "@context: Time gap on /wander when the next post is multiple days older than the previous one",
-            }),
-            { count: diffDays },
-          );
-    }
-    return diffDays === 1
-      ? i18n._(
-          msg({
-            message: "1 day later",
-            comment:
-              "@context: Time gap on /wander when the next post is 1 day newer than the previous one",
-          }),
-        )
-      : i18n._(
-          msg({
-            message: "{count} days later",
-            comment:
-              "@context: Time gap on /wander when the next post is multiple days newer than the previous one",
-          }),
-          { count: diffDays },
-        );
-  }
-  return i18n._(
-    msg({
-      message: "Same day",
-      comment:
-        "@context: Time gap label when two connected posts are from the same day",
-    }),
-  );
-}
-
-/**
- * Format a compact year.month marker for the Wander trail breadcrumb (e.g. "2025.03").
- */
-export function formatWanderTrailDate(
-  timestampSec: number,
-  timeZone: string,
-): string {
-  try {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      year: "numeric",
-      month: "2-digit",
-    }).formatToParts(new Date(timestampSec * 1000));
-    const y = parts.find((p) => p.type === "year")?.value ?? "";
-    const m = parts.find((p) => p.type === "month")?.value ?? "";
-    if (y && m) return `${y}.${m}`;
-  } catch {
-    // Fallback to UTC below.
-  }
-  const date = new Date(timestampSec * 1000);
-  return `${date.getUTCFullYear()}.${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
-}
 
 /**
  * Format the quiet opening temporal coordinate for the first stop on `/wander`
@@ -484,6 +342,131 @@ export async function hydrateWanderWalk(
 }
 
 /**
+ * Parse `?trail=id1,id2,...` into deduplicated post TypeIDs (capped at 50).
+ */
+function parseTrailQuery(raw: string | undefined): string[] {
+  if (!raw) return [];
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const part of raw.split(",")) {
+    const id = part.trim();
+    if (!id || seen.has(id) || !isTypeId(id, ID_PREFIX.post)) continue;
+    seen.add(id);
+    ids.push(id);
+    if (ids.length >= 50) break;
+  }
+  return ids;
+}
+
+/**
+ * Hydrate a multi-stop `WanderTrailWithForksResult` (all walked stops + next
+ * fork cards after the last stop) in one batched `assembleTimelineItems` pass.
+ */
+export async function hydrateWanderTrail(
+  c: Context<Env>,
+  result: WanderTrailWithForksResult | null,
+): Promise<WanderWalkView | null> {
+  if (!result || result.stops.length === 0) return null;
+
+  const stopIds = result.stops.map((s) => s.threadId);
+  const forkIds = result.forks.map((f) => f.threadId);
+  const fetched = await c.var.services.posts.getByIds([...stopIds, ...forkIds]);
+  const postById = new Map(fetched.map((post) => [post.id, post]));
+
+  const stopEntries: Array<{
+    post: Post;
+    isOnThisDay: boolean;
+    gapSeconds: number | null;
+  }> = [];
+  for (const stop of result.stops) {
+    const post = postById.get(stop.threadId);
+    if (!post) continue;
+    stopEntries.push({
+      post,
+      isOnThisDay: stop.isOnThisDay,
+      gapSeconds: stop.gapSeconds,
+    });
+  }
+  if (stopEntries.length === 0) return null;
+
+  const forkEntries: Array<{ post: Post; gapSeconds: number }> = [];
+  for (const ref of result.forks) {
+    const post = postById.get(ref.threadId);
+    if (!post) continue;
+    forkEntries.push({ post, gapSeconds: ref.gapSeconds });
+  }
+
+  const allPosts = [
+    ...stopEntries.map((e) => e.post),
+    ...forkEntries.map((e) => e.post),
+  ];
+  const items = await assembleTimelineItems(c, allPosts);
+  const timeZone = c.var.appConfig.timeZone;
+
+  const stops: WanderStopView[] = [];
+  for (let i = 0; i < stopEntries.length; i += 1) {
+    const entry = stopEntries[i];
+    const item = items[i];
+    if (!entry || !item) continue;
+    const publishedAt = entry.post.publishedAt ?? entry.post.createdAt;
+    const gapSeconds = entry.gapSeconds;
+    const absGapDays =
+      gapSeconds != null ? Math.floor(Math.abs(gapSeconds) / DAY_SECONDS) : 0;
+    const gapDirection: WanderStopView["gapDirection"] =
+      gapSeconds == null
+        ? undefined
+        : absGapDays < 1
+          ? "same"
+          : gapSeconds < 0
+            ? "earlier"
+            : "later";
+    stops.push({
+      threadId: entry.post.threadId,
+      publishedAt,
+      item,
+      isOnThisDay: entry.isOnThisDay,
+      gapLabel: gapSeconds != null ? formatWanderGap(c, gapSeconds) : null,
+      gapDirection,
+      shortLabel: buildShortStopLabel(entry.post),
+      altFork: null,
+      trailDateLabel: formatWanderTrailDate(publishedAt, timeZone),
+      openingMetaLabel: formatWanderOpeningMeta(
+        c,
+        publishedAt,
+        entry.isOnThisDay,
+      ),
+    });
+  }
+  if (stops.length === 0) return null;
+
+  const forks: WanderForkView[] = [];
+  for (let i = 0; i < forkEntries.length; i += 1) {
+    const entry = forkEntries[i];
+    const item = items[stopEntries.length + i];
+    if (!entry || !item) continue;
+    const absGapDays = Math.floor(Math.abs(entry.gapSeconds) / DAY_SECONDS);
+    const gapDirection: WanderForkView["gapDirection"] =
+      absGapDays < 1 ? "same" : entry.gapSeconds < 0 ? "earlier" : "later";
+    const publishedAt = entry.post.publishedAt ?? entry.post.createdAt;
+    forks.push({
+      threadId: entry.post.threadId,
+      publishedAt,
+      item,
+      gapLabel: formatWanderGap(c, entry.gapSeconds),
+      gapDirection,
+      trailDateLabel: formatWanderTrailDate(publishedAt, timeZone),
+      shortLabel: buildShortStopLabel(entry.post),
+    });
+  }
+
+  return {
+    stops,
+    forks,
+    hasMore: forks.length > 0,
+  };
+}
+
+/**
  * Render `/wander` (and language-prefixed `/:lang/wander`).
  */
 export async function renderWanderPage(c: Context<Env>): Promise<Response> {
@@ -506,32 +489,70 @@ export async function renderWanderPage(c: Context<Env>): Promise<Response> {
   }
 
   c.set("viewTarget", { kind: "path" });
+  const trailIds = parseTrailQuery(c.req.query("trail"));
   const fromThreadId = c.req.query("from")?.trim() || undefined;
   const viewLang = getViewLang(c);
   const effectiveLang = appConfig.multilingualEnabled
     ? (viewLang ?? appConfig.siteLanguage)
     : undefined;
 
-  const [navData, initialStep] = await Promise.all([
-    getNavigationData(c),
-    c.var.services.wander.getInitialStopWithForks({
-      asAuthor: isAuthenticated,
-      multilingualEnabled: appConfig.multilingualEnabled,
-      language: effectiveLang,
-      timeZone: appConfig.timeZone,
-      fromThreadId,
-      forkCount: 2,
-    }),
-  ]);
+  let walk: WanderWalkView | null;
+  let navData: Awaited<ReturnType<typeof getNavigationData>>;
 
-  const hydrated = await hydrateWanderForkStep(c, initialStep);
-  const walk: WanderWalkView | null = hydrated
-    ? {
-        stops: [hydrated.stop],
-        forks: hydrated.forks,
-        hasMore: hydrated.forks.length > 0,
-      }
-    : null;
+  if (trailIds.length > 0) {
+    const [nav, trailResult] = await Promise.all([
+      getNavigationData(c),
+      c.var.services.wander.getTrailWithForks({
+        asAuthor: isAuthenticated,
+        multilingualEnabled: appConfig.multilingualEnabled,
+        language: effectiveLang,
+        timeZone: appConfig.timeZone,
+        threadIds: trailIds,
+        forkCount: 2,
+      }),
+    ]);
+    navData = nav;
+    walk = await hydrateWanderTrail(c, trailResult);
+    if (!walk) {
+      const initialStep = await c.var.services.wander.getInitialStopWithForks({
+        asAuthor: isAuthenticated,
+        multilingualEnabled: appConfig.multilingualEnabled,
+        language: effectiveLang,
+        timeZone: appConfig.timeZone,
+        fromThreadId,
+        forkCount: 2,
+      });
+      const hydrated = await hydrateWanderForkStep(c, initialStep);
+      walk = hydrated
+        ? {
+            stops: [hydrated.stop],
+            forks: hydrated.forks,
+            hasMore: hydrated.forks.length > 0,
+          }
+        : null;
+    }
+  } else {
+    const [nav, initialStep] = await Promise.all([
+      getNavigationData(c),
+      c.var.services.wander.getInitialStopWithForks({
+        asAuthor: isAuthenticated,
+        multilingualEnabled: appConfig.multilingualEnabled,
+        language: effectiveLang,
+        timeZone: appConfig.timeZone,
+        fromThreadId,
+        forkCount: 2,
+      }),
+    ]);
+    navData = nav;
+    const hydrated = await hydrateWanderForkStep(c, initialStep);
+    walk = hydrated
+      ? {
+          stops: [hydrated.stop],
+          forks: hydrated.forks,
+          hasMore: hydrated.forks.length > 0,
+        }
+      : null;
+  }
 
   const i18n = getI18n(c);
   const wanderTitle = i18n._(

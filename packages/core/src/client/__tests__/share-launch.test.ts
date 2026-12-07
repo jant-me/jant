@@ -184,3 +184,29 @@ describe("openShareImage", () => {
     expect(dialog()?.open).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("openWanderShareImage", () => {
+  it("POSTs the walked thread IDs to /_/share-wander and opens the share dialog", async () => {
+    const { openWanderShareImage } = await import("../share-launch.js");
+
+    const opening = openWanderShareImage(["pst_1", "pst_2"], {
+      lang: "zh-Hans",
+    });
+    await vi.waitFor(() => expect(linked).toHaveLength(1));
+    linked[0]!.dispatchEvent(new Event("load"));
+    await opening;
+
+    expect(fetch).toHaveBeenCalledWith(
+      "/_/share-wander",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          threadIds: ["pst_1", "pst_2"],
+          lang: "zh-Hans",
+        }),
+      }),
+    );
+    expect(dialog()?.open).toHaveBeenCalledTimes(1);
+  });
+});

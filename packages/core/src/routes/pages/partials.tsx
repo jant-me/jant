@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import { I18nProvider } from "../../i18n/index.js";
 import { parseIdParam } from "../../lib/errors.js";
 import { ID_PREFIX } from "../../lib/ids.js";
@@ -6,9 +7,15 @@ import {
   assemblePostCardView,
   assemblePostPageDisplay,
 } from "../../lib/post-display.js";
+import { checkRequestRateLimit } from "../../lib/rate-limit.js";
 import { assembleShareCard } from "../../lib/share-card.js";
+import {
+  assembleWanderShareCard,
+  WANDER_SHARE_MAX_STOPS,
+} from "../../lib/wander-share-card.js";
 import { assembleTimelineItem } from "../../lib/timeline.js";
 import { ShareCard } from "../../ui/share/ShareCard.js";
+import { WanderShareCard } from "../../ui/share/WanderShareCard.js";
 import { renderIconsInline } from "../../ui/shared/icon-collector.js";
 import { TimelineFeedItemContent } from "../../ui/feed/TimelineFeed.js";
 import { TimelineItemFromPost } from "../../ui/feed/TimelineItem.js";
@@ -154,6 +161,58 @@ partialPageRoutes.get("/_/share-card/:postId", async (c) => {
       </I18nProvider>
     ).toString(),
   );
+  return c.html(html);
+});
+
+const WanderShareRequestSchema = z.object({
+  threadIds: z.array(z.string()).min(1).max(WANDER_SHARE_MAX_STOPS),
+  lang: z.string().optional(),
+});
+
+/**
+ * The trail card "Share as image" captures on `/wander`: takes the ordered
+ * thread IDs walked so far, filters to reader-openable published stops, and
+ * renders the mounted Wander folio with inline icons.
+ */
+partialPageRoutes.post("/_/share-wander", async (c) => {
+  const { appConfig, isAuthenticated } = c.var;
+  const { searchPerMinute } = appConfig.rateLimit;
+  if (!isAuthenticated && searchPerMinute > 0) {
+    const rateLimit = await checkRequestRateLimit(c, {
+      name: "wander",
+      limit: searchPerMinute,
+      windowSec: 60,
+    });
+    if (!rateLimit.ok) {
+      c.header("Retry-After", String(rateLimit.retryAfterSec));
+      return c.json({ error: "Too many requests" }, 429);
+    }
+  }
+
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return c.json({ error: "Invalid request body" }, 400);
+  }
+  const parsed = WanderShareRequestSchema.safeParse(body);
+  if (!parsed.success) {
+    return c.json({ error: "Invalid Wander trail" }, 400);
+  }
+
+  const card = await assembleWanderShareCard(c, parsed.data.threadIds, {
+    lang: parsed.data.lang,
+  });
+  if (!card) return c.notFound();
+
+  const html = renderIconsInline(() =>
+    (
+      <I18nProvider c={c}>
+        <WanderShareCard card={card} />
+      </I18nProvider>
+    ).toString(),
+  );
+  c.header("Cache-Control", "private, no-store");
   return c.html(html);
 });
 

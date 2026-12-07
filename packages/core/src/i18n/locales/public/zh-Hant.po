@@ -40,13 +40,18 @@ msgstr ""
 msgid "{count, plural, one {Found # result} other {Found # results}}"
 msgstr ""
 
+#. @context: Total time span label on a Wander share card when stops span multiple days
+#: src/lib/wander-format.ts
+msgid "{count} days"
+msgstr "{count} 天"
+
 #. @context: Time gap on /wander when the next post is multiple days older than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "{count} days earlier"
 msgstr "早 {count} 天"
 
 #. @context: Time gap on /wander when the next post is multiple days newer than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "{count} days later"
 msgstr "晚 {count} 天"
 
@@ -55,18 +60,23 @@ msgstr "晚 {count} 天"
 msgid "{count} images couldn't be saved to your library — their original links were kept."
 msgstr "有 {count} 張圖片無法轉存到你的媒體庫，已保留原連結。"
 
+#. @context: Total time span label on a Wander share card when stops span multiple months
+#: src/lib/wander-format.ts
+msgid "{count} months"
+msgstr "{count} 個月"
+
 #. @context: Relative age of the opening post on /wander when written multiple months ago
 #: src/routes/pages/wander.tsx
 msgid "{count} months ago"
 msgstr "{count} 個月前"
 
 #. @context: Time gap on /wander when the next post is multiple months older than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "{count} months earlier"
 msgstr "早 {count} 個月"
 
 #. @context: Time gap on /wander when the next post is multiple months newer than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "{count} months later"
 msgstr "晚 {count} 個月"
 
@@ -75,18 +85,30 @@ msgstr "晚 {count} 個月"
 msgid "{count} of {total} threads"
 msgstr ""
 
+#. @context: Quiet stop count beside the bottom Share button on /wander
+#. @context: Stop count on a Wander share card with multiple stops
+#: src/lib/wander-share-card.ts
+#: src/ui/pages/WanderPage.tsx
+msgid "{count} stops"
+msgstr "{count} 站"
+
+#. @context: Total time span label on a Wander share card when stops span multiple years
+#: src/lib/wander-format.ts
+msgid "{count} years"
+msgstr "{count} 年"
+
 #. @context: Relative age of the opening post on /wander when written multiple years ago
 #: src/routes/pages/wander.tsx
 msgid "{count} years ago"
 msgstr "{count} 年前"
 
 #. @context: Time gap on /wander when the next post is multiple years older than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "{count} years earlier"
 msgstr "早 {count} 年"
 
 #. @context: Time gap on /wander when the next post is multiple years newer than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "{count} years later"
 msgstr "晚 {count} 年"
 
@@ -125,15 +147,25 @@ msgstr ""
 msgid "+ Year"
 msgstr ""
 
+#. @context: Total time span label on a Wander share card when stops span 1 day
+#: src/lib/wander-format.ts
+msgid "1 day"
+msgstr "1 天"
+
 #. @context: Time gap on /wander when the next post is 1 day older than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "1 day earlier"
 msgstr "早 1 天"
 
 #. @context: Time gap on /wander when the next post is 1 day newer than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "1 day later"
 msgstr "晚 1 天"
+
+#. @context: Total time span label on a Wander share card when stops span 1 month
+#: src/lib/wander-format.ts
+msgid "1 month"
+msgstr "1 個月"
 
 #. @context: Relative age of the opening post on /wander when written 1 month ago
 #: src/routes/pages/wander.tsx
@@ -141,14 +173,24 @@ msgid "1 month ago"
 msgstr "1 個月前"
 
 #. @context: Time gap on /wander when the next post is 1 month older than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "1 month earlier"
 msgstr "早 1 個月"
 
 #. @context: Time gap on /wander when the next post is 1 month newer than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "1 month later"
 msgstr "晚 1 個月"
+
+#. @context: Stop count on a Wander share card with 1 stop
+#: src/lib/wander-share-card.ts
+msgid "1 stop"
+msgstr "1 站"
+
+#. @context: Total time span label on a Wander share card when stops span 1 year
+#: src/lib/wander-format.ts
+msgid "1 year"
+msgstr "1 年"
 
 #. @context: Relative age of the opening post on /wander when written 1 year ago
 #: src/routes/pages/wander.tsx
@@ -156,12 +198,12 @@ msgid "1 year ago"
 msgstr "1 年前"
 
 #. @context: Time gap on /wander when the next post is 1 year older than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "1 year earlier"
 msgstr "早 1 年"
 
 #. @context: Time gap on /wander when the next post is 1 year newer than the previous one
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "1 year later"
 msgstr "晚 1 年"
 
@@ -2268,7 +2310,7 @@ msgid "RSS feed for this view"
 msgstr ""
 
 #. @context: Time gap label when two connected posts are from the same day
-#: src/routes/pages/wander.tsx
+#: src/lib/wander-format.ts
 msgid "Same day"
 msgstr ""
 
@@ -2362,6 +2404,16 @@ msgstr ""
 msgctxt "nav"
 msgid "Settings"
 msgstr ""
+
+#. @context: Control at the bottom of /wander to export the walked trail as a shareable image
+#: src/ui/pages/WanderPage.tsx
+msgid "Share as image"
+msgstr "分享為圖片"
+
+#. @context: Tooltip for the Share trail button on /wander
+#: src/ui/pages/WanderPage.tsx
+msgid "Share this trail as an image"
+msgstr "將這段漫遊產生分享圖"
 
 #. @context: Usage label for the social preview image asset card
 #: src/ui/pages/BrandPage.tsx
@@ -2998,7 +3050,9 @@ msgid "Visibility"
 msgstr ""
 
 #. @context: Browser page title for the Wander page
+#. @context: Heading on the Wander trail share image card
 #. @context: Page heading for the Wander page
+#: src/lib/wander-share-card.ts
 #: src/routes/pages/wander.tsx
 #: src/ui/pages/WanderPage.tsx
 msgid "Wander"

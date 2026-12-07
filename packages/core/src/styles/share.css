@@ -879,6 +879,304 @@
     );
   }
 
+  /* ==========================================================================
+     Wander Trail Share Card — Floating Stationery Cards on One Warm Mat
+     ========================================================================== */
+
+  .share-card-wander {
+    padding: 38px 32px 34px;
+    /* Slightly tighter lift than single-post card so stacked cards float
+       cleanly without muddying the delicate connector line between them. */
+    --share-card-paper-shadow:
+      0 1px 2px rgb(0 0 0 / 0.045), 0 12px 28px -16px rgb(0 0 0 / 0.26);
+  }
+
+  /* Centered chapbook masthead on the mat, aligned to the same vertical silk
+     thread that links the cards below. */
+  .share-wander-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    margin: 0 0 8px;
+  }
+
+  .share-wander-mark {
+    width: 18px;
+    height: 18px;
+    color: color-mix(
+      in oklch,
+      var(--site-accent) 62%,
+      var(--site-text-primary)
+    );
+    opacity: 0.72;
+  }
+
+  .share-wander-title {
+    margin: 8px 0 0;
+    font-family: var(--font-heading);
+    font-size: 26px;
+    font-weight: var(--type-heading-weight);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: color-mix(in oklch, var(--site-text-primary) 88%, transparent);
+  }
+
+  .share-wander-meta {
+    margin-top: 6px;
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: var(--fw-medium);
+    line-height: 1.35;
+    letter-spacing: 0.05em;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in oklch, var(--site-text-primary) 52%, transparent);
+  }
+
+  .share-wander-head-stem {
+    display: block;
+    width: 1px;
+    height: 20px;
+    margin-top: 14px;
+    background: color-mix(in oklch, var(--site-text-primary) 22%, transparent);
+  }
+
+  .share-wander-trail {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .share-wander-entry {
+    display: block;
+  }
+
+  /* Quiet centered silk-thread connector floating directly on the mat */
+  .share-wander-connector {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 8px 0;
+  }
+
+  .share-wander-connector-line {
+    display: block;
+    width: 1px;
+    height: 22px;
+    background: color-mix(in oklch, var(--site-text-primary) 22%, transparent);
+  }
+
+  .share-wander-gap {
+    padding: 6px 0;
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: var(--fw-medium);
+    line-height: 1.35;
+    letter-spacing: 0.03em;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in oklch, var(--site-text-primary) 56%, transparent);
+  }
+
+  /* Each stop is a crisp, full-width sheet of paper resting on the mat */
+  .share-wander-card-inner {
+    padding: 24px 28px 26px;
+  }
+
+  .share-wander-images + .share-wander-card-inner {
+    padding-top: 20px;
+  }
+
+  .share-wander-stop-date {
+    font-family: var(--font-ui);
+    font-size: 12px;
+    font-weight: var(--fw-medium);
+    line-height: 1.4;
+    letter-spacing: 0.04em;
+    font-variant-numeric: tabular-nums;
+    color: color-mix(in oklch, var(--site-text-secondary) 85%, transparent);
+  }
+
+  .share-wander-stop-title,
+  .share-wander-link-title {
+    margin: 10px 0 10px;
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: var(--type-heading-weight);
+    line-height: 1.32;
+    color: var(--site-reading-title);
+  }
+
+  .share-wander-link {
+    margin-top: 10px;
+  }
+
+  .share-wander-link-domain {
+    font-size: 12.5px;
+  }
+
+  .share-wander-link-domain svg {
+    width: 13px;
+    height: 13px;
+  }
+
+  .share-wander-link-title {
+    margin: 6px 0 0;
+  }
+
+  .share-wander-link + .share-wander-stop-body {
+    margin-top: 12px;
+  }
+
+  .share-wander-quote {
+    margin: 12px 0 0;
+  }
+
+  .share-wander-quote-mark {
+    width: 18px;
+    color: color-mix(in oklch, var(--site-accent) 26%, var(--share-card-paper));
+  }
+
+  .share-wander-quote-text {
+    margin: 10px 0 0;
+    font-family: var(--font-serif);
+    font-size: 19px;
+    line-height: 1.75;
+    letter-spacing: 0.01em;
+    white-space: pre-line;
+    color: var(--site-reading-title);
+  }
+
+  .share-wander-quote-text[data-size="short"] {
+    font-size: 22px;
+    line-height: 1.65;
+  }
+
+  .share-wander-quote-text[data-size="long"] {
+    font-size: 17.5px;
+    line-height: 1.82;
+  }
+
+  .share-wander-quote-source {
+    margin-top: 14px;
+    font-size: 13px;
+  }
+
+  .share-wander-quote + .share-wander-stop-body {
+    margin-top: 18px;
+    padding-top: 14px;
+    border-top: 1px solid
+      color-mix(in oklch, var(--site-divider) 65%, transparent);
+    font-size: 14.5px;
+    line-height: 1.76;
+    color: var(--site-text-secondary);
+  }
+
+  .share-wander-stop-body {
+    margin-top: 10px;
+    font-size: 16px;
+    line-height: 1.82;
+  }
+
+  .share-card-wander:not(:lang(zh), :lang(ja), :lang(ko))
+    .share-wander-stop-body {
+    line-height: 1.68;
+  }
+
+  .share-wander-stop-body :is(p, ul, ol, pre, table) {
+    margin: 0 0 11px;
+  }
+
+  .share-wander-stop-body :is(h1, h2, h3, h4, h5, h6) {
+    margin: 16px 0 6px;
+    font-size: 17.5px;
+  }
+
+  .share-wander-stop-body blockquote {
+    margin: 12px 0;
+    padding-left: 12px;
+  }
+
+  .share-wander-stop-body pre {
+    padding: 10px 12px;
+  }
+
+  /* Full-bleed images across the top of a stop card, matching single-post cards */
+  .share-wander-images[data-count="1"] img {
+    max-height: 240px;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .share-wander-images[data-count="2"] .share-card-image {
+    aspect-ratio: 4 / 3;
+  }
+
+  .share-wander-images[data-count="3"] {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .share-wander-images[data-count="3"] .share-card-image:first-child {
+    grid-column: auto;
+    aspect-ratio: 1;
+  }
+
+  .share-wander-images .share-card-play {
+    width: 44px;
+    height: 44px;
+  }
+
+  .share-wander-images .share-card-play svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .share-wander-images .share-card-more-images {
+    font-size: 20px;
+  }
+
+  .share-wander-files {
+    margin-top: 14px;
+    gap: 8px;
+  }
+
+  .share-wander-files .share-card-file {
+    padding: 9px 11px;
+    gap: 11px;
+    border-radius: 10px;
+  }
+
+  .share-wander-files .share-card-file-format {
+    width: 34px;
+    height: 42px;
+    font-size: 9.5px;
+  }
+
+  .share-wander-files .share-card-file-title {
+    font-size: 14px;
+  }
+
+  /* Colophon directly on the warm mat below the last paper card */
+  .share-wander-foot {
+    margin: 26px 4px 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .share-wander-avatar {
+    background: var(--share-card-paper);
+  }
+
+  .share-wander-address {
+    color: color-mix(in oklch, var(--site-text-primary) 58%, transparent);
+  }
+
+  .share-wander-qr {
+    width: 78px;
+    height: 78px;
+    padding: 5px;
+    border-radius: 8px;
+  }
+
   /* Where the card is laid out for the capture: in the page, so it takes the
      page's theme and fonts, but far off screen. */
   .share-card-host {
@@ -943,6 +1241,7 @@
     --share-dialog-sheen: rgb(255 255 255 / 0.4);
 
     position: relative;
+    align-self: start;
     width: 100%;
     aspect-ratio: 540 / 700;
     overflow: hidden;

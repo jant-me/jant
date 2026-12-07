@@ -145,6 +145,35 @@
       opacity 0.16s ease;
   }
 
+  .wander-trail-share {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    width: var(--layout-reading-width);
+    max-width: 100%;
+    margin-top: 2.75rem;
+    padding-top: 1.4rem;
+    border-top: 1px solid
+      color-mix(in srgb, var(--site-divider) 78%, transparent);
+  }
+
+  .wander-trail-share[hidden] {
+    display: none;
+  }
+
+  .wander-trail-share-count {
+    font-family: var(--font-ui);
+    font-size: var(--type-xs);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    color: var(--site-reading-meta);
+  }
+
+  .wander-eyebrow-action[hidden] {
+    display: none;
+  }
+
   .wander-eyebrow-action:hover:not(:disabled) {
     border-color: color-mix(in srgb, var(--site-text-primary) 28%, transparent);
     background: color-mix(

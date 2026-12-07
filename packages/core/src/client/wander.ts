@@ -13,6 +13,7 @@
  */
 
 import { hydratePartial } from "./hydrate-partial.js";
+import { openWanderShareImage, warmShareImage } from "./share-launch.js";
 
 const SEEN_STORAGE_KEY = "jant:wander:seen";
 const MAX_SEEN = 80;
@@ -136,6 +137,7 @@ function initWanderPage(): void {
   ).replace(/\/+$/, "");
 
   let busy = false;
+  let shareWarmed = false;
   // Track fork IDs already skipped on the current stop so "Other paths" deals fresh cards.
   const skippedForksForStop = new Set<string>();
 
@@ -256,11 +258,32 @@ function initWanderPage(): void {
     breadcrumb.replaceChildren(frag);
   }
 
+  function syncShareButton(): void {
+    const shareBar = rootEl.querySelector<HTMLElement>(
+      "[data-wander-share-bar]",
+    );
+    if (!shareBar) return;
+    const count = getStops().length;
+    const canShare = count >= 2;
+    shareBar.hidden = !canShare;
+    const countEl = shareBar.querySelector<HTMLElement>(
+      "[data-wander-share-count]",
+    );
+    if (countEl) {
+      const tpl = countEl.dataset.template || "__COUNT__ stops";
+      countEl.textContent = tpl.replace("__COUNT__", String(count));
+    }
+    if (canShare && !shareWarmed) {
+      shareWarmed = true;
+      warmShareImage();
+    }
+  }
+
   function setBusy(state: boolean, activeEl?: HTMLElement | null): void {
     busy = state;
     rootEl
       .querySelectorAll<HTMLButtonElement>(
-        "[data-wander-shuffle], [data-wander-refresh-forks], [data-wander-alt]",
+        "[data-wander-shuffle], [data-wander-share], [data-wander-refresh-forks], [data-wander-alt]",
       )
       .forEach((btn) => {
         btn.disabled = state;
@@ -278,7 +301,12 @@ function initWanderPage(): void {
       });
   }
 
-  observeStops(getStops());
+  const initialStops = getStops();
+  observeStops(initialStops);
+  if (initialStops.length > 1) {
+    renderBreadcrumb();
+  }
+  syncShareButton();
   window.requestAnimationFrame(() => syncForkCardOverflows(forksSlotEl));
 
   function collectTrailAndAltIds(
@@ -376,6 +404,7 @@ function initWanderPage(): void {
       replaced = true;
 
       renderBreadcrumb();
+      syncShareButton();
 
       const arrived = newStops[0];
       if (arrived) {
@@ -467,6 +496,7 @@ function initWanderPage(): void {
       hydrateForksSlot(nextForks);
 
       renderBreadcrumb();
+      syncShareButton();
 
       const arrived = newStops[0];
       if (arrived) {
@@ -597,6 +627,7 @@ function initWanderPage(): void {
       hydrateForksSlot(nextForks);
 
       renderBreadcrumb();
+      syncShareButton();
 
       // Only scroll back to the top if the reader has scrolled down;
       // when already near the top, leave scrollY untouched so the Shuffle
@@ -668,6 +699,20 @@ function initWanderPage(): void {
     );
     if (refreshBtn && !busy) {
       void handleRefreshForks(refreshBtn);
+      return;
+    }
+
+    const shareEl = target.closest<HTMLButtonElement>("[data-wander-share]");
+    if (shareEl && !busy) {
+      const threadIds = getStops()
+        .map((el) => el.dataset.wanderStop ?? "")
+        .filter(Boolean);
+      if (threadIds.length > 0) {
+        void openWanderShareImage(threadIds, {
+          lang: lang || undefined,
+          returnFocus: shareEl,
+        });
+      }
       return;
     }
 

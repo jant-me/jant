@@ -48,6 +48,28 @@ function ShuffleIcon({ class: className = "" }: { class?: string }) {
   );
 }
 
+function ShareTrailIcon({ class: className = "" }: { class?: string }) {
+  return (
+    <svg
+      class={className}
+      xmlns="http://www.w3.org/2000/svg"
+      width="13"
+      height="13"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 2v13" />
+      <path d="m16 6-4-4-4 4" />
+      <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8" />
+    </svg>
+  );
+}
+
 function RefreshIcon({ class: className = "" }: { class?: string }) {
   return (
     <svg
@@ -398,6 +420,30 @@ export const WanderPage: FC<WanderPageProps> = ({
       comment: "@context: Tooltip for the Shuffle control on the Wander page",
     }),
   );
+  const shareLabel = i18n._(
+    msg({
+      message: "Share as image",
+      comment:
+        "@context: Control at the bottom of /wander to export the walked trail as a shareable image",
+    }),
+  );
+  const shareTitle = i18n._(
+    msg({
+      message: "Share this trail as an image",
+      comment: "@context: Tooltip for the Share trail button on /wander",
+    }),
+  );
+  const stopCountTemplate = i18n._(
+    msg({
+      message: "{count} stops",
+      comment:
+        "@context: Quiet stop count beside the bottom Share button on /wander",
+    }),
+    { count: "__COUNT__" },
+  );
+  const stopCountText = walk
+    ? stopCountTemplate.replace("__COUNT__", String(walk.stops.length))
+    : "";
 
   return (
     <div
@@ -476,6 +522,28 @@ export const WanderPage: FC<WanderPageProps> = ({
           <div class="wander-forks-slot" data-wander-forks-slot>
             <WanderForksPanel forks={walk.forks} />
           </div>
+          <footer
+            class="wander-trail-share"
+            data-wander-share-bar
+            hidden={walk.stops.length < 2}
+          >
+            <span
+              class="wander-trail-share-count"
+              data-wander-share-count
+              data-template={stopCountTemplate}
+            >
+              {stopCountText}
+            </span>
+            <button
+              type="button"
+              class="wander-eyebrow-action"
+              data-wander-share
+              title={shareTitle}
+            >
+              <ShareTrailIcon class="wander-icon wander-icon-share" />
+              <span>{shareLabel}</span>
+            </button>
+          </footer>
         </>
       )}
     </div>
