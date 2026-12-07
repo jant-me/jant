@@ -87,6 +87,9 @@ wanderApiRoutes.get("/step", async (c) => {
   const altId = c.req.query("alt")?.trim() || undefined;
   const altLabel = (c.req.query("altLabel")?.trim() || "").slice(0, 60);
   const excludeThreadIds = parseExcludeList(c.req.query("exclude"));
+  if (altId && altId !== toThreadId && !excludeThreadIds.includes(altId)) {
+    excludeThreadIds.push(altId);
+  }
   const requestedLang = c.req.query("lang")?.trim() || undefined;
   const language = appConfig.multilingualEnabled
     ? (requestedLang ?? appConfig.siteLanguage)
