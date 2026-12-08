@@ -1,0 +1,11 @@
+{
+  "format": "jant-site-snapshot",
+  "version": 2,
+  "dialect": "sqlite",
+  "jant": "1.6.0",
+  "schema": "0042_bumpy_manta",
+  "site": {
+    "id": "sit_01kn8jq3t4famtyg9hjd074ckr",
+    "key": "default"
+  }
+}
