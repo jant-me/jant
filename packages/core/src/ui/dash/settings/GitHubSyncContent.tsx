@@ -521,7 +521,10 @@ function GitHubSyncConnected({
 
       {/* Disconnect section */}
       <section class="flex flex-col gap-3 border-t pt-8">
-        <h3 class="text-sm font-semibold tracking-[0.01em] text-destructive">
+        {/* Heading stays neutral: painting it destructive red made it
+            visually identical to the red disconnect button below, so the
+            page read as two "Disconnect" links. */}
+        <h3 class="text-sm font-semibold tracking-[0.01em]">
           {i18n._(
             msg({
               message: "Disconnect",
@@ -543,7 +546,7 @@ function GitHubSyncConnected({
         <div class="flex mt-1">
           <button
             type="button"
-            class="btn-ghost text-destructive"
+            class="btn-outline text-destructive"
             data-indicator="_disconnecting"
             data-attr:disabled="$_disconnecting"
             data-on:click__prevent={buildConfirmActionExpression(
