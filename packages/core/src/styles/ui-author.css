@@ -541,12 +541,10 @@
       --compose-gutter: 0px;
 
       padding: 20px 24px 16px;
-      background-color: var(--compose-floating-bg);
-      border: 1px solid var(--compose-control-border);
-      border-radius: 12px;
-      box-shadow:
-        0 10px 28px oklch(0 0 0 / 0.032),
-        0 1px 2px oklch(0 0 0 / 0.018);
+      background-color: var(--site-raised-bg);
+      border: 0.5px solid var(--site-hairline);
+      border-radius: 14px;
+      box-shadow: none;
       overflow: visible;
     }
 
@@ -937,7 +935,7 @@
       padding-right: calc(12px + env(safe-area-inset-right));
       padding-bottom: calc(14px + env(safe-area-inset-bottom));
       padding-left: calc(12px + env(safe-area-inset-left));
-      border-top: 1px solid var(--compose-control-border);
+      border-top: 0.5px solid var(--site-hairline);
     }
 
     .compose-dialog::backdrop {
@@ -1118,29 +1116,30 @@
   .compose-link-url-wrap {
     display: flex;
     align-items: center;
-    gap: 12px;
-    background-color: var(--compose-control-bg);
-    border-radius: 14px;
-    padding: 12px 16px;
+    gap: 10px;
+    background-color: var(--site-control-bg);
+    border-radius: 8px;
+    padding: 10px 14px;
     margin-bottom: 16px;
-    box-shadow: inset 0 0 0 1px transparent;
-    transition:
-      background-color 0.16s ease,
-      box-shadow 0.16s ease;
+    transition: background-color 0.15s ease;
+  }
+
+  .compose-link-url-wrap:hover {
+    background-color: var(--site-control-bg-hover);
   }
 
   .compose-link-url-wrap:focus-within {
-    box-shadow: inset 0 0 0 1px var(--site-border-light);
+    background-color: var(--site-control-bg-active);
   }
 
   .compose-link-url-wrap-invalid {
     background-color: color-mix(
       in srgb,
-      var(--destructive) 7%,
-      var(--compose-control-bg)
+      var(--destructive) 8%,
+      var(--site-control-bg)
     );
-    box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, var(--destructive) 18%, transparent);
+    box-shadow: inset 0 0 0 0.5px
+      color-mix(in srgb, var(--destructive) 42%, transparent);
   }
 
   .compose-link-url-wrap .compose-url-input,
@@ -1178,40 +1177,26 @@
     padding: 32px 22px 22px;
     background-color: color-mix(
       in srgb,
-      var(--compose-control-bg) 86%,
-      var(--compose-paper-bg)
+      var(--site-control-bg) 96%,
+      transparent
     );
-    border: 1px solid var(--compose-control-border);
-    border-radius: 1.1rem;
-    transition:
-      background-color 0.18s ease,
-      border-color 0.18s ease,
-      box-shadow 0.18s ease;
+    border: none;
+    border-radius: 10px;
+    transition: background-color 0.16s ease;
   }
 
   .compose-quote-wrap:hover {
-    background-color: color-mix(
-      in srgb,
-      var(--compose-control-bg-strong) 64%,
-      var(--compose-paper-bg)
-    );
+    background-color: var(--site-control-bg-hover);
   }
 
   .compose-quote-wrap:focus-within {
-    background-color: color-mix(
-      in srgb,
-      var(--compose-control-bg-strong) 74%,
-      var(--compose-paper-bg)
-    );
-    border-color: color-mix(in srgb, var(--site-border-light) 72%, transparent);
-    box-shadow: 0 0 0 1px
-      color-mix(in srgb, var(--site-border-light) 14%, transparent);
+    background-color: var(--site-control-bg-active);
   }
 
   @media (min-width: 700px) {
     .compose-quote-wrap {
-      padding: 34px 28px 24px;
-      border-radius: 1.15rem;
+      padding: 34px 26px 24px;
+      border-radius: 10px;
     }
   }
 
@@ -1326,27 +1311,17 @@
   }
 
   .compose-url-input {
-    border-bottom: 1px solid transparent;
+    border-bottom: none;
     font-family: var(--font-mono);
     font-size: var(--compose-inline-input-size);
     color: var(--site-accent);
     line-height: 1.4;
     padding-block: 0.1rem;
-    transition:
-      border-color 0.16s ease,
-      color 0.16s ease;
-  }
-
-  .compose-url-input:focus {
-    border-bottom-color: var(--site-border-light);
+    transition: color 0.16s ease;
   }
 
   .compose-url-input[aria-invalid="true"] {
-    border-bottom-color: color-mix(
-      in srgb,
-      var(--destructive) 42%,
-      transparent
-    );
+    color: var(--destructive);
   }
 
   .compose-url-status {
@@ -1903,18 +1878,15 @@
        three — it is the one row here that carries a sentence. */
     min-width: 14.5rem;
     max-width: min(17rem, calc(100vw - 1.5rem));
-    padding: 0.44rem 0.48rem 0.4rem;
-    border-radius: 0.95rem;
-    border: 1px solid var(--compose-control-border);
-    background: var(--compose-floating-bg);
-    box-shadow:
-      0 18px 42px -28px rgba(15, 23, 42, 0.3),
-      inset 0 1px 0 color-mix(in srgb, white 58%, transparent);
-    backdrop-filter: blur(14px);
+    padding: 0.35rem;
+    border-radius: 10px;
+    border: 0.5px solid var(--site-raised-border);
+    background: var(--site-raised-bg);
+    box-shadow: var(--site-popover-shadow);
   }
 
   .compose-language-popover .compose-sheet-row {
-    --compose-icon-paper-fill: var(--compose-floating-bg);
+    --compose-icon-paper-fill: var(--site-raised-bg);
   }
 
   .compose-collection-select {
@@ -2118,31 +2090,29 @@
     align-items: center;
     gap: 0.6rem;
     min-width: 0;
-    min-height: 2.35rem;
+    min-height: 2.2rem;
     padding-top: 0;
     padding-bottom: 0;
     padding-left: 0.62rem !important;
-    padding-right: 0.4rem !important;
+    padding-right: 0.45rem !important;
     border: none;
-    border-radius: 0.7rem;
+    border-radius: 6px;
     background: transparent;
     background-image: none !important;
     cursor: pointer !important;
     text-align: left;
     color: var(--site-text-primary);
-    font-size: var(--compose-panel-control-size);
+    font-size: var(--type-ui-hint);
     transition:
-      background-color 0.16s ease,
-      box-shadow 0.16s ease,
-      color 0.16s ease;
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
 
   .compose-collection-popover [role="option"].compose-collection-option:hover,
   .compose-collection-popover
     [role="option"].compose-collection-option:focus-visible {
     outline: none;
-    background: var(--compose-control-bg-strong);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, white 22%, transparent);
+    background: var(--site-control-bg);
   }
 
   .compose-collection-popover
@@ -2224,10 +2194,9 @@
   }
 
   .compose-collection-footer {
-    margin-top: 0.28rem;
-    padding: 0.28rem 0.18rem 0.1rem;
-    border-top: 1px solid
-      color-mix(in srgb, var(--site-divider) 50%, transparent);
+    margin-top: 0.3rem;
+    padding: 0.3rem 0.08rem 0.05rem;
+    border-top: 0.5px solid var(--site-hairline);
   }
 
   .compose-collection-add-action {
@@ -2235,25 +2204,26 @@
     align-items: center;
     gap: 0.6rem;
     width: 100%;
-    min-height: 2.35rem;
+    min-height: 2.2rem;
     padding: 0 0.62rem;
     border: none;
-    border-radius: 0.7rem;
+    border-radius: 6px;
     background: transparent;
     cursor: pointer;
     text-align: left;
-    font-size: var(--compose-panel-control-size);
-    font-weight: var(--fw-medium);
-    color: var(--site-text-primary);
+    font-size: var(--type-ui-hint);
+    font-weight: var(--fw-regular);
+    color: var(--site-text-secondary);
     transition:
-      background-color 0.16s ease,
-      color 0.16s ease;
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
 
   .compose-collection-add-action:hover,
   .compose-collection-add-action:focus-visible {
     outline: none;
-    background: var(--compose-control-bg);
+    background: var(--site-control-bg);
+    color: var(--site-text-primary);
   }
 
   .compose-collection-add-icon {
@@ -2456,35 +2426,28 @@
     border-radius: 8px;
   }
 
-  /* Nothing postable yet. Both channels step back together: the frame to
-     7% (1.10:1, the reference's #f4f4f4 on white) and the label to 46%
-     (2.12:1, its #b2b2b2). Inactive controls are exempt from the contrast
-     floors, which is the only reason a label may sit this far under 4.5:1. */
+  /* Nothing postable yet: quiet borderless paper-wash surface with muted ink,
+     staying consistent with the rest of the borderless UI without drawing an
+     empty outline box. */
   .compose-publish-main:disabled:not(.compose-publish-main-loading) {
     opacity: 1;
-    color: color-mix(in srgb, var(--site-text-secondary) 46%, transparent);
-    background-color: transparent;
-    box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, var(--site-text-secondary) 7%, transparent);
+    color: color-mix(in srgb, var(--site-text-secondary) 52%, transparent);
+    background-color: var(--site-control-bg);
+    box-shadow: none;
     cursor: not-allowed;
   }
 
-  /* Pointing at it says so rather than doing nothing: the frame comes up a
-     step, but the label stays faded and the cursor stays barred, so the hover
-     never promises a press it will not accept. */
   .compose-publish-main:disabled:not(.compose-publish-main-loading):hover {
-    box-shadow: inset 0 0 0 1px
-      color-mix(in srgb, var(--site-text-secondary) 18%, transparent);
+    background-color: var(--site-control-bg);
+    box-shadow: none;
   }
 
   .compose-publish-panel {
-    padding: 0.75rem;
-    background-color: var(--compose-floating-bg);
-    border: 1px solid var(--compose-control-border);
-    border-radius: 12px;
-    box-shadow:
-      0 10px 28px rgba(0, 0, 0, 0.08),
-      0 1px 3px rgba(0, 0, 0, 0.05);
+    padding: 0.55rem;
+    background-color: var(--site-raised-bg);
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 11px;
+    box-shadow: var(--site-popover-shadow);
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
@@ -2533,7 +2496,7 @@
 
   .compose-publish-mobile-header {
     background-color: var(--compose-paper-bg);
-    border-bottom: 1px solid var(--site-divider);
+    border-bottom: 0.5px solid var(--site-hairline);
   }
 
   .compose-publish-mobile-done {
@@ -2581,15 +2544,15 @@
   }
 
   .compose-sheet-row {
-    --compose-icon-paper-fill: var(--compose-paper-bg);
+    --compose-icon-paper-fill: var(--site-raised-bg);
 
     display: flex;
     align-items: center;
     gap: 0.7rem;
     width: 100%;
-    padding: 0.5rem 0.45rem;
+    padding: 0.46rem 0.55rem;
     border: none;
-    border-radius: 10px;
+    border-radius: 6px;
     background: transparent;
     color: var(--site-text-primary);
     text-align: left;
@@ -2598,8 +2561,8 @@
   }
 
   .compose-sheet-row:hover:not(:disabled) {
-    --compose-icon-paper-fill: var(--compose-control-bg);
-    background-color: var(--compose-control-bg);
+    --compose-icon-paper-fill: var(--site-control-bg);
+    background-color: var(--site-control-bg);
   }
 
   /* Sized to the visibility glyphs it sits in a list with, so the session rows
@@ -2665,9 +2628,9 @@
   }
 
   .compose-sheet-divider {
-    height: 1px;
-    margin: 0.45rem 0.1rem;
-    background-color: var(--site-divider);
+    height: 0;
+    margin: 0.45rem 0.2rem;
+    border-top: 0.5px solid var(--site-hairline);
   }
 
   .compose-sheet-row-switch {
