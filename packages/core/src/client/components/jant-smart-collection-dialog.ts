@@ -788,100 +788,92 @@ export class JantSmartCollectionDialog extends LitElement {
     return html`
       <section class="smart-collection-section">
         <div class="smart-condition-toolbar">
-          <div class="smart-condition-toolbar-left">
-            <h3 class="smart-collection-section-title">
-              ${this.labels.conditionsHeading}
-            </h3>
-            <div
-              class="smart-condition-match"
-              role="group"
-              aria-label=${this.labels.matchPrefix}
-            >
-              <span class="smart-condition-match-prefix">
-                ${this.labels.matchPrefix}
-              </span>
-              <div class="smart-condition-seg">
-                <button
-                  type="button"
-                  class="smart-condition-seg-btn"
-                  data-match-mode="all"
-                  aria-pressed=${String(this._match === "all")}
-                  @click=${() => this.#setMatch("all")}
-                >
-                  ${this.labels.matchAll}
-                </button>
-                <button
-                  type="button"
-                  class="smart-condition-seg-btn"
-                  data-match-mode="any"
-                  aria-pressed=${String(this._match === "any")}
-                  @click=${() => this.#setMatch("any")}
-                >
-                  ${this.labels.matchAny}
-                </button>
-              </div>
+          <h3 class="smart-collection-section-title">
+            ${this.labels.conditionsHeading}
+          </h3>
+          <div
+            class="smart-condition-match"
+            data-dimmed=${String(this._rows.length < 2)}
+            role="group"
+            aria-label=${this.labels.matchPrefix}
+          >
+            <span class="smart-condition-match-prefix">
+              ${this.labels.matchPrefix}
+            </span>
+            <div class="smart-condition-seg">
+              <button
+                type="button"
+                class="smart-condition-seg-btn"
+                data-match-mode="all"
+                aria-pressed=${String(this._match === "all")}
+                @click=${() => this.#setMatch("all")}
+              >
+                ${this.labels.matchAll}
+              </button>
+              <button
+                type="button"
+                class="smart-condition-seg-btn"
+                data-match-mode="any"
+                aria-pressed=${String(this._match === "any")}
+                @click=${() => this.#setMatch("any")}
+              >
+                ${this.labels.matchAny}
+              </button>
             </div>
           </div>
-
-          <p class="smart-collection-count" aria-live="polite">
-            ${
-              this._preview
-                ? this.labels.countSummary
-                    .replace("{count}", String(this._preview.count))
-                    .replace("{total}", String(this._preview.baseline))
-                : this.labels.counting
-            }
-          </p>
         </div>
 
-        ${
-          hasRows
-            ? html`
-                <div class="smart-condition-rows">
-                  ${this._rows.map((row, idx) =>
-                    this.#renderConditionRow(row, idx),
-                  )}
-                </div>
-              `
-            : html`
-                <div class="smart-condition-empty">
-                  <p class="smart-collection-section-hint">
-                    ${this.labels.noConditions}
-                  </p>
-                </div>
-              `
-        }
-        ${
-          available.length > 0
-            ? html`
-                <div class="smart-condition-quick-add">
-                  <span class="smart-condition-quick-add-label">
-                    ${this.labels.quickAddPrefix}
-                  </span>
-                  ${available.map((key) => {
-                    const disabled = key === "collection" && !hasCollections;
-                    return html`
-                      <button
-                        type="button"
-                        class="smart-condition-pill-dashed"
-                        data-add-condition=${key}
-                        ?disabled=${disabled}
-                        title=${
-                          disabled
-                            ? this.labels.noCollectionsAvailable
-                            : nothing
-                        }
-                        @click=${() => this.#addRow(key)}
-                      >
-                        ${PLUS_ICON}
-                        <span>${this.labels.dimensions[key] ?? key}</span>
-                      </button>
-                    `;
-                  })}
-                </div>
-              `
-            : nothing
-        }
+        <div class="smart-condition-canvas" data-has-rows=${String(hasRows)}>
+          ${
+            hasRows
+              ? html`
+                  <div class="smart-condition-rows">
+                    ${this._rows.map((row, idx) =>
+                      this.#renderConditionRow(row, idx),
+                    )}
+                  </div>
+                `
+              : html`
+                  <div class="smart-condition-empty">
+                    <p class="smart-collection-section-hint">
+                      ${this.labels.noConditions}
+                    </p>
+                  </div>
+                `
+          }
+          ${
+            available.length > 0
+              ? html`
+                  <div
+                    class="smart-condition-quick-add"
+                    role="group"
+                    aria-label=${this.labels.quickAddPrefix}
+                  >
+                    ${available.map((key) => {
+                      const disabled = key === "collection" && !hasCollections;
+                      return html`
+                        <button
+                          type="button"
+                          class="smart-condition-pill-dashed"
+                          data-add-condition=${key}
+                          ?disabled=${disabled}
+                          title=${
+                            disabled
+                              ? this.labels.noCollectionsAvailable
+                              : nothing
+                          }
+                          @click=${() => this.#addRow(key)}
+                        >
+                          ${PLUS_ICON}
+                          <span>${this.labels.dimensions[key] ?? key}</span>
+                        </button>
+                      `;
+                    })}
+                  </div>
+                `
+              : nothing
+          }
+        </div>
       </section>
     `;
   }
@@ -937,94 +929,94 @@ export class JantSmartCollectionDialog extends LitElement {
               this._error = "";
             }}
           >
-            <div class="field">
-              <label for="smart-collection-title">${this.labels.title}</label>
-              <input
-                id="smart-collection-title"
-                class="input"
-                type="text"
-                data-field="title"
-                required
-                .value=${this._title}
-                @input=${(event: Event) =>
-                  this.#onTitleInput((event.target as HTMLInputElement).value)}
-              />
-            </div>
+            <div class="collection-dialog-identity">
+              <div class="field">
+                <label for="smart-collection-title">${this.labels.title}</label>
+                <input
+                  id="smart-collection-title"
+                  class="input"
+                  type="text"
+                  data-field="title"
+                  required
+                  .value=${this._title}
+                  @input=${(event: Event) =>
+                    this.#onTitleInput(
+                      (event.target as HTMLInputElement).value,
+                    )}
+                />
+              </div>
 
-            ${this.#renderLink()}
+              ${this.#renderLink()}
 
-            <div class="field">
-              <label for="smart-collection-description"
-                >${this.labels.description}</label
-              >
-              <textarea
-                id="smart-collection-description"
-                class="textarea"
-                rows="2"
-                .value=${this._description}
-                @input=${(event: Event) => {
-                  this._description = (
-                    event.target as HTMLTextAreaElement
-                  ).value;
-                }}
-              ></textarea>
+              <div class="field">
+                <label for="smart-collection-description"
+                  >${this.labels.description}</label
+                >
+                <textarea
+                  id="smart-collection-description"
+                  class="textarea collection-dialog-textarea"
+                  rows="2"
+                  .value=${this._description}
+                  @input=${(event: Event) => {
+                    this._description = (
+                      event.target as HTMLTextAreaElement
+                    ).value;
+                  }}
+                ></textarea>
+              </div>
             </div>
 
             ${this.#renderConditions()}
 
-            <section class="smart-collection-section">
-              <div class="smart-collection-section-head">
-                <h3 class="smart-collection-section-title">
-                  ${this.labels.displayHeading}
-                </h3>
+            <section
+              class="smart-collection-display"
+              aria-label=${this.labels.displayHeading}
+            >
+              <div class="field">
+                <label for="smart-collection-sort"
+                  >${this.labels.orderBy}</label
+                >
+                <select
+                  id="smart-collection-sort"
+                  class="select"
+                  .value=${this._sort}
+                  @change=${(event: Event) => {
+                    this._sort = (event.target as HTMLSelectElement).value;
+                  }}
+                >
+                  ${Object.entries(this.labels.sortOptions).map(
+                    ([value, label]) =>
+                      html`<option
+                        value=${value}
+                        ?selected=${value === this._sort}
+                      >
+                        ${label}
+                      </option>`,
+                  )}
+                </select>
               </div>
-              <div class="smart-collection-display">
-                <div class="field">
-                  <label for="smart-collection-sort"
-                    >${this.labels.orderBy}</label
-                  >
-                  <select
-                    id="smart-collection-sort"
-                    class="select"
-                    .value=${this._sort}
-                    @change=${(event: Event) => {
-                      this._sort = (event.target as HTMLSelectElement).value;
-                    }}
-                  >
-                    ${Object.entries(this.labels.sortOptions).map(
-                      ([value, label]) =>
-                        html`<option
-                          value=${value}
-                          ?selected=${value === this._sort}
-                        >
-                          ${label}
-                        </option>`,
-                    )}
-                  </select>
-                </div>
-                <div class="field">
-                  <label for="smart-collection-layout"
-                    >${this.labels.layout}</label
-                  >
-                  <select
-                    id="smart-collection-layout"
-                    class="select"
-                    .value=${this._layout}
-                    @change=${(event: Event) => {
-                      this._layout = (event.target as HTMLSelectElement).value;
-                    }}
-                  >
-                    ${Object.entries(this.labels.layoutOptions).map(
-                      ([value, label]) =>
-                        html`<option
-                          value=${value}
-                          ?selected=${value === this._layout}
-                        >
-                          ${label}
-                        </option>`,
-                    )}
-                  </select>
-                </div>
+              <div class="field">
+                <label for="smart-collection-layout"
+                  >${this.labels.layout}</label
+                >
+                <select
+                  id="smart-collection-layout"
+                  class="select"
+                  .value=${this._layout}
+                  @change=${(event: Event) => {
+                    this._layout = (event.target as HTMLSelectElement).value;
+                  }}
+                >
+                  ${Object.entries(this.labels.layoutOptions).map(
+                    ([value, label]) =>
+                      html`<option
+                        value=${value}
+                        ?selected=${value === this._layout}
+                      >
+                        ${label}
+                      </option>`,
+                  )}
+                </select>
               </div>
             </section>
 
@@ -1038,22 +1030,35 @@ export class JantSmartCollectionDialog extends LitElement {
             }
           </div>
 
-          <footer class="collection-dialog-actions">
-            <button
-              type="button"
-              class="btn-outline"
-              @click=${() => this.#close(false)}
-            >
-              ${this.labels.cancel}
-            </button>
-            <button
-              type="button"
-              class="btn"
-              ?disabled=${this._saving || this.#blockingIssue() !== null}
-              @click=${() => void this.#save()}
-            >
-              ${this.labels.save}
-            </button>
+          <footer
+            class="collection-dialog-actions collection-dialog-actions-split"
+          >
+            <p class="smart-collection-count" aria-live="polite">
+              ${
+                this._preview
+                  ? this.labels.countSummary
+                      .replace("{count}", String(this._preview.count))
+                      .replace("{total}", String(this._preview.baseline))
+                  : this.labels.counting
+              }
+            </p>
+            <div class="collection-dialog-actions-buttons">
+              <button
+                type="button"
+                class="btn-ghost"
+                @click=${() => this.#close(false)}
+              >
+                ${this.labels.cancel}
+              </button>
+              <button
+                type="button"
+                class="btn"
+                ?disabled=${this._saving || this.#blockingIssue() !== null}
+                @click=${() => void this.#save()}
+              >
+                ${this.labels.save}
+              </button>
+            </div>
           </footer>
         </div>
       </dialog>

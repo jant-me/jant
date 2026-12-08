@@ -119,7 +119,7 @@ const SearchResultCard: FC<{
           </div>
         )}
         {hasTitle && (
-          <h3 class="font-semibold text-lg mb-1">
+          <h3 class="search-page-result-title">
             <a
               href={safeUrl || post.permalink}
               target={safeUrl ? "_blank" : undefined}
@@ -222,7 +222,7 @@ const SearchResultCard: FC<{
   if (post.title) {
     return (
       <article {...postAttrs}>
-        <h3 class="font-semibold text-lg mb-1">
+        <h3 class="search-page-result-title">
           {titleHighlighted ? (
             <a
               href={post.permalink}
@@ -283,7 +283,7 @@ export const SearchPage: FC<SearchPageProps> = ({
 
   return (
     <div class="search-page py-6">
-      <h1 class="text-2xl font-semibold mb-6">
+      <h1 class="search-page-title">
         {i18n._(
           msg({
             message: "Search",
@@ -298,11 +298,27 @@ export const SearchPage: FC<SearchPageProps> = ({
         action={toPublicPath("/search", basePath)}
         class="mb-8"
       >
-        <div class="flex gap-2">
+        <div class="search-page-field">
+          <svg
+            class="search-page-field-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.35-4.35" />
+          </svg>
           <input
             type="search"
             name="q"
-            class="input flex-1"
+            class="search-page-input"
             placeholder={i18n._(
               msg({
                 message: "Search posts...",
@@ -312,7 +328,7 @@ export const SearchPage: FC<SearchPageProps> = ({
             value={query}
             autofocus={!query}
           />
-          <button type="submit" class="btn">
+          <button type="submit" class="search-page-submit">
             {i18n._(
               msg({
                 message: "Search",

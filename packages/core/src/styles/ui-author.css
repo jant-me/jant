@@ -670,18 +670,15 @@
 
     padding: 0;
     outline: none;
-    border: none;
-    border-radius: 10px;
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 14px;
     width: calc(100% - 20px);
     max-width: var(--content-max-width);
     max-height: calc(100dvh - var(--compose-margin-top) - 20px);
     margin: var(--compose-margin-top) auto auto;
     background-color: var(--compose-paper-bg);
     color: var(--site-text-primary);
-    box-shadow:
-      0 8px 40px rgba(0, 0, 0, 0.08),
-      0 1px 3px rgba(0, 0, 0, 0.04);
-    border: 1px solid var(--site-raised-border);
+    box-shadow: var(--site-dialog-shadow);
     overflow: visible;
   }
 
@@ -2045,46 +2042,40 @@
   }
 
   .compose-collection-popover {
-    padding: 0.44rem 0.48rem 0.4rem;
-    border-radius: 0.95rem;
-    border: 1px solid var(--compose-control-border);
-    background: var(--compose-floating-bg);
-    box-shadow:
-      0 18px 42px -28px rgba(15, 23, 42, 0.3),
-      inset 0 1px 0 color-mix(in srgb, white 58%, transparent);
-    backdrop-filter: blur(14px);
+    padding: 0.35rem;
+    border-radius: 10px;
+    border: 0.5px solid var(--site-raised-border);
+    background: var(--site-raised-bg);
+    box-shadow: var(--site-popover-shadow);
   }
 
   .compose-collection-popover-header {
-    padding: 0.18rem 0 0.44rem;
+    padding: 0.12rem 0 0.35rem;
   }
 
   .compose-collection-search-shell {
     display: flex;
     align-items: center;
     gap: 0.45rem;
-    min-height: 2.25rem;
-    padding: 0 0.75rem;
-    border-radius: 0.75rem;
-    border: 1px solid var(--compose-control-border);
-    background: var(--compose-control-bg);
+    min-height: 2.15rem;
+    padding: 0 0.7rem;
+    border-radius: 7px;
+    border: none;
+    background: var(--site-control-bg);
     color: var(--site-text-secondary);
     transition:
-      background-color 0.18s ease,
-      border-color 0.18s ease,
-      color 0.18s ease,
-      box-shadow 0.18s ease;
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .compose-collection-search-shell:hover {
+    background: var(--site-control-bg-hover);
   }
 
   .compose-collection-search-shell:focus-within {
     color: var(--site-text-primary);
-    border-color: color-mix(
-      in srgb,
-      var(--site-accent) 16%,
-      var(--site-divider)
-    );
-    box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--site-accent) 10%, transparent);
+    background: var(--site-control-bg-active);
+    box-shadow: none;
   }
 
   .compose-collection-search-icon {
@@ -5074,9 +5065,9 @@
 
   .picker-dialog-title {
     margin: 0;
-    font-family: var(--font-ui);
-    font-size: 1.05rem;
-    font-weight: var(--fw-semibold);
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    font-weight: var(--type-heading-weight);
     text-wrap: balance;
   }
 
@@ -5104,21 +5095,22 @@
     align-items: baseline;
     gap: 0.75rem;
     width: 100%;
-    padding: 0.55rem 0.65rem;
+    padding: 0.52rem 0.65rem;
     border: none;
-    border-radius: 0.55rem;
+    border-radius: 6px;
     background: transparent;
     cursor: pointer;
     font-family: var(--font-ui);
     font-size: 0.9rem;
     text-align: left;
     color: var(--site-text-primary);
+    transition: background-color 0.15s ease;
   }
 
   .picker-dialog-option:hover,
   .picker-dialog-option:focus-visible {
     outline: none;
-    background: color-mix(in srgb, var(--site-subtle-bg) 70%, transparent);
+    background: var(--site-control-bg);
   }
 
   .picker-dialog-option-label {
@@ -5200,15 +5192,13 @@
     margin-top: var(--palette-margin-top);
     padding: 0;
     outline: none;
-    border: 1px solid var(--compose-control-border);
-    border-radius: 10px;
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 14px;
     width: calc(100% - 20px);
     max-width: 32rem;
-    background-color: var(--compose-paper-bg);
+    background-color: var(--site-raised-bg);
     color: var(--site-text-primary);
-    box-shadow:
-      0 8px 40px rgba(0, 0, 0, 0.12),
-      0 1px 3px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--site-dialog-shadow);
     overflow: visible;
   }
 
@@ -5217,22 +5207,27 @@
   }
 
   .command-palette::backdrop {
-    background-color: rgba(0, 0, 0, 0.3);
+    background-color: color-mix(
+      in srgb,
+      var(--site-text-primary) 20%,
+      transparent
+    );
+    backdrop-filter: blur(2px);
   }
 
   .command-palette-panel {
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 10px;
+    border-radius: 14px;
   }
 
   .command-palette-input-wrapper {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--color-border);
+    padding: 0.8rem 1rem;
+    border-bottom: 0.5px solid var(--site-hairline);
   }
 
   .command-palette-search-icon {
@@ -5273,7 +5268,7 @@
   }
 
   .command-palette-results {
-    padding: 0.25rem 0;
+    padding: 0.3rem;
     max-height: 20rem;
     overflow-y: auto;
     overscroll-behavior: contain;
@@ -5283,17 +5278,18 @@
     display: flex;
     align-items: center;
     gap: 0.625rem;
-    padding: 0.5rem 1rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 6px;
     cursor: pointer;
-    transition: background-color 0.1s;
+    transition: background-color 0.12s ease;
   }
 
   .command-palette-result:hover {
-    background-color: var(--color-accent);
+    background-color: var(--site-control-bg);
   }
 
   .command-palette-result-selected {
-    background-color: var(--color-accent);
+    background-color: var(--site-control-bg-hover);
   }
 
   .command-palette-result-icon {
@@ -5337,27 +5333,24 @@
 
   .command-palette-search-action {
     flex-shrink: 0;
-    border-top: 1px solid var(--color-border);
-    padding-block: 0.625rem;
-    background-color: color-mix(
-      in srgb,
-      var(--color-muted) 32%,
-      var(--compose-paper-bg)
-    );
+    border-top: 0.5px solid var(--site-hairline);
+    border-radius: 0;
+    padding: 0.65rem 1rem;
+    background-color: var(--site-control-bg);
   }
 
   .command-palette-search-action:hover,
   .command-palette-search-action.command-palette-result-selected {
-    background-color: var(--color-accent);
+    background-color: var(--site-control-bg-hover);
   }
 
   .command-palette-result-shortcut {
     flex-shrink: 0;
     margin-left: auto;
-    border: 1px solid var(--color-border);
-    border-radius: 0.25rem;
+    border: 0.5px solid var(--site-hairline);
+    border-radius: 5px;
     padding: 0.125rem 0.375rem;
-    background-color: var(--compose-paper-bg);
+    background-color: var(--site-control-bg);
     color: var(--color-muted-foreground);
     font-family: inherit;
     font-size: 0.6875rem;
@@ -6459,20 +6452,23 @@
    * ========================================================================= */
 
   .settings-tiptap-editor {
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 0.5rem 0.75rem;
+    border: none;
+    border-radius: 7px;
+    padding: 0.55rem 0.75rem;
     font-family: var(--font-ui);
     font-size: var(--type-xs);
     line-height: 1.5;
-    background: transparent;
-    transition: border-color 0.15s;
+    background: var(--site-control-bg);
+    transition: background-color 0.15s ease;
+  }
+
+  .settings-tiptap-editor:hover {
+    background: var(--site-control-bg-hover);
   }
 
   .settings-tiptap-editor:focus-within {
-    border-color: var(--ring);
-    outline: 2px solid var(--ring);
-    outline-offset: -1px;
+    background: var(--site-control-bg-active);
+    outline: none;
   }
 
   .settings-tiptap-editor .tiptap {
@@ -7442,6 +7438,185 @@
 
   /* --- Smart collection condition builder --------------------------------- */
 
+  /* --- Collection editing dialogs ---------------------------------------- */
+  /* One shell for both: a collection and a smart collection are edited in the
+     same kind of dialog, and only the conditions below belong to one of them. */
+
+  /* The panel is styled by `.dialog > *` alone. It used to also carry `.card`,
+     which pads its own header and footer — that is why the title sat indented
+     from every field under it. */
+  .collection-dialog {
+    margin: 0;
+  }
+
+  .collection-dialog > .collection-dialog-panel {
+    width: min(35rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 3.5rem);
+    display: flex;
+    flex-direction: column;
+    gap: 1.4rem;
+    padding: 1.7rem 1.7rem 1.35rem;
+    outline: none;
+  }
+
+  .collection-dialog-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .collection-dialog-header .collection-dialog-title {
+    margin: 0;
+    font-family: var(--font-heading);
+    font-size: 1.32rem;
+    font-weight: var(--type-heading-weight);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+    color: var(--site-reading-title);
+    text-wrap: balance;
+  }
+
+  .collection-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+    overflow-y: auto;
+    /* The focus ring on an edge control is drawn outside its box; without the
+       breathing room the scroll container clips it. */
+    margin-inline: -0.25rem;
+    padding-inline: 0.25rem;
+  }
+
+  .collection-dialog-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+  }
+
+  .collection-dialog .field {
+    gap: 0.38rem;
+  }
+
+  .collection-dialog .field > label {
+    font-family: var(--font-ui);
+    font-size: var(--type-xs);
+    font-weight: var(--fw-medium);
+    color: var(--site-text-secondary);
+  }
+
+  .collection-dialog-textarea {
+    resize: none;
+    min-height: 4.25rem;
+  }
+
+  .collection-dialog-panel > .collection-dialog-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-top: 1.05rem;
+    border-top: 0.5px solid var(--site-hairline);
+  }
+
+  .collection-dialog-panel > .collection-dialog-actions-split {
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .collection-dialog-actions-buttons {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-left: auto;
+  }
+
+  .smart-collection-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    /* One line height for the whole section: the label and the remove button
+       centre on the control's first line, so a control that stacks (media)
+       does not drag them down with it. */
+    --smart-condition-line: 2.25rem;
+  }
+
+  .smart-collection-section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .smart-collection-section-title {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--type-xs);
+    font-weight: var(--fw-medium);
+    line-height: 1.3;
+    color: var(--site-text-secondary);
+  }
+
+  .smart-collection-section-hint,
+  .collection-dialog-note,
+  .field > .collection-dialog-link-help,
+  .field > .collection-dialog-link-preview,
+  .field > .collection-dialog-link-problem,
+  .collection-quick-link-box > .collection-dialog-link-problem {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: var(--type-ui-hint);
+    line-height: 1.48;
+    text-wrap: pretty;
+    color: var(--site-text-secondary);
+  }
+
+  .field > .collection-dialog-link-preview {
+    overflow-wrap: anywhere;
+  }
+
+  /* Scoped past `.field > p`, which is muted: a refusal has to read as one. */
+  .field > .collection-dialog-link-problem,
+  .collection-quick-link-box > .collection-dialog-link-problem {
+    color: var(--destructive);
+  }
+
+  .collection-quick-link-box > .collection-dialog-link-problem {
+    padding-top: 0.35rem;
+  }
+
+  /* Live match summary anchored quietly on the left of the footer, opposite
+     Save, so the author sees what Save will gather without a noisy pill box. */
+  .smart-collection-count {
+    margin: 0;
+    flex: 0 1 auto;
+    font-family: var(--font-ui);
+    font-size: var(--type-ui-hint);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--site-text-secondary);
+  }
+
+  .smart-collection-display {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+
+  .smart-collection-display .field > select {
+    width: 100%;
+  }
+
+  /* 480px, not the 30rem this used to say. A `rem` in a media query resolves
+     against the initial font-size, never the 15px this document sets on
+     `html`, so the two were already the same number — but only by accident,
+     and the next person to change the root would have moved one and not the
+     other. Stated in the ledger's own unit. */
+  @media (max-width: 480px) {
+    .smart-collection-display {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   .smart-condition-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -7450,20 +7625,23 @@
     gap: 0.5rem 0.75rem;
   }
 
-  .smart-condition-toolbar-left {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.65rem;
-  }
-
   .smart-condition-match {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
     font-family: var(--font-ui);
-    font-size: var(--type-ui-hint);
+    font-size: var(--type-xs);
     color: var(--site-text-secondary);
+    transition: opacity 0.16s ease;
+  }
+
+  .smart-condition-match[data-dimmed="true"] {
+    opacity: 0.65;
+  }
+
+  .smart-condition-match[data-dimmed="true"]:hover,
+  .smart-condition-match[data-dimmed="true"]:focus-within {
+    opacity: 1;
   }
 
   .smart-condition-match-prefix {
@@ -7474,9 +7652,9 @@
     display: inline-flex;
     align-items: center;
     padding: 2px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border);
-    background: var(--muted);
+    border-radius: 7px;
+    border: none;
+    background: var(--site-control-bg);
     gap: 2px;
   }
 
@@ -7484,14 +7662,14 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 1.55rem;
-    padding: 0.15rem 0.55rem;
+    min-height: 1.45rem;
+    padding: 0.12rem 0.5rem;
     border: none;
-    border-radius: calc(var(--radius-md) - 2px);
+    border-radius: 5px;
     background: transparent;
-    color: var(--muted-foreground);
+    color: var(--site-text-secondary);
     font-family: var(--font-ui);
-    font-size: var(--type-ui-hint);
+    font-size: var(--type-xs);
     font-weight: var(--fw-medium);
     line-height: 1.2;
     white-space: nowrap;
@@ -7503,61 +7681,77 @@
   }
 
   .smart-condition-seg-btn:hover {
-    color: var(--foreground);
+    color: var(--site-text-primary);
   }
 
   .smart-condition-seg-btn[aria-pressed="true"] {
-    background: var(--card);
-    color: var(--foreground);
-    box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 10%, transparent);
+    background: var(--site-raised-bg);
+    color: var(--site-text-primary);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 8%, transparent);
   }
 
   .smart-condition-seg-btn:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 1px;
+    outline: none;
+    background: var(--site-control-bg-hover);
+  }
+
+  /* One calm paper-wash canvas holds both the active conditions and the
+     dimension chips below them, replacing stacked dashed boxes with one
+     coherent workspace. */
+  .smart-condition-canvas {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.85rem 0.9rem;
+    border-radius: 10px;
+    background: var(--site-control-bg);
   }
 
   .smart-condition-empty {
-    padding: 0.65rem 0.8rem;
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-md);
+    padding: 0;
+    border: none;
   }
 
   .smart-condition-rows {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: color-mix(in srgb, var(--card) 92%, var(--muted));
   }
 
   .smart-condition-row {
     display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr) auto;
+    grid-template-columns: 5.25rem minmax(0, 1fr) auto;
     align-items: start;
     gap: 0.4rem 0.65rem;
-    padding: 0.5rem 0.45rem 0.5rem 0.75rem;
+    padding: 0.35rem 0;
+  }
+
+  .smart-condition-row:first-child {
+    padding-top: 0;
+  }
+
+  .smart-condition-row:last-child {
+    padding-bottom: 0;
   }
 
   .smart-condition-connector {
     display: flex;
     align-items: center;
-    padding-inline: 0.75rem;
+    padding-block: 0.2rem;
   }
 
   .smart-condition-connector-line {
     flex: 1;
-    border-top: 1px solid var(--border);
+    border-top: 0.5px solid var(--site-hairline);
   }
 
   .smart-condition-connector-btn {
     flex: none;
     margin-inline: 0.45rem;
-    padding: 0.05rem 0.45rem;
-    border: 1px solid var(--border);
+    padding: 0.08rem 0.48rem;
+    border: 0.5px solid var(--site-hairline);
     border-radius: 999px;
-    background: var(--muted);
-    color: var(--muted-foreground);
+    background: var(--site-raised-bg);
+    color: var(--site-text-secondary);
     font-family: var(--font-ui);
     font-size: 0.72rem;
     font-weight: var(--fw-medium);
@@ -7570,13 +7764,14 @@
   }
 
   .smart-condition-connector-btn:hover {
-    color: var(--foreground);
-    border-color: color-mix(in srgb, var(--foreground) 28%, var(--border));
+    color: var(--site-text-primary);
+    border-color: var(--site-raised-border);
   }
 
   .smart-condition-connector-btn:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 1px;
+    outline: none;
+    border-color: var(--site-raised-border);
+    color: var(--site-text-primary);
   }
 
   .smart-condition-label {
@@ -7609,10 +7804,10 @@
     justify-content: center;
     min-height: 1.75rem;
     padding: 0.2rem 0.6rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--card);
-    color: var(--muted-foreground);
+    border: 0.5px solid var(--site-hairline);
+    border-radius: 7px;
+    background: var(--site-raised-bg);
+    color: var(--site-text-secondary);
     font-family: var(--font-ui);
     font-size: var(--type-ui-hint);
     font-weight: var(--fw-medium);
@@ -7629,8 +7824,8 @@
   }
 
   .smart-condition-pill:hover {
-    color: var(--foreground);
-    border-color: color-mix(in srgb, var(--foreground) 24%, var(--border));
+    color: var(--site-text-primary);
+    border-color: var(--site-raised-border);
   }
 
   .smart-condition-pill[aria-pressed="true"] {
@@ -7641,8 +7836,9 @@
 
   .smart-condition-pill:focus-visible,
   .smart-condition-pill-dashed:focus-visible {
-    outline: 2px solid var(--ring);
-    outline-offset: 1px;
+    outline: none;
+    border-color: var(--site-raised-border);
+    color: var(--site-text-primary);
   }
 
   .smart-condition-pill-dashed {
@@ -7651,10 +7847,10 @@
     gap: 0.28rem;
     min-height: 1.75rem;
     padding: 0.2rem 0.58rem;
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-md);
+    border: 0.5px dashed var(--site-raised-border);
+    border-radius: 7px;
     background: transparent;
-    color: var(--muted-foreground);
+    color: var(--site-text-secondary);
     font-family: var(--font-ui);
     font-size: var(--type-ui-hint);
     line-height: 1.25;
@@ -7672,9 +7868,9 @@
   }
 
   .smart-condition-pill-dashed:hover:not([disabled]) {
-    color: var(--foreground);
-    border-color: color-mix(in srgb, var(--foreground) 35%, var(--border));
-    background: color-mix(in srgb, var(--muted) 55%, transparent);
+    color: var(--site-text-primary);
+    border-color: var(--site-raised-border);
+    background: var(--site-control-bg);
   }
 
   .smart-condition-pill-dashed[disabled] {
@@ -7714,15 +7910,43 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
-    padding-top: 0.1rem;
+    gap: 0.38rem;
   }
 
-  .smart-condition-quick-add-label {
-    margin-right: 0.15rem;
-    font-family: var(--font-ui);
-    font-size: var(--type-ui-hint);
+  .smart-condition-canvas[data-has-rows="true"] .smart-condition-quick-add {
+    padding-top: 0.7rem;
+    border-top: 0.5px solid var(--site-hairline);
+  }
+
+  .smart-condition-quick-add .smart-condition-pill-dashed {
+    min-height: 1.7rem;
+    padding: 0.22rem 0.58rem;
+    border: none;
+    border-radius: 6px;
+    background: var(--site-raised-bg);
     color: var(--site-text-secondary);
+    box-shadow: 0 1px 1.5px
+      color-mix(in srgb, var(--foreground) 5%, transparent);
+  }
+
+  .smart-condition-quick-add .smart-condition-pill-dashed svg {
+    width: 0.74rem;
+    height: 0.74rem;
+    opacity: 0.55;
+    transition: opacity 140ms ease;
+  }
+
+  .smart-condition-quick-add
+    .smart-condition-pill-dashed:hover:not([disabled]) {
+    color: var(--site-text-primary);
+    background: var(--site-raised-bg);
+    box-shadow: 0 1px 3px color-mix(in srgb, var(--foreground) 10%, transparent);
+  }
+
+  .smart-condition-quick-add
+    .smart-condition-pill-dashed:hover:not([disabled])
+    svg {
+    opacity: 0.9;
   }
 
   .smart-condition-collection-picker {
@@ -7735,9 +7959,9 @@
     align-items: center;
     gap: 0.25rem;
     min-height: 1.75rem;
-    padding: 0.18rem 0.5rem;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--primary);
+    padding: 0.18rem 0.52rem;
+    border-radius: 7px;
+    border: none;
     background: var(--primary);
     color: var(--primary-foreground);
     font-family: var(--font-ui);
@@ -7774,27 +7998,27 @@
     left: 0;
     z-index: 20;
     width: min(17rem, 100%);
-    padding: 0.4rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background: var(--popover, var(--card));
-    box-shadow: 0 10px 28px
-      color-mix(in srgb, var(--foreground) 14%, transparent);
+    padding: 0.35rem;
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 10px;
+    background: var(--site-raised-bg);
+    box-shadow: var(--site-popover-shadow);
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.3rem;
   }
 
   .smart-condition-popover .smart-condition-popover-search {
     height: 1.85rem;
     min-height: 1.85rem;
-    padding: 0.2rem 0.5rem;
+    padding: 0.2rem 0.55rem;
     font-size: var(--type-ui-hint);
   }
 
   .smart-condition-popover-list {
     display: flex;
     flex-direction: column;
+    gap: 1px;
     max-height: 11rem;
     overflow-y: auto;
   }
@@ -7804,20 +8028,21 @@
     align-items: center;
     gap: 0.45rem;
     width: 100%;
-    padding: 0.32rem 0.45rem;
+    padding: 0.36rem 0.5rem;
     border: none;
-    border-radius: calc(var(--radius-md) - 2px);
+    border-radius: 6px;
     background: transparent;
-    color: var(--foreground);
+    color: var(--site-text-primary);
     font-family: var(--font-ui);
     font-size: var(--type-ui-hint);
     text-align: left;
     cursor: pointer;
+    transition: background-color 0.14s ease;
   }
 
   .smart-condition-popover-item:hover,
   .smart-condition-popover-item:focus-visible {
-    background: var(--muted);
+    background: var(--site-control-bg);
     outline: none;
   }
 

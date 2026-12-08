@@ -275,6 +275,31 @@
     var(--site-column-outline) 68%,
     transparent
   );
+  /* Quiet ink-wash control surface (borderless inputs, chips, toggles, menu
+     row hover). Stays subtly distinct from the page paper without drawing box
+     lines around every control. */
+  --site-control-bg: color-mix(
+    in srgb,
+    var(--site-text-primary) 4.5%,
+    transparent
+  );
+  --site-control-bg-hover: color-mix(
+    in srgb,
+    var(--site-text-primary) 6.5%,
+    transparent
+  );
+  --site-control-bg-active: color-mix(
+    in srgb,
+    var(--site-text-primary) 8.5%,
+    transparent
+  );
+  /* Subtle hairline edge for cards, group dividers, and delicate rules. */
+  --site-hairline: color-mix(in srgb, var(--site-divider) 65%, transparent);
+  /* Diffused floating shadows for popovers and modal dialogs on light pages. */
+  --site-popover-shadow:
+    0 8px 24px -8px rgba(0, 0, 0, 0.08), 0 2px 6px -2px rgba(0, 0, 0, 0.04);
+  --site-dialog-shadow:
+    0 20px 56px -16px rgba(0, 0, 0, 0.14), 0 4px 16px -4px rgba(0, 0, 0, 0.06);
   /* A soft fill for what sits a step off the page without floating above
      it: hover states in navigation and menus, cards in the feed, code
      blocks. */
@@ -598,6 +623,26 @@
       var(--site-raised-bg) 78%,
       var(--foreground)
     );
+    --site-control-bg: color-mix(
+      in srgb,
+      var(--site-text-primary) 6%,
+      transparent
+    );
+    --site-control-bg-hover: color-mix(
+      in srgb,
+      var(--site-text-primary) 8.5%,
+      transparent
+    );
+    --site-control-bg-active: color-mix(
+      in srgb,
+      var(--site-text-primary) 11.5%,
+      transparent
+    );
+    --site-hairline: color-mix(in srgb, var(--site-divider) 78%, transparent);
+    --site-popover-shadow:
+      0 12px 32px -8px rgba(0, 0, 0, 0.42), 0 2px 8px -2px rgba(0, 0, 0, 0.28);
+    --site-dialog-shadow:
+      0 24px 64px -16px rgba(0, 0, 0, 0.56), 0 6px 20px -4px rgba(0, 0, 0, 0.34);
     --site-link-icon-backdrop: color-mix(
       in oklab,
       var(--foreground) 88%,
@@ -649,6 +694,26 @@
     var(--site-raised-bg) 78%,
     var(--foreground)
   );
+  --site-control-bg: color-mix(
+    in srgb,
+    var(--site-text-primary) 6%,
+    transparent
+  );
+  --site-control-bg-hover: color-mix(
+    in srgb,
+    var(--site-text-primary) 8.5%,
+    transparent
+  );
+  --site-control-bg-active: color-mix(
+    in srgb,
+    var(--site-text-primary) 11.5%,
+    transparent
+  );
+  --site-hairline: color-mix(in srgb, var(--site-divider) 78%, transparent);
+  --site-popover-shadow:
+    0 12px 32px -8px rgba(0, 0, 0, 0.42), 0 2px 8px -2px rgba(0, 0, 0, 0.28);
+  --site-dialog-shadow:
+    0 24px 64px -16px rgba(0, 0, 0, 0.56), 0 6px 20px -4px rgba(0, 0, 0, 0.34);
   --site-link-icon-backdrop: color-mix(
     in oklab,
     var(--foreground) 88%,

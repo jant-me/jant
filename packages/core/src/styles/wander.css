@@ -233,19 +233,8 @@
   }
 
   .wander-stop-card a[data-note-expand] {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    width: auto;
-    margin-top: 0.15rem;
+    margin-top: 0.35rem;
     margin-bottom: 0.85rem;
-    padding: 0.25rem 0;
-    font-family: var(--font-ui);
-    font-size: var(--type-ui-meta);
-    font-weight: var(--fw-regular);
-    color: var(--site-reading-meta);
-    text-decoration: none;
-    transition: color 0.16s ease;
   }
 
   /* Keep the Wander stop footer to one serene line: date on left, ··· on right */
@@ -261,36 +250,8 @@
     --site-thread-marker-surface: var(--wander-card-bg, var(--site-page-bg));
   }
 
-  .wander-stop-card a[data-note-expand]::after {
-    content: "↓";
-    display: inline-block;
-    font-size: 0.85em;
-    opacity: 0.65;
-    transition:
-      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.16s ease;
-  }
-
   .wander-stop-card a[data-note-expand][aria-expanded="true"] {
     margin-top: 0.85rem;
-  }
-
-  .wander-stop-card a[data-note-expand][aria-expanded="true"]::after {
-    content: "↑";
-  }
-
-  .wander-stop-card a[data-note-expand]:hover {
-    color: var(--site-text-primary);
-    text-decoration: none;
-  }
-
-  .wander-stop-card a[data-note-expand]:hover::after {
-    opacity: 1;
-    transform: translateY(1.5px);
-  }
-
-  .wander-stop-card a[data-note-expand][aria-expanded="true"]:hover::after {
-    transform: translateY(-1.5px);
   }
 
   /* Centered Lucide footprints break between walked stops — two delicate

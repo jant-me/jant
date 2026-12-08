@@ -675,9 +675,8 @@ describe("timeline cards", () => {
   it("keeps quote footers on the shared card spacing baseline", () => {
     const css = readComponentCss();
 
-    expect(css).toContain(".feed-quote-post [data-post-meta] {");
-    expect(css).not.toContain(
-      ".feed-quote-post [data-post-meta] {\n    margin-top: 0.9rem;",
+    expect(css).not.toMatch(
+      /\.feed-quote-post\s+\[data-post-meta\]\s*\{[^}]*margin-top:/,
     );
   });
 

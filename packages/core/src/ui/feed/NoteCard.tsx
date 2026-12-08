@@ -65,7 +65,7 @@ export const NoteCard: FC<TimelineCardProps> = ({
         : (post.summaryHtml ?? fullBodyHtml);
   const continueLabel = i18n._(
     msg({
-      message: "Continue →",
+      message: "Continue reading",
       comment:
         "@context: Feed link from a truncated article excerpt to its full page",
     }),

@@ -95,8 +95,8 @@
   .config-editor-list {
     margin: 0;
     padding: 0;
-    border-top: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
+    border-top: 0.5px solid var(--site-hairline);
+    border-bottom: 0.5px solid var(--site-hairline);
     list-style: none;
   }
 
@@ -107,8 +107,7 @@
     gap: clamp(1.25rem, 3vw, 2.25rem);
     min-width: 0;
     padding: 0.88rem 0.1rem;
-    border-bottom: 1px solid
-      color-mix(in srgb, var(--color-border) 78%, transparent);
+    border-bottom: 0.5px solid var(--site-hairline);
   }
 
   .config-editor-row:last-child {
@@ -273,7 +272,7 @@
 
   .config-editor-reset:hover,
   .config-editor-reset:focus-visible {
-    background: var(--color-muted);
+    background: var(--site-control-bg);
     color: var(--color-foreground);
   }
 
@@ -351,8 +350,8 @@
     min-height: 9rem;
     place-items: center;
     padding: 2rem;
-    border-top: 1px solid var(--color-border);
-    border-bottom: 1px solid var(--color-border);
+    border-top: 0.5px solid var(--site-hairline);
+    border-bottom: 0.5px solid var(--site-hairline);
     color: var(--color-muted-foreground);
     font-family: var(--font-ui);
     font-size: var(--type-sm);
@@ -598,18 +597,18 @@
     @apply flex items-center text-left;
     width: calc(100% + var(--settings-directory-item-bleed));
     margin-inline-start: calc(-1 * var(--settings-directory-item-bleed));
-    gap: 0.68rem;
-    padding-block: 0.85rem;
-    padding-inline: var(--settings-directory-item-bleed) 0.6rem;
+    gap: 0.72rem;
+    padding-block: 0.82rem;
+    padding-inline: var(--settings-directory-item-bleed) 0.65rem;
     border: none;
-    border-radius: 0.85rem;
+    border-radius: 10px;
     background: transparent;
     box-shadow: none;
     color: inherit;
     text-decoration: none;
     transition:
-      background-color 0.18s ease,
-      color 0.18s ease;
+      background-color 0.16s ease,
+      color 0.16s ease;
   }
 
   button.settings-directory-item {
@@ -619,17 +618,12 @@
   }
 
   .settings-directory-item:hover {
-    background: color-mix(
-      in srgb,
-      var(--color-foreground) 4%,
-      var(--color-background)
-    );
+    background: var(--site-control-bg);
   }
 
   .settings-directory-item:focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--site-accent) 28%, transparent);
-    outline-offset: 3px;
-    background: color-mix(in srgb, var(--site-accent) 6%, var(--color-card));
+    outline: none;
+    background: var(--site-control-bg-hover);
   }
 
   .settings-directory-item[data-tone="subtle"] {
@@ -642,21 +636,22 @@
 
   .settings-directory-item[data-tone="danger"]:hover,
   .settings-directory-item[data-tone="danger"]:focus-visible {
-    background: color-mix(
-      in srgb,
-      var(--color-destructive) 7%,
-      var(--color-background)
-    );
+    background: color-mix(in srgb, var(--color-destructive) 7%, transparent);
   }
 
   .settings-directory-item-icon {
     @apply flex items-center justify-center shrink-0;
-    width: 2.55rem;
-    height: 2.55rem;
-    border: 1px solid color-mix(in srgb, var(--color-border) 76%, white 24%);
+    width: 2.5rem;
+    height: 2.5rem;
+    border: none;
     border-radius: 999px;
-    background: transparent;
+    background: var(--site-control-bg);
     color: var(--color-foreground);
+    transition: background-color 0.16s ease;
+  }
+
+  .settings-directory-item:hover .settings-directory-item-icon {
+    background: var(--site-control-bg-hover);
   }
 
   .settings-directory-item[data-tone="subtle"] .settings-directory-item-icon {
@@ -668,11 +663,7 @@
   }
 
   .settings-directory-item[data-tone="danger"] .settings-directory-item-icon {
-    border-color: color-mix(
-      in srgb,
-      var(--color-destructive) 16%,
-      var(--color-border)
-    );
+    background: color-mix(in srgb, var(--color-destructive) 9%, transparent);
     color: color-mix(
       in srgb,
       var(--color-destructive) 86%,
@@ -801,16 +792,10 @@
 
   .settings-group {
     overflow: hidden;
-    border: 1px solid
-      color-mix(in srgb, var(--color-border) 84%, var(--site-accent) 8%);
-    border-radius: 0.95rem;
-    background-color: color-mix(
-      in srgb,
-      var(--color-card) 97%,
-      var(--site-accent) 3%
-    );
-    box-shadow: 0 10px 24px -22px
-      color-mix(in srgb, var(--color-foreground) 18%, transparent);
+    border: 0.5px solid var(--site-hairline);
+    border-radius: 12px;
+    background-color: var(--site-raised-bg);
+    box-shadow: none;
   }
 
   .settings-item {
@@ -818,49 +803,33 @@
     gap: 0.75rem;
     padding: 0.82rem 0.9rem;
     --settings-item-icon-accent: var(--site-accent);
-    --settings-item-icon-bg-strength: 13%;
-    --settings-item-icon-border-strength: 22%;
+    --settings-item-icon-bg-strength: 10%;
     --settings-item-icon-fg-strength: 70%;
-    transition:
-      background-color 0.18s ease,
-      border-color 0.18s ease;
-    border-bottom: 1px solid
-      color-mix(in srgb, var(--color-border) 78%, transparent);
+    transition: background-color 0.16s ease;
+    border-bottom: 0.5px solid var(--site-hairline);
 
     &:last-child {
       border-bottom: none;
     }
 
     &:hover {
-      background-color: color-mix(
-        in srgb,
-        var(--settings-item-icon-accent) 5%,
-        var(--color-card)
-      );
+      background-color: var(--site-control-bg);
     }
 
     &:focus-visible {
-      outline: 2px solid
-        color-mix(in srgb, var(--settings-item-icon-accent) 24%, transparent);
-      outline-offset: -2px;
-      background-color: color-mix(
-        in srgb,
-        var(--settings-item-icon-accent) 6%,
-        var(--color-card)
-      );
+      outline: none;
+      background-color: var(--site-control-bg-hover);
     }
   }
 
   .settings-item[data-tone="subtle"] {
-    --settings-item-icon-bg-strength: 8%;
-    --settings-item-icon-border-strength: 16%;
+    --settings-item-icon-bg-strength: 7%;
     --settings-item-icon-fg-strength: 56%;
   }
 
   .settings-item[data-tone="danger"] {
     --settings-item-icon-accent: var(--color-destructive);
-    --settings-item-icon-bg-strength: 10%;
-    --settings-item-icon-border-strength: 20%;
+    --settings-item-icon-bg-strength: 9%;
     --settings-item-icon-fg-strength: 76%;
   }
 
@@ -869,17 +838,11 @@
     width: 28px;
     height: 28px;
     border-radius: 8px;
-    border: 1px solid
-      color-mix(
-        in srgb,
-        var(--settings-item-icon-accent)
-          var(--settings-item-icon-border-strength),
-        var(--color-border)
-      );
+    border: none;
     background-color: color-mix(
       in srgb,
       var(--settings-item-icon-accent) var(--settings-item-icon-bg-strength),
-      var(--color-card)
+      transparent
     );
     color: color-mix(
       in srgb,
@@ -887,9 +850,8 @@
       var(--color-foreground)
     );
     transition:
-      background-color 0.18s ease,
-      border-color 0.18s ease,
-      color 0.18s ease;
+      background-color 0.16s ease,
+      color 0.16s ease;
   }
 
   .settings-item-text {
@@ -961,8 +923,7 @@
     background: none;
     border: none;
     font: inherit;
-    border-bottom: 1px solid
-      color-mix(in srgb, var(--color-border) 78%, transparent);
+    border-bottom: 0.5px solid var(--site-hairline);
 
     &:last-child {
       border-bottom: none;
@@ -974,28 +935,19 @@
     display: flex;
     align-items: stretch;
     padding: 0.8rem 0.9rem 0.78rem;
-    transition: background-color 0.18s ease;
-    border-bottom: 1px solid
-      color-mix(in srgb, var(--color-border) 78%, transparent);
+    transition: background-color 0.16s ease;
+    border-bottom: 0.5px solid var(--site-hairline);
 
     &:last-child {
       border-bottom: none;
     }
 
     &:hover {
-      background-color: color-mix(
-        in srgb,
-        var(--site-accent) 4%,
-        var(--color-card)
-      );
+      background-color: var(--site-control-bg);
     }
 
     &:focus-within {
-      background-color: color-mix(
-        in srgb,
-        var(--site-accent) 5%,
-        var(--color-card)
-      );
+      background-color: var(--site-control-bg-hover);
     }
   }
 
@@ -1069,7 +1021,7 @@
     @apply flex items-center justify-center cursor-pointer;
     width: 1.75rem;
     height: 1.75rem;
-    border: 1px solid transparent;
+    border: none;
     border-radius: 999px;
     background: transparent;
     color: color-mix(
@@ -1078,37 +1030,17 @@
       var(--color-foreground)
     );
     transition:
-      background-color 0.18s ease,
-      border-color 0.18s ease,
-      color 0.18s ease;
+      background-color 0.15s ease,
+      color 0.15s ease;
 
     &:hover {
-      background-color: color-mix(
-        in srgb,
-        var(--site-accent) 5%,
-        var(--color-card)
-      );
-      border-color: color-mix(
-        in srgb,
-        var(--color-border) 72%,
-        var(--site-accent) 12%
-      );
+      background-color: var(--site-control-bg);
       color: var(--color-foreground);
     }
 
     &:focus-visible {
-      outline: 2px solid color-mix(in srgb, var(--site-accent) 20%, transparent);
-      outline-offset: 2px;
-      background-color: color-mix(
-        in srgb,
-        var(--site-accent) 6%,
-        var(--color-card)
-      );
-      border-color: color-mix(
-        in srgb,
-        var(--color-border) 72%,
-        var(--site-accent) 14%
-      );
+      outline: none;
+      background-color: var(--site-control-bg-hover);
       color: var(--color-foreground);
     }
   }
@@ -1135,17 +1067,11 @@
     top: calc(100% + 0.35rem);
     z-index: 30;
     min-width: 8.5rem;
-    padding: 0.35rem;
-    border: 1px solid
-      color-mix(in srgb, var(--color-border) 84%, var(--site-accent) 8%);
-    border-radius: 0.85rem;
-    background-color: color-mix(
-      in srgb,
-      var(--color-card) 98%,
-      var(--site-accent) 2%
-    );
-    box-shadow: 0 20px 38px -28px
-      color-mix(in srgb, var(--color-foreground) 26%, transparent);
+    padding: 0.3rem;
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 10px;
+    background-color: var(--site-raised-bg);
+    box-shadow: var(--site-popover-shadow);
   }
 
   /* In the top layer the user-agent styles centre the popover in the
@@ -1161,22 +1087,18 @@
     @apply w-full text-left cursor-pointer;
     border: none;
     background: transparent;
-    border-radius: 0.6rem;
-    padding: 0.58rem 0.72rem;
-    font-size: var(--type-sm);
+    border-radius: 6px;
+    padding: 0.48rem 0.65rem;
+    font-size: var(--type-ui-hint);
     line-height: 1.35;
     color: var(--color-foreground);
     transition:
-      background-color 0.18s ease,
-      color 0.18s ease;
+      background-color 0.15s ease,
+      color 0.15s ease;
 
     &:hover,
     &:focus-visible {
-      background-color: color-mix(
-        in srgb,
-        var(--site-accent) 7%,
-        var(--color-card)
-      );
+      background-color: var(--site-control-bg);
       color: var(--color-foreground);
       outline: none;
     }
@@ -1251,15 +1173,17 @@
      strip rounds its own top corners instead of relying on the frame to cut
      them. */
   .nav-preview {
-    @apply border rounded-lg;
-    background-color: var(--color-card);
+    border: 0.5px solid var(--site-hairline);
+    border-radius: 12px;
+    background-color: var(--site-raised-bg);
   }
 
   .nav-preview-chrome {
-    @apply flex items-center gap-3 px-4 py-2.5 border-b;
-    background-color: var(--color-muted);
-    border-top-left-radius: calc(var(--radius-lg, 0.5rem) - 1px);
-    border-top-right-radius: calc(var(--radius-lg, 0.5rem) - 1px);
+    @apply flex items-center gap-3 px-4 py-2.5;
+    border-bottom: 0.5px solid var(--site-hairline);
+    background-color: var(--site-control-bg);
+    border-top-left-radius: 11px;
+    border-top-right-radius: 11px;
   }
 
   .nav-preview-dots {
@@ -1290,19 +1214,17 @@
      settings sheet, where bare text would collide with the rows below, so the
      preview gives it a surface of its own. */
   .nav-preview .site-header-more-popover {
-    padding: 0.35rem 0;
-    border: 1px solid
-      color-mix(in srgb, var(--color-border) 84%, var(--site-accent) 8%);
-    border-radius: 0.85rem;
-    background-color: var(--color-card);
-    box-shadow: 0 20px 38px -28px
-      color-mix(in srgb, var(--color-foreground) 26%, transparent);
+    padding: 0.3rem;
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 10px;
+    background-color: var(--site-raised-bg);
+    box-shadow: var(--site-popover-shadow);
   }
 
   /* The site's left padding is indentation off that hairline; a full border
      wants it even. */
   .nav-preview .site-header-more-link {
-    padding: 0.38rem 0.85rem;
+    padding: 0.42rem 0.65rem;
   }
   .nav-items-list {
     @apply flex flex-col gap-2;
@@ -1336,11 +1258,13 @@
   }
 
   .nav-item {
-    @apply border rounded-lg;
+    border: 0.5px solid var(--site-hairline);
+    border-radius: 10px;
+    background-color: var(--site-raised-bg);
   }
 
   .nav-item-editing {
-    @apply ring-1 ring-ring;
+    border-color: var(--site-raised-border);
   }
 
   .nav-item-row {
@@ -1383,8 +1307,8 @@
   }
 
   .nav-item-edit {
-    @apply flex flex-col gap-3 px-4 pb-3 pt-3 border-t mx-1 mb-1;
-    border-color: var(--color-border);
+    @apply flex flex-col gap-3 px-4 pb-3 pt-3 mx-1 mb-1;
+    border-top: 0.5px solid var(--site-hairline);
   }
 
   .nav-suggestions-list {
@@ -1392,7 +1316,9 @@
   }
 
   .nav-suggestion-item {
-    @apply flex items-center justify-between gap-3 rounded-lg border px-3 py-2;
+    @apply flex items-center justify-between gap-3 px-3 py-2;
+    border: 0.5px solid var(--site-hairline);
+    border-radius: 10px;
   }
 
   .nav-suggestion-info {
@@ -1409,33 +1335,36 @@
 
   /* Collection picker dropdown menu */
   .collection-picker {
-    @apply absolute left-0 z-10 mt-1.5 w-64 overflow-y-auto rounded-lg border py-1.5;
+    @apply absolute left-0 z-10 mt-1.5 w-64 overflow-y-auto;
     max-height: 20rem;
-    background-color: var(--color-popover);
-    box-shadow: var(--shadow-md);
+    padding: 0.3rem;
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 10px;
+    background-color: var(--site-raised-bg);
+    box-shadow: var(--site-popover-shadow);
   }
 
   .collection-picker-group {
-    @apply px-3 pb-1 pt-3 text-xs font-medium;
+    @apply px-2.5 pb-1 pt-2.5 text-xs font-medium;
     color: var(--color-muted-foreground);
 
     &:first-child {
-      padding-top: 0.5rem;
+      padding-top: 0.4rem;
     }
   }
 
   .collection-picker-item {
-    @apply flex items-center gap-2 rounded-md text-left border-0 bg-transparent cursor-pointer;
-    font-size: 0.9375rem;
+    @apply flex items-center gap-2 text-left border-0 bg-transparent cursor-pointer;
+    font-size: var(--type-ui-hint);
     line-height: 1.35;
-    padding: 0.5rem 0.625rem;
-    margin: 0 0.25rem;
-    width: calc(100% - 0.5rem);
+    padding: 0.45rem 0.65rem;
+    border-radius: 6px;
+    width: 100%;
     color: var(--color-foreground);
-    transition: background-color 0.1s;
+    transition: background-color 0.15s ease;
 
     &:hover:not(:disabled) {
-      background-color: var(--color-accent);
+      background-color: var(--site-control-bg);
     }
 
     &:disabled {
@@ -1449,21 +1378,23 @@
   }
 
   .collection-picker-footer {
-    @apply sticky mt-1 border-t px-1 pb-1 pt-1;
-    bottom: -0.375rem;
-    background-color: var(--color-popover);
+    @apply sticky mt-1 px-0 pb-0 pt-1;
+    border-top: 0.5px solid var(--site-hairline);
+    bottom: -0.3rem;
+    background-color: var(--site-raised-bg);
   }
 
   .collection-picker-create {
-    @apply flex w-full cursor-pointer items-center gap-1 rounded-md border-0 bg-transparent px-2 py-1.5 text-left text-sm font-normal;
+    @apply flex w-full cursor-pointer items-center gap-1 border-0 bg-transparent px-2.5 py-1.5 text-left text-sm font-normal;
+    border-radius: 6px;
     color: var(--color-muted-foreground);
     transition:
-      background-color 0.1s,
-      color 0.1s;
+      background-color 0.15s ease,
+      color 0.15s ease;
 
     &:hover,
     &:focus-visible {
-      background-color: var(--color-accent);
+      background-color: var(--site-control-bg);
       color: var(--color-foreground);
       outline: none;
     }
@@ -1560,13 +1491,19 @@
   }
 
   .nav-page-slug-field {
-    @apply flex items-center overflow-hidden rounded-md border;
-    background-color: var(--color-background);
-    border-color: var(--color-input);
+    @apply flex items-center overflow-hidden;
+    border: none;
+    border-radius: 7px;
+    background-color: var(--site-control-bg);
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: var(--site-control-bg-hover);
+    }
 
     &:focus-within {
-      border-color: var(--color-ring);
-      box-shadow: 0 0 0 1px var(--color-ring);
+      background-color: var(--site-control-bg-active);
+      box-shadow: none;
     }
   }
 
@@ -1577,16 +1514,21 @@
 
   .nav-page-slug-input.nav-page-slug-input {
     @apply min-w-0 flex-1 border-0 pl-0 shadow-none outline-none;
+    background-color: transparent;
 
-    &:focus {
+    &:hover,
+    &:focus,
+    &:focus-visible {
+      background-color: transparent;
       box-shadow: none;
     }
   }
 
   .nav-page-visibility-note {
-    @apply flex items-start gap-2 rounded-lg px-3 py-2.5 text-sm;
+    @apply flex items-start gap-2 px-3 py-2.5 text-sm;
+    border-radius: 8px;
     color: var(--color-muted-foreground);
-    background-color: var(--color-muted);
+    background-color: var(--site-control-bg);
 
     > svg {
       @apply mt-0.5 shrink-0;
@@ -1609,8 +1551,10 @@
   }
 
   .nav-create-success-card {
-    @apply flex flex-col gap-1 rounded-lg border px-4 py-3;
-    background-color: var(--color-muted);
+    @apply flex flex-col gap-1 px-4 py-3;
+    border: 0.5px solid var(--site-hairline);
+    border-radius: 10px;
+    background-color: var(--site-control-bg);
   }
   .skel-label {
     min-height: 1.5rem;
@@ -1679,7 +1623,7 @@
 
   .settings-stats-window {
     padding: 0.25rem 0.6rem;
-    border-radius: 999px;
+    border-radius: 7px;
     color: var(--site-text-secondary);
     text-decoration: none;
     transition:
@@ -1689,11 +1633,12 @@
 
   .settings-stats-window:hover {
     color: var(--foreground);
+    background: var(--site-control-bg);
   }
 
   .settings-stats-window[aria-current="page"] {
     color: var(--foreground);
-    background: var(--muted);
+    background: var(--site-control-bg-active);
   }
 
   .settings-stats-total {
@@ -1749,10 +1694,11 @@
     bottom: calc(var(--stats-height, 0%) + 0.3rem);
     z-index: 1;
     transform: translateX(-50%);
-    padding: 0.1rem 0.4rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm, 0.375rem);
-    background: var(--site-page-bg);
+    padding: 0.15rem 0.48rem;
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 6px;
+    background: var(--site-raised-bg);
+    box-shadow: var(--site-popover-shadow);
     font-family: var(--font-ui);
     font-size: var(--type-xs);
     font-variant-numeric: tabular-nums;
@@ -1779,7 +1725,7 @@
     @apply flex justify-between;
     margin-left: var(--stats-start, 0%);
     padding-top: 0.35rem;
-    border-top: 1px solid var(--border);
+    border-top: 0.5px solid var(--site-hairline);
     font-family: var(--font-ui);
     font-size: var(--type-xs);
     color: var(--site-text-secondary);

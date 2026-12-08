@@ -692,7 +692,7 @@ export class JantCollectionDialog extends LitElement {
           <footer class="collection-dialog-actions">
             <button
               type="button"
-              class="btn-outline"
+              class="btn-ghost"
               @click=${() => this.#close({ changed: false })}
             >
               ${this.labels.cancel}

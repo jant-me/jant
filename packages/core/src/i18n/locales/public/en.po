@@ -756,8 +756,8 @@ msgstr "Contents"
 
 #. @context: Feed link from a truncated article excerpt to its full page
 #: src/ui/feed/NoteCard.tsx
-msgid "Continue →"
-msgstr "Continue →"
+msgid "Continue reading"
+msgstr "Continue reading"
 
 #. @context: Quiet prompt above a single remaining semantic fork on /wander
 #: src/ui/pages/WanderPage.tsx

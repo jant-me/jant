@@ -64,6 +64,196 @@ svg[stroke-width].icon-fine {
   }
 }
 
+/*
+ * Global editorial & paper-wash BaseCoat surface overrides.
+ * Loaded after `basecoat-css` and before `ui.css` / author stylesheets so
+ * every reader and author surface inherits the same calm, borderless control
+ * language while component rules can still specialize without specificity wars.
+ */
+@layer components {
+  :is(.form, .field)
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(
+      [type="color"]
+    ):not([type="hidden"]):not([role="combobox"]),
+  .input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  :is(.form, .field) :is(textarea, select),
+  .textarea,
+  select.select,
+  :is(.form, .field) .select > button {
+    border: none;
+    border-radius: 7px;
+    background-color: var(--site-control-bg);
+    box-shadow: none;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+
+    &:hover:not(:disabled) {
+      background-color: var(--site-control-bg-hover);
+    }
+
+    &:focus,
+    &:focus-visible {
+      border-color: transparent;
+      background-color: var(--site-control-bg-active);
+      box-shadow: none;
+      outline: none;
+    }
+  }
+
+  :is(
+    .input:not([type="checkbox"], [type="radio"]),
+    .textarea,
+    select.select
+  )[aria-invalid="true"] {
+    background-color: color-mix(
+      in srgb,
+      var(--color-destructive) 8%,
+      var(--site-control-bg)
+    );
+    box-shadow: inset 0 0 0 0.5px
+      color-mix(in srgb, var(--color-destructive) 48%, transparent);
+  }
+
+  /* Replace WebKit's blue native search clear button with a quiet monochrome
+     mark everywhere a `type="search"` input appears. */
+  input[type="search"]::-webkit-search-cancel-button {
+    --_m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' d='M4.5 4.5l7 7M11.5 4.5l-7 7'/%3E%3C/svg%3E");
+    -webkit-appearance: none;
+    appearance: none;
+    width: 0.85rem;
+    height: 0.85rem;
+    cursor: pointer;
+    background-color: var(--site-text-secondary);
+    opacity: 0.65;
+    -webkit-mask: var(--_m) center / contain no-repeat;
+    mask: var(--_m) center / contain no-repeat;
+    transition: opacity 0.15s ease;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+
+  /* Unified raised paper floating popovers */
+  [data-popover] {
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 10px;
+    background-color: var(--site-raised-bg);
+    box-shadow: var(--site-popover-shadow);
+  }
+
+  :is(.dropdown-menu, .select) [data-popover] {
+    padding: 0.3rem;
+
+    :is(
+      [role="menuitem"],
+      [role="menuitemcheckbox"],
+      [role="menuitemradio"],
+      [role="option"]
+    ) {
+      border-radius: 6px;
+      transition:
+        background-color 0.15s ease,
+        color 0.15s ease;
+
+      &:is(:hover, :focus-visible, .active) {
+        background-color: var(--site-control-bg);
+        color: var(--site-text-primary);
+      }
+    }
+  }
+
+  /* Unified raised paper modal dialogs */
+  .dialog::backdrop {
+    background-color: color-mix(
+      in srgb,
+      var(--site-text-primary) 20%,
+      transparent
+    );
+    backdrop-filter: blur(2px);
+  }
+
+  .dialog > :not(.toast-container) {
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 14px;
+    background-color: var(--site-raised-bg);
+    box-shadow: var(--site-dialog-shadow);
+
+    > header h2 {
+      font-family: var(--font-heading);
+      font-weight: var(--type-heading-weight);
+      letter-spacing: -0.015em;
+    }
+  }
+
+  /* Soften outline/secondary/ghost buttons, badges, cards, alerts, tabs */
+  [class*="btn-"][class*="-outline"],
+  .btn-outline {
+    border: 0.5px solid var(--site-raised-border);
+    background-color: transparent;
+    box-shadow: none;
+
+    &:is(:hover, [aria-pressed="true"]) {
+      background-color: var(--site-control-bg);
+      color: var(--site-text-primary);
+    }
+  }
+
+  :is([class*="btn-"][class*="-ghost"], .btn-ghost):is(
+    :hover,
+    [aria-pressed="true"]
+  ) {
+    background-color: var(--site-control-bg);
+    color: var(--site-text-primary);
+  }
+
+  [class*="btn-"][class*="-secondary"],
+  .btn-secondary {
+    background-color: var(--site-control-bg);
+    box-shadow: none;
+
+    &:hover {
+      background-color: var(--site-control-bg-hover);
+    }
+  }
+
+  .badge-outline {
+    border: 0.5px solid var(--site-raised-border);
+    background-color: transparent;
+  }
+
+  .badge-secondary {
+    background-color: var(--site-control-bg);
+  }
+
+  .card {
+    border: 0.5px solid var(--site-hairline);
+    border-radius: 12px;
+    background-color: var(--site-raised-bg);
+    box-shadow: none;
+  }
+
+  .alert,
+  .alert-destructive {
+    border-width: 0.5px;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
+  .tabs [role="tablist"] {
+    background-color: var(--site-control-bg);
+    border-radius: 8px;
+    padding: 2px;
+
+    [role="tab"][aria-selected="true"] {
+      background-color: var(--site-raised-bg);
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+  }
+}
+
 /* Toast notifications */
 @layer components {
   .toast-container {
@@ -95,9 +285,12 @@ svg[stroke-width].icon-fine {
   }
 
   .toast {
-    @apply pointer-events-auto rounded-lg border px-4 py-3 text-sm shadow-lg;
+    @apply pointer-events-auto px-4 py-3 text-sm;
     @apply flex items-start gap-2.5 min-w-64 max-w-sm;
-    background-color: var(--color-card);
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 10px;
+    background-color: var(--site-raised-bg);
+    box-shadow: var(--site-popover-shadow);
     animation: toast-in 0.3s ease-out;
 
     > svg:first-child {
