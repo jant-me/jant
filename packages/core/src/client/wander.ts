@@ -249,15 +249,17 @@ function initWanderPage(): void {
   syncShareButton();
   window.requestAnimationFrame(() => syncForkCardOverflows(forksSlotEl));
 
-  function collectTrailAndAltIds(
-    stops: HTMLElement[],
-    into: Set<string>,
-  ): void {
+  function collectTrailIds(stops: HTMLElement[], into: Set<string>): void {
     for (const s of stops) {
       if (s.dataset.wanderStop) into.add(s.dataset.wanderStop);
-      const altEl = s.querySelector<HTMLElement>("[data-wander-alt]");
-      if (altEl?.dataset.wanderAlt) into.add(altEl.dataset.wanderAlt);
     }
+  }
+
+  function getStopAltId(stop: HTMLElement | undefined): string {
+    return (
+      stop?.querySelector<HTMLElement>("[data-wander-alt]")?.dataset
+        .wanderAlt ?? ""
+    );
   }
 
   async function handleChooseFork(
@@ -277,8 +279,10 @@ function initWanderPage(): void {
     const altId = siblingCard?.dataset.wanderForkCard ?? "";
     const altLabel = siblingCard?.dataset.wanderForkTitle ?? "";
 
+    // Exclude walked stops plus a 1-step cooldown on the sibling just passed
+    // over; earlier unchosen branches stay eligible to resurface later.
     const exclude = new Set<string>(readSeen());
-    collectTrailAndAltIds(stops, exclude);
+    collectTrailIds(stops, exclude);
     if (altId) exclude.add(altId);
     for (const skipped of skippedForksForStop) {
       exclude.add(skipped);
@@ -386,7 +390,7 @@ function initWanderPage(): void {
     const stopsToReplace = stops.slice(stopIndex);
 
     const exclude = new Set<string>(readSeen());
-    collectTrailAndAltIds(stops.slice(0, stopIndex), exclude);
+    collectTrailIds(stops.slice(0, stopIndex), exclude);
     if (reverseAltId) exclude.add(reverseAltId);
     exclude.delete(altThreadId);
 
@@ -466,8 +470,10 @@ function initWanderPage(): void {
       skippedForksForStop.add(id);
     }
 
+    const currentAltId = getStopAltId(stops[stops.length - 1]);
     const exclude = new Set<string>(readSeen());
-    collectTrailAndAltIds(stops, exclude);
+    collectTrailIds(stops, exclude);
+    if (currentAltId) exclude.add(currentAltId);
     for (const skipped of skippedForksForStop) {
       exclude.add(skipped);
     }
@@ -503,7 +509,8 @@ function initWanderPage(): void {
         skippedForksForStop.clear();
         const retryParams = new URLSearchParams({ from: fromThreadId });
         const baseExclude = new Set<string>(readSeen());
-        collectTrailAndAltIds(stops, baseExclude);
+        collectTrailIds(stops, baseExclude);
+        if (currentAltId) baseExclude.add(currentAltId);
         if (baseExclude.size > 0) {
           retryParams.set("exclude", [...baseExclude].join(","));
         }
@@ -604,9 +611,7 @@ function initWanderPage(): void {
     if (!threadId) return;
     const stops = getStops();
     const exclude = new Set<string>(readSeen());
-    for (const s of stops) {
-      if (s.dataset.wanderStop) exclude.add(s.dataset.wanderStop);
-    }
+    collectTrailIds(stops, exclude);
     exclude.delete(threadId);
 
     const params = new URLSearchParams({ from: threadId });
