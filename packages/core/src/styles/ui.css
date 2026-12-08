@@ -4616,9 +4616,9 @@
 
   /* Three sections and post titles need more room than a plain action list. */
   .post-menu-panel:has(.post-menu-language-panel) {
-    width: min(19rem, calc(100vw - 1.25rem));
-    min-width: min(19rem, calc(100vw - 1.25rem));
-    max-width: min(21rem, calc(100vw - 1.25rem));
+    width: min(18rem, calc(100vw - 1.25rem));
+    min-width: min(18rem, calc(100vw - 1.25rem));
+    max-width: min(20rem, calc(100vw - 1.25rem));
   }
 
   .post-menu-surface .post-menu-panel {
@@ -4629,21 +4629,15 @@
   .post-menu-panel {
     display: flex;
     flex-direction: column;
-    width: min(15rem, calc(100vw - 1.25rem));
-    min-width: min(15rem, calc(100vw - 1.25rem));
-    max-width: min(17rem, calc(100vw - 1.25rem));
+    width: min(14.5rem, calc(100vw - 1.25rem));
+    min-width: min(14.5rem, calc(100vw - 1.25rem));
+    max-width: min(16.5rem, calc(100vw - 1.25rem));
     max-height: var(--post-menu-max-height, calc(100dvh - 1.5rem));
     padding: 0;
-    border-radius: 1.75rem;
-    border: 1px solid color-mix(in srgb, var(--site-divider) 74%, white 26%);
-    background: color-mix(
-      in srgb,
-      var(--site-page-bg) 94%,
-      var(--site-page-bg) 6%
-    );
-    box-shadow:
-      0 24px 44px -34px rgba(48, 36, 22, 0.24),
-      0 10px 22px -18px rgba(15, 23, 42, 0.14);
+    border-radius: 11px;
+    border: 0.5px solid var(--site-raised-border);
+    background: var(--site-raised-bg);
+    box-shadow: var(--site-popover-shadow);
     overflow: hidden;
   }
 
@@ -4659,10 +4653,9 @@
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    gap: 0.65rem;
-    padding: 0.95rem 1rem 0.78rem;
-    border-bottom: 1px solid
-      color-mix(in srgb, var(--site-divider) 54%, transparent);
+    gap: 0.45rem;
+    padding: 0.55rem 0.65rem 0.5rem;
+    border-bottom: 0.5px solid var(--site-hairline);
   }
 
   .post-menu-panel-back {
@@ -4670,38 +4663,39 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.85rem;
-    height: 1.85rem;
+    width: 1.7rem;
+    height: 1.7rem;
     padding: 0;
     border: none;
-    border-radius: 999px;
+    border-radius: 6px;
     background: transparent;
     color: var(--site-text-secondary);
     cursor: pointer;
     transition:
-      background-color 0.16s ease,
-      color 0.16s ease;
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
 
   .post-menu-panel-back:hover,
   .post-menu-panel-back:focus-visible {
     outline: none;
-    background: color-mix(in srgb, var(--site-subtle-bg) 66%, transparent);
+    background: var(--site-control-bg);
     color: var(--site-text-primary);
   }
 
   .post-menu-panel-back svg {
-    width: 0.95rem;
-    height: 0.95rem;
+    width: 0.9rem;
+    height: 0.9rem;
   }
 
   .post-menu-panel-heading {
     min-width: 0;
     color: var(--site-text-primary);
-    font-size: var(--type-ui-control);
-    font-weight: var(--fw-semibold);
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    font-family: var(--font-ui);
+    font-size: var(--type-ui-hint);
+    font-weight: var(--fw-medium);
+    letter-spacing: -0.01em;
+    line-height: 1.25;
   }
 
   .post-menu-list {
@@ -4713,14 +4707,14 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    padding: 0.18rem 0 0.24rem;
+    padding: 0.3rem 0;
   }
 
   .post-menu-section {
     display: flex;
     flex-direction: column;
-    gap: 0;
-    padding: 0 0.22rem;
+    gap: 1px;
+    padding: 0 0.3rem;
   }
 
   /* Every item in a group is conditional, so a group can end up with none —
@@ -4784,12 +4778,12 @@
   /* Explanatory line inside a panel — the same muted register as the menu's
      own metadata, never competing with the items it explains. */
   .post-menu-hint {
-    padding: 0.3rem 0.95rem 0.55rem;
+    padding: 0.35rem 0.7rem 0.45rem;
     font-family: var(--font-ui);
-    font-size: var(--type-ui-meta);
+    font-size: var(--type-xs);
     line-height: 1.45;
     text-wrap: pretty;
-    color: color-mix(in srgb, var(--site-text-secondary) 78%, transparent);
+    color: var(--site-text-secondary);
   }
 
   /* Names a group of rows that would not otherwise say what they are — the
@@ -4798,37 +4792,41 @@
      label; a heading over them would only repeat what they already say. */
   .post-menu-section-label {
     margin: 0;
-    padding: 0.45rem 0.95rem 0.3rem;
+    padding: 0.4rem 0.7rem 0.25rem;
     font-family: var(--font-ui);
-    font-size: 0.72rem;
-    font-weight: var(--fw-semibold);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: color-mix(in srgb, var(--site-text-secondary) 68%, transparent);
+    font-size: var(--type-2xs);
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.03em;
+    color: var(--site-text-secondary);
   }
 
   .post-menu-search {
-    padding: 0.2rem 0.35rem 0.35rem;
+    padding: 0.25rem 0.3rem 0.35rem;
   }
 
   .post-menu-search-input {
     width: 100%;
-    padding: 0.4rem 0.6rem;
-    border: 0.5px solid var(--site-divider);
-    border-radius: 0.55rem;
-    background: transparent;
+    padding: 0.4rem 0.65rem;
+    border: none;
+    border-radius: 7px;
+    background: var(--site-control-bg);
     font-family: var(--font-ui);
-    font-size: var(--type-ui-meta);
+    font-size: var(--type-ui-hint);
     color: var(--site-text-primary);
+    transition: background-color 0.15s ease;
   }
 
   .post-menu-search-input::placeholder {
-    color: color-mix(in srgb, var(--site-text-secondary) 62%, transparent);
+    color: color-mix(in srgb, var(--site-text-secondary) 68%, transparent);
+  }
+
+  .post-menu-search-input:hover {
+    background: var(--site-control-bg-hover);
   }
 
   .post-menu-search-input:focus-visible {
     outline: none;
-    border-color: color-mix(in srgb, var(--site-text-primary) 40%, transparent);
+    background: var(--site-control-bg-active);
   }
 
   /* Rows here name a language or an action, both of which want the whole line
@@ -4849,10 +4847,9 @@
   }
 
   .post-menu-section + .post-menu-section {
-    margin-top: 0.08rem;
+    margin-top: 0.3rem;
     padding-top: 0.3rem;
-    border-top: 1px solid
-      color-mix(in srgb, var(--site-divider) 50%, transparent);
+    border-top: 0.5px solid var(--site-hairline);
   }
 
   .post-menu-panel [role="menuitem"],
@@ -4863,18 +4860,19 @@
     background: transparent;
     display: flex;
     align-items: center;
-    gap: 0.72rem;
-    min-height: 3rem;
-    padding: 0 0.95rem;
-    border-radius: 1rem;
+    gap: 0.65rem;
+    min-height: 2.2rem;
+    padding: 0.38rem 0.68rem;
+    border-radius: 6px;
     cursor: pointer !important;
     text-align: left;
-    font-size: var(--type-ui-control);
-    font-weight: var(--fw-semibold);
+    font-family: var(--font-ui);
+    font-size: var(--type-ui-hint);
+    font-weight: var(--fw-regular);
     color: var(--site-text-primary);
     transition:
-      background-color 0.16s ease,
-      color 0.16s ease;
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
 
   .post-menu-panel button,
@@ -4887,15 +4885,16 @@
   .post-menu-panel [role="menuitem"]:focus-visible,
   .post-menu-panel [role="menuitemradio"]:focus-visible {
     outline: none;
-    background: color-mix(in srgb, var(--site-subtle-bg) 72%, transparent);
+    background: var(--site-control-bg);
   }
 
   .post-menu-panel .post-menu-item {
-    border-radius: 1rem !important;
+    border-radius: 6px !important;
   }
 
   .post-menu-item-active {
-    background: color-mix(in srgb, var(--site-subtle-bg) 82%, transparent);
+    background: var(--site-control-bg);
+    font-weight: var(--fw-medium);
   }
 
   .post-menu-item-icon,
@@ -4907,24 +4906,24 @@
   }
 
   .post-menu-item-icon {
-    width: 1rem;
-    height: 1rem;
+    width: 0.95rem;
+    height: 0.95rem;
     color: var(--site-text-secondary);
   }
 
   .post-menu-item-icon svg,
   .post-menu-item-trailing svg,
   .post-menu-picker-icon svg {
-    width: 1.18rem;
-    height: 1.18rem;
+    width: 0.98rem;
+    height: 0.98rem;
   }
 
   .post-menu-item-label {
     flex: 1;
     min-width: 0;
     font-weight: inherit;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
+    letter-spacing: -0.005em;
+    line-height: 1.3;
   }
 
   .post-menu-item:has(> .post-menu-item-meta) .post-menu-item-label {
@@ -4934,10 +4933,10 @@
   .post-menu-item-meta {
     flex: 1 1 auto;
     margin-left: auto;
-    padding-right: 0.35rem;
+    padding-right: 0.25rem;
     color: var(--site-text-secondary);
-    font-size: var(--type-ui-caption);
-    font-weight: var(--fw-medium);
+    font-size: var(--type-xs);
+    font-weight: var(--fw-regular);
     letter-spacing: 0;
     min-width: 0;
     overflow: hidden;
@@ -4947,9 +4946,23 @@
   }
 
   .post-menu-item-trailing {
+    color: var(--site-text-secondary);
+    width: 1rem;
+    height: 1rem;
+    opacity: 0.82;
+    transition:
+      color 0.15s ease,
+      opacity 0.15s ease;
+  }
+
+  .post-menu-panel [role="menuitem"]:hover .post-menu-item-trailing,
+  .post-menu-panel [role="menuitemradio"]:hover .post-menu-item-trailing,
+  .post-menu-panel [role="menuitem"]:focus-visible .post-menu-item-trailing,
+  .post-menu-panel
+    [role="menuitemradio"]:focus-visible
+    .post-menu-item-trailing {
     color: var(--site-text-primary);
-    width: 1.18rem;
-    height: 1.18rem;
+    opacity: 1;
   }
 
   .post-menu-item-label + .post-menu-item-trailing {
@@ -4957,16 +4970,17 @@
   }
 
   .post-menu-item-meta + .post-menu-item-trailing {
-    margin-left: 0.3rem;
+    margin-left: 0.2rem;
   }
 
   .post-menu-item-chevron {
-    color: var(--site-text-primary);
-    opacity: 0.72;
+    color: var(--site-text-secondary);
+    opacity: 0.65;
   }
 
   .post-menu-item-check {
     color: var(--site-text-primary);
+    opacity: 0.85;
   }
 
   .post-menu-panel [role="menuitem"].post-menu-item-danger,
@@ -4982,19 +4996,21 @@
     [role="menuitem"].post-menu-item-danger
     .post-menu-item-trailing {
     color: inherit;
+    opacity: 0.9;
   }
 
   .post-menu-panel [role="menuitem"].post-menu-item-danger:hover,
   .post-menu-panel [role="menuitem"].post-menu-item-danger:focus-visible {
     background: color-mix(
       in srgb,
-      var(--destructive) 12%,
-      var(--site-page-bg) 88%
+      var(--destructive) 8%,
+      transparent
     ) !important;
   }
 
   .post-menu-item-active .post-menu-item-trailing {
     color: var(--site-text-primary);
+    opacity: 1;
   }
 
   /* A menu row that carries a second action — reading a translation and
@@ -5032,36 +5048,32 @@
     justify-content: center;
     flex: 0 0 auto;
     width: auto;
-    min-height: 2.15rem;
-    padding: 0 0.6rem;
+    min-height: 1.9rem;
+    padding: 0 0.55rem;
     border: none;
-    border-radius: 0.8rem !important;
+    border-radius: 6px !important;
     background: transparent;
     font-family: var(--font-ui);
-    font-size: var(--type-ui-caption);
-    font-weight: var(--fw-semibold);
+    font-size: var(--type-xs);
+    font-weight: var(--fw-medium);
     letter-spacing: 0;
     white-space: nowrap;
-    color: color-mix(in srgb, var(--site-text-secondary) 88%, transparent);
+    color: var(--site-text-secondary);
     transition:
-      background-color 0.16s ease,
-      color 0.16s ease;
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
 
   .post-menu-panel .post-menu-row .post-menu-row-action:hover,
   .post-menu-panel .post-menu-row .post-menu-row-action:focus-visible {
     outline: none;
-    background: color-mix(in srgb, var(--site-subtle-bg) 72%, transparent);
+    background: var(--site-control-bg);
     color: var(--site-text-primary);
   }
 
   .post-menu-panel .post-menu-row .post-menu-row-action-danger:hover,
   .post-menu-panel .post-menu-row .post-menu-row-action-danger:focus-visible {
-    background: color-mix(
-      in srgb,
-      var(--destructive) 12%,
-      var(--site-page-bg) 88%
-    );
+    background: color-mix(in srgb, var(--destructive) 8%, transparent);
     color: var(--destructive);
   }
 
@@ -5079,22 +5091,32 @@
   }
 
   .post-menu-panel:has(.post-menu-collection-picker) {
-    width: min(18.5rem, calc(100vw - 1.25rem));
-    min-width: min(18.5rem, calc(100vw - 1.25rem));
-    max-width: min(20rem, calc(100vw - 1.25rem));
+    width: min(17.5rem, calc(100vw - 1.25rem));
+    min-width: min(17.5rem, calc(100vw - 1.25rem));
+    max-width: min(19rem, calc(100vw - 1.25rem));
   }
 
   .post-menu-picker-search {
     display: flex;
     align-items: center;
     flex-shrink: 0;
-    gap: 0.55rem;
-    margin: 0.4rem 0.15rem 0.45rem;
-    padding: 0.65rem 0.78rem;
-    border: 1px solid color-mix(in srgb, var(--site-divider) 62%, transparent);
-    border-radius: 0.85rem;
-    background: color-mix(in srgb, var(--site-subtle-bg) 72%, white 28%);
+    gap: 0.45rem;
+    margin: 0.4rem 0.35rem 0.35rem;
+    padding: 0.42rem 0.65rem;
+    border: none;
+    border-radius: 7px;
+    background: var(--site-control-bg);
     color: var(--site-text-secondary);
+    transition: background-color 0.15s ease;
+  }
+
+  .post-menu-picker-search:hover {
+    background: var(--site-control-bg-hover);
+  }
+
+  .post-menu-picker-search:focus-within {
+    background: var(--site-control-bg-active);
+    color: var(--site-text-primary);
   }
 
   .post-menu-picker-search svg {
@@ -5106,13 +5128,14 @@
     border: none;
     background: transparent;
     outline: none;
-    font-size: var(--type-ui-input);
+    font-family: var(--font-ui);
+    font-size: var(--type-ui-hint);
     color: var(--site-text-primary);
     min-width: 0;
   }
 
   .post-menu-picker-search input::placeholder {
-    color: var(--site-text-secondary);
+    color: color-mix(in srgb, var(--site-text-secondary) 68%, transparent);
   }
 
   .post-menu-picker-list {
@@ -5122,7 +5145,7 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    padding: 0 0.15rem;
+    padding: 0 0.3rem;
   }
 
   .post-menu-picker-option {
@@ -5132,23 +5155,21 @@
     background: transparent;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.72rem 0.8rem;
-    border-radius: 0.85rem;
+    gap: 0.65rem;
+    padding: 0.48rem 0.65rem;
+    border-radius: 6px;
     text-align: left;
     cursor: pointer;
-    font-size: var(--type-ui-control);
+    font-family: var(--font-ui);
+    font-size: var(--type-ui-hint);
     color: var(--site-text-primary);
-    transition:
-      background-color 0.16s ease,
-      box-shadow 0.16s ease;
+    transition: background-color 0.15s ease;
   }
 
   .post-menu-picker-option:hover,
   .post-menu-picker-option:focus-visible {
     outline: none;
-    background: color-mix(in srgb, var(--site-subtle-bg) 78%, white 22%);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, white 22%, transparent);
+    background: var(--site-control-bg);
   }
 
   .post-menu-picker-option-selected {
@@ -5159,9 +5180,10 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     flex-shrink: 0;
+    color: var(--site-text-secondary);
   }
 
   .post-menu-picker-title {
@@ -5176,8 +5198,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.32rem;
-    height: 1.32rem;
+    width: 1.15rem;
+    height: 1.15rem;
     flex-shrink: 0;
   }
 
@@ -5188,43 +5210,32 @@
   }
 
   .post-menu-picker-marker-selected {
-    color: color-mix(
-      in srgb,
-      var(--site-text-primary) 78%,
-      var(--site-page-bg) 22%
-    );
+    color: var(--site-text-primary);
   }
 
   .post-menu-picker-marker-add {
-    color: color-mix(
-      in srgb,
-      var(--site-text-secondary) 84%,
-      var(--site-page-bg) 16%
-    );
+    color: var(--site-text-secondary);
+    opacity: 0.65;
   }
 
   .post-menu-picker-option:hover .post-menu-picker-marker-add,
   .post-menu-picker-option:focus-visible .post-menu-picker-marker-add {
-    color: color-mix(
-      in srgb,
-      var(--site-text-primary) 72%,
-      var(--site-page-bg) 28%
-    );
+    color: var(--site-text-primary);
+    opacity: 1;
   }
 
   .post-menu-picker-empty {
-    padding: 0.95rem 0.75rem;
+    padding: 0.9rem 0.75rem;
     text-align: center;
-    font-size: var(--type-ui-caption);
+    font-size: var(--type-xs);
     color: var(--site-text-secondary);
   }
 
   .post-menu-picker-footer {
     flex-shrink: 0;
-    margin-top: 0.35rem;
-    padding: 0.35rem 0.22rem 0.12rem;
-    border-top: 1px solid
-      color-mix(in srgb, var(--site-divider) 50%, transparent);
+    margin-top: 0.3rem;
+    padding: 0.3rem;
+    border-top: 0.5px solid var(--site-hairline);
   }
 
   .post-menu-picker-add {
@@ -5232,25 +5243,27 @@
     width: 100%;
     margin: 0;
     border: none;
-    border-radius: 1rem;
+    border-radius: 6px;
     background: transparent;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    min-height: 3rem;
-    padding: 0 0.8rem;
+    gap: 0.65rem;
+    min-height: 2.2rem;
+    padding: 0.38rem 0.65rem;
     cursor: pointer;
-    font-size: var(--type-ui-control);
-    color: var(--site-text-primary);
+    font-family: var(--font-ui);
+    font-size: var(--type-ui-hint);
+    color: var(--site-text-secondary);
     transition:
-      background-color 0.16s ease,
-      color 0.16s ease;
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
 
   .post-menu-picker-add:hover,
   .post-menu-picker-add:focus-visible {
     outline: none;
-    background: color-mix(in srgb, var(--site-subtle-bg) 72%, transparent);
+    background: var(--site-control-bg);
+    color: var(--site-text-primary);
   }
 
   /* --- Collection Quick Dialog -------------------------------------------- */
@@ -5259,8 +5272,8 @@
     position: fixed;
     inset: 0;
     z-index: 120;
-    background: rgba(0, 0, 0, 0.32);
-    backdrop-filter: blur(10px);
+    background: color-mix(in srgb, var(--site-text-primary) 20%, transparent);
+    backdrop-filter: blur(2px);
   }
 
   .collection-quick-dialog {
@@ -5274,18 +5287,11 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid
-      color-mix(in srgb, var(--site-text-primary) 8%, transparent);
-    border-radius: 1.35rem;
-    background: color-mix(
-      in srgb,
-      var(--site-page-bg) 94%,
-      var(--site-page-bg) 6%
-    );
+    border: 0.5px solid var(--site-raised-border);
+    border-radius: 14px;
+    background: var(--site-raised-bg);
     color: var(--site-text-primary);
-    box-shadow:
-      0 28px 80px -42px rgba(15, 23, 42, 0.42),
-      inset 0 1px 0 color-mix(in srgb, white 65%, transparent);
+    box-shadow: var(--site-dialog-shadow);
     pointer-events: auto;
   }
 
@@ -5294,134 +5300,100 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 1rem;
-    padding: 1.05rem 1.1rem 0.8rem;
+    padding: 1.25rem 1.35rem 0.85rem;
     flex-shrink: 0;
   }
 
   .collection-quick-dialog-title-block {
     display: grid;
-    gap: 0.3rem;
+    gap: 0.25rem;
     min-width: 0;
   }
 
   .collection-quick-dialog-title {
     margin: 0;
-    font-size: var(--type-ui-title);
-    font-weight: var(--fw-semibold);
-    letter-spacing: -0.015em;
-    line-height: 1.15;
+    font-family: var(--font-heading);
+    font-size: 1.2rem;
+    font-weight: var(--type-heading-weight);
+    letter-spacing: -0.02em;
+    line-height: 1.25;
   }
 
   .collection-quick-dialog-cancel {
     appearance: none;
-    background: color-mix(
-      in srgb,
-      var(--site-subtle-bg) 58%,
-      var(--site-page-bg)
-    );
-    border: 1px solid
-      color-mix(in srgb, var(--site-text-primary) 7%, transparent);
-    border-radius: 999px;
-    padding: 0.42rem 0.78rem;
+    background: transparent;
+    border: none;
+    border-radius: 7px;
+    padding: 0.36rem 0.65rem;
     margin: 0;
     color: var(--site-text-secondary);
-    font-size: var(--type-ui-control);
+    font-family: var(--font-ui);
+    font-size: var(--type-ui-hint);
     font-weight: var(--fw-medium);
     cursor: pointer;
     transition:
-      color 0.18s ease,
-      background-color 0.18s ease,
-      border-color 0.18s ease;
+      color 0.15s ease,
+      background-color 0.15s ease;
   }
 
   .collection-quick-dialog-cancel:hover {
     color: var(--site-text-primary);
-    background: color-mix(
-      in srgb,
-      var(--site-subtle-bg) 76%,
-      var(--site-page-bg)
-    );
-    border-color: color-mix(in srgb, var(--site-text-primary) 10%, transparent);
+    background: var(--site-control-bg);
   }
 
   .collection-quick-dialog-body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
-    padding: 0 1.1rem 1rem;
+    padding: 0 1.35rem 1rem;
   }
 
   .collection-quick-dialog-footer {
     flex-shrink: 0;
-    padding: 0 1.1rem 1.1rem;
+    padding: 0 1.35rem 1.25rem;
   }
 
   .collection-quick-dialog-submit {
     width: 100%;
     justify-content: center;
-    min-height: 3rem;
-    border-radius: 999px;
+    min-height: 2.75rem;
+    border-radius: 8px;
   }
 
   .collection-quick-dialog-note {
     margin: 0;
     color: var(--site-text-secondary);
-    font-size: var(--type-ui-caption);
+    font-size: var(--type-ui-hint);
     line-height: 1.45;
-    max-width: 28ch;
+    max-width: 30ch;
   }
 
   .collection-quick-dialog jant-collection-form form {
     max-width: none;
     display: grid;
-    gap: 0.95rem;
+    gap: 0.9rem;
   }
 
   .collection-quick-dialog jant-collection-form .field {
-    gap: 0.46rem;
+    gap: 0.38rem;
   }
 
   .collection-quick-dialog jant-collection-form .label {
     color: var(--site-text-secondary);
-    font-size: var(--type-ui-micro);
+    font-size: var(--type-xs);
     font-weight: var(--fw-medium);
-    letter-spacing: 0.03em;
   }
 
   .collection-quick-dialog jant-collection-form .input {
     width: 100%;
-    min-height: 2.8rem;
-    border-color: color-mix(in srgb, var(--site-divider) 72%, transparent);
-    background-color: color-mix(
-      in srgb,
-      var(--site-page-bg) 88%,
-      var(--site-page-bg) 12%
-    );
-    border-radius: 0.95rem;
-    box-shadow: none;
-  }
-
-  .collection-quick-dialog jant-collection-form .input:focus,
-  .collection-quick-dialog jant-collection-form .input:focus-visible {
-    border-color: color-mix(
-      in srgb,
-      var(--site-accent) 22%,
-      var(--site-divider)
-    );
-    box-shadow: 0 0 0 3px
-      color-mix(in srgb, var(--site-accent) 10%, transparent);
+    min-height: 2.5rem;
   }
 
   .collection-quick-link-box {
-    border: 1px solid
-      color-mix(in srgb, var(--site-text-primary) 7%, transparent);
-    border-radius: 1rem;
-    background: color-mix(
-      in srgb,
-      var(--site-subtle-bg) 54%,
-      var(--site-page-bg)
-    );
-    padding: 0.95rem 1rem;
+    border: none;
+    border-radius: 8px;
+    background: var(--site-control-bg);
+    padding: 0.72rem 0.85rem;
   }
 
   .collection-quick-link-editor {
@@ -5430,7 +5402,7 @@
 
   .collection-quick-link-row {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
   }
@@ -5438,40 +5410,31 @@
   .collection-quick-link-preview {
     flex: 1;
     min-width: 0;
-    line-height: 1.5;
+    line-height: 1.45;
     word-break: break-all;
   }
 
   .collection-quick-link-action {
     appearance: none;
-    background: color-mix(
-      in srgb,
-      var(--site-page-bg) 62%,
-      var(--site-subtle-bg)
-    );
-    border: 1px solid
-      color-mix(in srgb, var(--site-text-primary) 7%, transparent);
-    border-radius: 999px;
-    padding: 0.34rem 0.72rem;
+    background: var(--site-raised-bg);
+    border: none;
+    border-radius: 6px;
+    padding: 0.25rem 0.6rem;
     margin: 0;
-    color: var(--site-text-primary);
+    color: var(--site-text-secondary);
+    font-family: var(--font-ui);
     font-size: var(--type-xs);
     font-weight: var(--fw-medium);
     white-space: nowrap;
     cursor: pointer;
     transition:
-      background-color 0.18s ease,
-      border-color 0.18s ease,
-      color 0.18s ease;
+      background-color 0.15s ease,
+      color 0.15s ease;
   }
 
   .collection-quick-link-action:hover {
-    background: color-mix(
-      in srgb,
-      var(--site-subtle-bg) 84%,
-      var(--site-page-bg)
-    );
-    border-color: color-mix(in srgb, var(--site-text-primary) 10%, transparent);
+    background: var(--site-control-bg-hover);
+    color: var(--site-text-primary);
   }
 
   /* =========================================================================
@@ -5558,20 +5521,20 @@
     }
 
     .post-menu-panel {
-      width: min(18rem, calc(100vw - 1rem));
-      min-width: min(18rem, calc(100vw - 1rem));
-      max-width: min(19.5rem, calc(100vw - 1rem));
+      width: min(17.5rem, calc(100vw - 1rem));
+      min-width: min(17.5rem, calc(100vw - 1rem));
+      max-width: min(19rem, calc(100vw - 1rem));
     }
 
     .post-menu-panel:has(.post-menu-collection-picker),
     .post-menu-panel:has(.post-menu-language-panel) {
-      width: min(20rem, calc(100vw - 1rem));
-      min-width: min(20rem, calc(100vw - 1rem));
+      width: min(19.5rem, calc(100vw - 1rem));
+      min-width: min(19.5rem, calc(100vw - 1rem));
       max-width: min(21rem, calc(100vw - 1rem));
     }
 
     .post-menu-panel-header {
-      padding: 1rem 1rem 0.85rem;
+      padding: 0.75rem 0.85rem 0.65rem;
     }
 
     .post-menu-panel-back {
@@ -5583,12 +5546,19 @@
     .post-menu-panel [role="menuitemradio"],
     .post-menu-picker-option,
     .post-menu-picker-add {
-      min-height: 2.95rem;
+      min-height: 2.85rem;
+      padding: 0.5rem 0.85rem;
+      border-radius: 8px;
+      font-size: var(--type-ui-control);
+    }
+
+    .post-menu-panel .post-menu-item {
+      border-radius: 8px !important;
     }
 
     /* Grows with the rows around it, keeping secondary row actions balanced. */
     .post-menu-panel .post-menu-row .post-menu-row-action {
-      min-height: 2.5rem;
+      min-height: 2.4rem;
       padding: 0 0.75rem;
     }
 
@@ -5596,13 +5566,20 @@
     .post-menu-item-trailing,
     .post-menu-picker-icon,
     .post-menu-picker-marker {
-      width: 1.3rem;
-      height: 1.3rem;
+      width: 1.15rem;
+      height: 1.15rem;
+    }
+
+    .post-menu-item-icon svg,
+    .post-menu-item-trailing svg,
+    .post-menu-picker-icon svg {
+      width: 1.1rem;
+      height: 1.1rem;
     }
 
     .post-menu-picker-search {
-      margin-bottom: 0.55rem;
-      padding: 0.78rem 0.9rem;
+      margin-bottom: 0.5rem;
+      padding: 0.6rem 0.8rem;
     }
   }
 
@@ -5631,7 +5608,8 @@
      post at scrollY = 0) and every action stays in thumb reach. */
   @media (max-width: 699px) {
     .post-menu-backdrop {
-      background: rgba(0, 0, 0, 0.32);
+      background: color-mix(in srgb, var(--site-text-primary) 22%, transparent);
+      backdrop-filter: blur(2px);
       touch-action: none;
       animation: post-menu-backdrop-in 0.2s ease both;
     }
@@ -5653,31 +5631,37 @@
       min-width: 0;
       max-width: none;
       max-height: min(85dvh, calc(100dvh - 1.5rem));
-      border-radius: 1.5rem 1.5rem 0 0;
+      border-radius: 16px 16px 0 0;
+      border-top: 0.5px solid var(--site-raised-border);
       border-bottom: none;
       border-inline: none;
+      background: var(--site-raised-bg);
       margin: 0;
-      padding: 0 0 max(0.5rem, env(safe-area-inset-bottom));
-      box-shadow: 0 -16px 40px -24px rgba(15, 23, 42, 0.28);
+      padding: 0 0 max(0.65rem, env(safe-area-inset-bottom));
+      box-shadow: var(--site-dialog-shadow);
     }
 
     .post-menu-surface .post-menu-panel::before {
       content: "";
       display: block;
       flex-shrink: 0;
-      width: 2.25rem;
-      height: 0.25rem;
-      margin: 0.55rem auto 0.2rem;
+      width: 2rem;
+      height: 3px;
+      margin: 0.6rem auto 0.25rem;
       border-radius: 999px;
       background: color-mix(
         in srgb,
-        var(--site-text-secondary) 28%,
+        var(--site-text-secondary) 24%,
         transparent
       );
     }
 
     .post-menu-surface .post-menu-panel-header {
-      padding: 0.55rem 1rem 0.75rem;
+      padding: 0.5rem 0.85rem 0.65rem;
+    }
+
+    .post-menu-surface .post-menu-list {
+      padding: 0.25rem 0 0.35rem;
     }
 
     .post-menu-surface .post-menu-section {
@@ -5685,8 +5669,8 @@
     }
 
     .post-menu-surface .post-menu-section + .post-menu-section {
-      margin-top: 0.05rem;
-      padding-top: 0.2rem;
+      margin-top: 0.35rem;
+      padding-top: 0.35rem;
     }
 
     .post-menu-surface .post-menu-picker-search {
@@ -5699,7 +5683,7 @@
     }
 
     .post-menu-surface .post-menu-picker-footer {
-      padding: 0.35rem 0.5rem 0.12rem;
+      padding: 0.35rem 0.5rem 0.15rem;
     }
   }
 
