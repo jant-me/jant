@@ -1,5 +1,15 @@
 # create-jant
 
+## 1.6.0
+
+### Minor Changes
+
+- [`81bcb16`](https://github.com/jant-me/jant/commit/81bcb16940225759be8bef2028043efd06c9332a) Thanks [@theowenyoung](https://github.com/theowenyoung)! - Add Wander semantic roaming (/wander) with interactive trail sharing and related posts, AI agent discovery with native .md views and MCP OAuth 2.1, code syntax highlighting and automatic post table of contents, and a unified borderless paper-wash UI across reader pages, settings, composer, and dialogs (including mobile post menu action sheets).
+
+### Patch Changes
+
+- [#193](https://github.com/jant-me/jant/pull/193) [`8ef84e4`](https://github.com/jant-me/jant/commit/8ef84e474f4984b932b98fe1ca1f0173abf0a67b) Thanks [@chenyahui](https://github.com/chenyahui)! - Restore syntax highlighting colors in published code blocks and code theme previews.
+
 ## 1.5.0
 
 ### Minor Changes
