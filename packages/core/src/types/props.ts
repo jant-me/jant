@@ -84,11 +84,6 @@ export interface PostPageProps {
   wanderFromHref?: string;
 }
 
-export interface WanderAltForkView {
-  threadId: string;
-  label: string;
-}
-
 export interface WanderStopView {
   threadId: string;
   publishedAt: number;
@@ -98,10 +93,8 @@ export interface WanderStopView {
   gapLabel: string | null;
   /** Direction of the time jump from the previous stop. */
   gapDirection?: "earlier" | "later" | "same";
-  /** Compact snippet for this stop, used as a preview when toggling back to it. */
+  /** Compact snippet for this stop. */
   shortLabel?: string;
-  /** The unchosen sibling fork at this crossroads, allowing a one-click switch. */
-  altFork?: WanderAltForkView | null;
   /** Compact year/month label for the trail breadcrumb (e.g. "2025.03"). */
   trailDateLabel?: string;
   /** Opening relative-age or date label (e.g. "Mar 2025 · 1 year ago"). */

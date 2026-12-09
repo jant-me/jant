@@ -10,7 +10,6 @@ import { Hono, type Context } from "hono";
 import type {
   Bindings,
   Post,
-  WanderAltForkView,
   WanderForkView,
   WanderStopView,
   WanderWalkView,
@@ -204,9 +203,6 @@ export async function hydrateWanderForkCards(
 export async function hydrateWanderForkStep(
   c: Context<Env>,
   result: WanderForkStepResult | null,
-  extra?: {
-    altFork?: WanderAltForkView | null;
-  },
 ): Promise<{ stop: WanderStopView; forks: WanderForkView[] } | null> {
   if (!result) return null;
 
@@ -254,7 +250,6 @@ export async function hydrateWanderForkStep(
     gapLabel: gapSeconds != null ? formatWanderGap(c, gapSeconds) : null,
     gapDirection,
     shortLabel: buildShortStopLabel(stopPost),
-    altFork: extra?.altFork ?? null,
     trailDateLabel: formatWanderTrailDate(stopPublishedAt, timeZone),
     openingMetaLabel: formatWanderOpeningMeta(
       c,
@@ -428,7 +423,6 @@ export async function hydrateWanderTrail(
       gapLabel: gapSeconds != null ? formatWanderGap(c, gapSeconds) : null,
       gapDirection,
       shortLabel: buildShortStopLabel(entry.post),
-      altFork: null,
       trailDateLabel: formatWanderTrailDate(publishedAt, timeZone),
       openingMetaLabel: formatWanderOpeningMeta(
         c,

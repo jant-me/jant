@@ -135,28 +135,17 @@ export const WanderWalkStops: FC<{
   animateEnter?: boolean;
 }> = ({ stops, animateEnter = false }) => {
   const { i18n } = useLingui();
-  const switchBranchFallback = i18n._(
+  const pickAgainLabel = i18n._(
     msg({
-      message: "Try the other branch",
+      message: "pick again",
       comment:
-        "@context: Fallback label on a walked /wander connector to switch to the unchosen sibling post when it has no title",
+        "@context: Quiet inline action on a walked /wander connector to rewind to the previous stop and pick a different path",
     }),
   );
 
   return (
     <>
       {stops.map((stop) => {
-        const altLinkLabel = stop.altFork?.label
-          ? i18n._(
-              msg({
-                message: "Or: {title}",
-                comment:
-                  "@context: Quiet inline link on a walked /wander connector showing the unchosen sibling post so the reader can switch directly to it",
-              }),
-              { title: stop.altFork.label },
-            )
-          : switchBranchFallback;
-
         return (
           <article
             key={stop.threadId}
@@ -172,24 +161,16 @@ export const WanderWalkStops: FC<{
                 <FootprintsTrailSvg class="wander-connector-footprints" />
                 <div class="wander-connector-body">
                   <span class="wander-connector-gap">{stop.gapLabel}</span>
-                  {stop.altFork && (
-                    <>
-                      <span class="wander-connector-sep" aria-hidden="true">
-                        ·
-                      </span>
-                      <button
-                        type="button"
-                        class="wander-connector-alt"
-                        data-wander-alt={stop.altFork.threadId}
-                        title={altLinkLabel}
-                      >
-                        <span class="wander-connector-alt-title">
-                          {altLinkLabel}
-                        </span>
-                        <ArrowRightIcon class="wander-connector-alt-arrow" />
-                      </button>
-                    </>
-                  )}
+                  <span class="wander-connector-sep" aria-hidden="true">
+                    ·
+                  </span>
+                  <button
+                    type="button"
+                    class="wander-connector-repick"
+                    data-wander-repick
+                  >
+                    {pickAgainLabel}
+                  </button>
                 </div>
               </div>
             )}

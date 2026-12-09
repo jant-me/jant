@@ -158,8 +158,8 @@ describe("POST /_/share-wander", () => {
     ).toHaveLength(3);
     // Inline icon SVG rendered for link domain and QR code
     expect(html).toContain("<svg");
-    // No untaken branch links on the share card
-    expect(html).not.toContain("wander-connector-alt");
+    // No interactive connector controls on the share card
+    expect(html).not.toContain("wander-connector-repick");
   });
 
   it("filters out drafts and Private posts even for an authenticated author", async () => {

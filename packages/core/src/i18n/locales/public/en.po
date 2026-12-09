@@ -1936,11 +1936,6 @@ msgstr "Open the original in a new tab"
 msgid "or"
 msgstr "or"
 
-#. @context: Quiet inline link on a walked /wander connector showing the unchosen sibling post so the reader can switch directly to it
-#: src/ui/pages/WanderPage.tsx
-msgid "Or: {title}"
-msgstr "Or: {title}"
-
 #. @context: Collection editing dialog field
 #: src/ui/shared/collection-management-labels.ts
 msgid "Order by"
@@ -1984,6 +1979,11 @@ msgstr "Paste a URL..."
 #: src/ui/pages/WanderPage.tsx
 msgid "Pick a path"
 msgstr "Pick a path"
+
+#. @context: Quiet inline action on a walked /wander connector to rewind to the previous stop and pick a different path
+#: src/ui/pages/WanderPage.tsx
+msgid "pick again"
+msgstr "pick again"
 
 #. @context: Post status badge for a pinned post
 #: src/ui/feed/PostStatusBadges.tsx
@@ -2928,11 +2928,6 @@ msgstr "Translation of “{title}”"
 #: src/ui/pages/BrandPage.tsx
 msgid "Transparent square"
 msgstr "Transparent square"
-
-#. @context: Fallback label on a walked /wander connector to switch to the unchosen sibling post when it has no title
-#: src/ui/pages/WanderPage.tsx
-msgid "Try the other branch"
-msgstr "Try the other branch"
 
 #. @context: Title on the public theme sample page
 #: src/ui/pages/ThemeSamplePage.tsx

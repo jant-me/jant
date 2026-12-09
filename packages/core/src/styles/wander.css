@@ -128,7 +128,7 @@
   }
 
   .wander-eyebrow-action[data-loading="1"] .wander-icon,
-  .wander-connector-alt[data-loading="1"] .wander-connector-alt-arrow {
+  .wander-connector-repick[data-loading="1"] {
     animation: wander-icon-pulse 0.8s ease-in-out infinite;
   }
 
@@ -357,69 +357,41 @@
     user-select: none;
   }
 
-  .wander-connector-alt {
+  .wander-connector-repick {
     display: inline-flex;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 0.28rem;
-    min-width: 0;
-    max-width: 20rem;
+    align-items: baseline;
+    flex-shrink: 0;
     padding: 0;
     border: 0;
     background: transparent;
     font-family: var(--font-ui);
     font-size: var(--type-xs);
+    font-weight: var(--fw-regular);
     line-height: 1.4;
-    color: color-mix(in srgb, var(--site-reading-meta) 62%, transparent);
+    letter-spacing: 0.02em;
+    color: color-mix(in srgb, var(--site-reading-meta) 70%, transparent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 36%, transparent);
+    text-underline-offset: 3px;
     cursor: pointer;
     transition:
-      color 0.18s ease,
-      opacity 0.18s ease;
+      color 0.16s ease,
+      text-decoration-color 0.16s ease,
+      opacity 0.16s ease;
   }
 
-  .wander-connector-alt:hover:not(:disabled) {
+  .wander-connector-repick:hover:not(:disabled) {
     color: var(--site-text-primary);
-  }
-
-  .wander-connector-alt:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-
-  .wander-connector-alt-title {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, currentColor 34%, transparent);
-    text-underline-offset: 3px;
-    transition: text-decoration-color 0.18s ease;
-  }
-
-  .wander-connector-alt:hover:not(:disabled) .wander-connector-alt-title {
     text-decoration-color: color-mix(
       in srgb,
-      var(--site-text-primary) 52%,
+      var(--site-text-primary) 55%,
       transparent
     );
   }
 
-  .wander-connector-alt-arrow {
-    flex-shrink: 0;
-    width: 11px;
-    height: 11px;
-    opacity: 0;
-    transform: translateX(-2px);
-    transition:
-      opacity 0.18s ease,
-      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .wander-connector-alt:hover:not(:disabled) .wander-connector-alt-arrow,
-  .wander-connector-alt[data-loading="1"] .wander-connector-alt-arrow {
-    opacity: 0.72;
-    transform: translateX(0);
+  .wander-connector-repick:disabled {
+    opacity: 0.45;
+    cursor: default;
   }
 
   /* Interactive Crossroads ("Where to next" / "Pick a path") — aligned flush
@@ -804,8 +776,8 @@
     .wander-forks-slot,
     .wander-forks,
     .wander-fork-card,
-    .wander-connector-alt,
-    .wander-connector-alt-arrow,
+    .wander-connector-repick,
+    .wander-connector-repick[data-loading="1"],
     .wander-stop-enter,
     .wander-stop-enter .wander-footprint-step,
     .wander-forks-enter,

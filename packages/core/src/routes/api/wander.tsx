@@ -84,12 +84,7 @@ wanderApiRoutes.get("/step", async (c) => {
     return c.json({ error: "Missing 'from' or 'to' parameter" }, 400);
   }
 
-  const altId = c.req.query("alt")?.trim() || undefined;
-  const altLabel = (c.req.query("altLabel")?.trim() || "").slice(0, 60);
   const excludeThreadIds = parseExcludeList(c.req.query("exclude"));
-  if (altId && altId !== toThreadId && !excludeThreadIds.includes(altId)) {
-    excludeThreadIds.push(altId);
-  }
   const requestedLang = c.req.query("lang")?.trim() || undefined;
   const language = appConfig.multilingualEnabled
     ? (requestedLang ?? appConfig.siteLanguage)
@@ -106,9 +101,7 @@ wanderApiRoutes.get("/step", async (c) => {
     forkCount: 2,
   });
 
-  const hydrated = await hydrateWanderForkStep(c, stepResult, {
-    altFork: altId ? { threadId: altId, label: altLabel } : null,
-  });
+  const hydrated = await hydrateWanderForkStep(c, stepResult);
   if (!hydrated) {
     c.header("Cache-Control", "private, no-store");
     return c.json({

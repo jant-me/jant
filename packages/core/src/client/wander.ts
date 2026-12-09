@@ -66,6 +66,13 @@ function recordSeen(id: string): void {
   writeSeen([...readSeen(), id]);
 }
 
+function removeSeen(ids: Iterable<string>): void {
+  const drop = new Set(ids);
+  if (drop.size === 0) return;
+  const remaining = readSeen().filter((id) => !drop.has(id));
+  writeSeen(remaining);
+}
+
 function isEditableTarget(target: globalThis.EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
@@ -223,7 +230,7 @@ function initWanderPage(): void {
     busy = state;
     rootEl
       .querySelectorAll<HTMLButtonElement>(
-        "[data-wander-shuffle], [data-wander-share], [data-wander-refresh-forks], [data-wander-alt]",
+        "[data-wander-shuffle], [data-wander-share], [data-wander-refresh-forks], [data-wander-repick]",
       )
       .forEach((btn) => {
         btn.disabled = state;
@@ -255,13 +262,6 @@ function initWanderPage(): void {
     }
   }
 
-  function getStopAltId(stop: HTMLElement | undefined): string {
-    return (
-      stop?.querySelector<HTMLElement>("[data-wander-alt]")?.dataset
-        .wanderAlt ?? ""
-    );
-  }
-
   async function handleChooseFork(
     targetThreadId: string,
     cardEl?: HTMLElement | null,
@@ -271,16 +271,13 @@ function initWanderPage(): void {
     const fromThreadId = stops[stops.length - 1]?.dataset.wanderStop;
     if (!fromThreadId) return;
 
-    // Remember the unchosen sibling card so the walked connector offers a
-    // quiet one-click way to switch over to "the road not taken".
+    // Give the unchosen sibling card a 1-step cooldown on the next stop's forks;
+    // it stays out of `seen` so rewinding with `pick again` can surface it again.
     const siblingCard = [
       ...forksSlotEl.querySelectorAll<HTMLElement>("[data-wander-fork-card]"),
     ].find((el) => el.dataset.wanderForkCard !== targetThreadId);
     const altId = siblingCard?.dataset.wanderForkCard ?? "";
-    const altLabel = siblingCard?.dataset.wanderForkTitle ?? "";
 
-    // Exclude walked stops plus a 1-step cooldown on the sibling just passed
-    // over; earlier unchosen branches stay eligible to resurface later.
     const exclude = new Set<string>(readSeen());
     collectTrailIds(stops, exclude);
     if (altId) exclude.add(altId);
@@ -293,8 +290,6 @@ function initWanderPage(): void {
       from: fromThreadId,
       to: targetThreadId,
     });
-    if (altId) params.set("alt", altId);
-    if (altLabel) params.set("altLabel", altLabel);
     if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
     if (lang) params.set("lang", lang);
 
@@ -369,11 +364,10 @@ function initWanderPage(): void {
     }
   }
 
-  async function handleSwitchAltFork(
-    altThreadId: string,
+  async function handleRepickFrom(
     triggerBtn: HTMLButtonElement,
   ): Promise<void> {
-    if (busy || !altThreadId) return;
+    if (busy) return;
     const stopEl = triggerBtn.closest<HTMLElement>("[data-wander-stop]");
     if (!stopEl) return;
 
@@ -381,60 +375,75 @@ function initWanderPage(): void {
     const stopIndex = stops.indexOf(stopEl);
     if (stopIndex <= 0) return;
 
-    const prevStop = stops[stopIndex - 1];
+    const keptStops = stops.slice(0, stopIndex);
+    const stopsToDrop = stops.slice(stopIndex);
+    const prevStop = keptStops[keptStops.length - 1];
     const fromThreadId = prevStop?.dataset.wanderStop;
     if (!fromThreadId) return;
 
-    const reverseAltId = stopEl.dataset.wanderStop ?? "";
-    const reverseAltLabel = stopEl.dataset.wanderStopTitle ?? "";
-    const stopsToReplace = stops.slice(stopIndex);
+    const discardedId = stopEl.dataset.wanderStop ?? "";
+    const droppedIds = stopsToDrop
+      .map((el) => el.dataset.wanderStop ?? "")
+      .filter(Boolean);
 
-    const exclude = new Set<string>(readSeen());
-    collectTrailIds(stops.slice(0, stopIndex), exclude);
-    if (reverseAltId) exclude.add(reverseAltId);
-    exclude.delete(altThreadId);
+    // Build exclusion set using seen minus the dropped stops so discarded stops
+    // are skipped on this deal via `skippedForksForStop` (giving fresh choices
+    // first) yet can cycle back later if the reader keeps clicking `refresh`.
+    const droppedSet = new Set(droppedIds);
+    const baseExclude = new Set<string>(
+      readSeen().filter((id) => !droppedSet.has(id)),
+    );
+    collectTrailIds(keptStops, baseExclude);
 
-    const params = new URLSearchParams({
-      from: fromThreadId,
-      to: altThreadId,
-    });
-    if (reverseAltId && reverseAltId !== altThreadId) {
-      params.set("alt", reverseAltId);
-      if (reverseAltLabel) params.set("altLabel", reverseAltLabel);
-    }
-    if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
-    if (lang) params.set("lang", lang);
+    const initialExclude = new Set<string>(baseExclude);
+    if (discardedId) initialExclude.add(discardedId);
+
+    const buildParams = (exclude: Set<string>): URLSearchParams => {
+      const p = new URLSearchParams({ from: fromThreadId });
+      if (exclude.size > 0) p.set("exclude", [...exclude].join(","));
+      if (lang) p.set("lang", lang);
+      return p;
+    };
 
     const reduced = prefersReducedMotion();
     setBusy(true, triggerBtn);
     if (!reduced) {
-      stopsToReplace.forEach((el) => el.classList.add("wander-trail-exiting"));
+      stopsToDrop.forEach((el) => el.classList.add("wander-trail-exiting"));
       forksSlotEl.classList.add("wander-trail-exiting");
     }
 
     try {
       const [res] = await Promise.all([
-        fetch(`${apiPrefix}/api/wander/step?${params.toString()}`, {
-          headers: { Accept: "application/json" },
-        }),
+        fetch(
+          `${apiPrefix}/api/wander/forks?${buildParams(initialExclude).toString()}`,
+          { headers: { Accept: "application/json" } },
+        ),
         reduced ? Promise.resolve() : waitMs(150),
       ]);
       if (!res.ok) return;
-      const data = (await res.json()) as WanderStepResponse;
-      const newStops = data.stopHtml ? parseElements(data.stopHtml) : [];
-      if (newStops.length === 0) return;
+      let data = (await res.json()) as WanderForksResponse;
+      let cycledBack = false;
 
+      if (data.forkCount === 0 && discardedId) {
+        cycledBack = true;
+        const retryRes = await fetch(
+          `${apiPrefix}/api/wander/forks?${buildParams(baseExclude).toString()}`,
+          { headers: { Accept: "application/json" } },
+        );
+        if (!retryRes.ok) return;
+        data = (await retryRes.json()) as WanderForksResponse;
+      }
+
+      removeSeen(droppedIds);
       skippedForksForStop.clear();
-      stopsToReplace.forEach((el) => {
+      if (discardedId && !cycledBack) {
+        skippedForksForStop.add(discardedId);
+      }
+
+      stopsToDrop.forEach((el) => {
         seenObserver?.unobserve(el);
         el.remove();
       });
-
-      const frag = document.createDocumentFragment();
-      newStops.forEach((el) => frag.appendChild(el));
-      trailEl.appendChild(frag);
-      newStops.forEach((el) => hydratePartial(el));
-      observeStops(newStops);
 
       const nextForks = data.forksHtml ? parseElements(data.forksHtml) : [];
       hydrateForksSlot(nextForks);
@@ -442,17 +451,12 @@ function initWanderPage(): void {
       syncOnThisDayBanner();
       syncShareButton();
 
-      const arrived = newStops[0];
-      if (arrived) {
-        arrived.scrollIntoView({
-          behavior: reduced ? "auto" : "smooth",
-          block: "start",
-        });
-      }
+      forksSlotEl.scrollIntoView({
+        behavior: reduced ? "auto" : "smooth",
+        block: "nearest",
+      });
     } finally {
-      stopsToReplace.forEach((el) =>
-        el.classList.remove("wander-trail-exiting"),
-      );
+      stopsToDrop.forEach((el) => el.classList.remove("wander-trail-exiting"));
       forksSlotEl.classList.remove("wander-trail-exiting");
       setBusy(false);
     }
@@ -470,10 +474,8 @@ function initWanderPage(): void {
       skippedForksForStop.add(id);
     }
 
-    const currentAltId = getStopAltId(stops[stops.length - 1]);
     const exclude = new Set<string>(readSeen());
     collectTrailIds(stops, exclude);
-    if (currentAltId) exclude.add(currentAltId);
     for (const skipped of skippedForksForStop) {
       exclude.add(skipped);
     }
@@ -510,7 +512,6 @@ function initWanderPage(): void {
         const retryParams = new URLSearchParams({ from: fromThreadId });
         const baseExclude = new Set<string>(readSeen());
         collectTrailIds(stops, baseExclude);
-        if (currentAltId) baseExclude.add(currentAltId);
         if (baseExclude.size > 0) {
           retryParams.set("exclude", [...baseExclude].join(","));
         }
@@ -632,10 +633,9 @@ function initWanderPage(): void {
     const target = event.target;
     if (!(target instanceof globalThis.Element)) return;
 
-    const altBtn = target.closest<HTMLButtonElement>("[data-wander-alt]");
-    if (altBtn && !busy) {
-      const altId = altBtn.dataset.wanderAlt;
-      if (altId) void handleSwitchAltFork(altId, altBtn);
+    const repickBtn = target.closest<HTMLButtonElement>("[data-wander-repick]");
+    if (repickBtn && !busy) {
+      void handleRepickFrom(repickBtn);
       return;
     }
 
