@@ -1268,15 +1268,18 @@ export function createWanderService(
       }
 
       const sim = sourceSimMap.get(targetThreadId) ?? 0;
+      let maxPriorSim = 0;
       let trailSim = sim * sourceWeight;
       for (let i = 0; i < priorSimMaps.length; i += 1) {
         const pSim = priorSimMaps[i]?.get(targetThreadId) ?? 0;
+        if (pSim > maxPriorSim) maxPriorSim = pSim;
         const pWeight = priorWeights[i] ?? 0;
         trailSim += pSim * pWeight;
       }
-      // Keep direct neighbors of `source`, plus strong trail-coherent fallbacks
-      // that resonate with recent prior stops when direct on-theme neighbors run thin.
-      if (sim === 0 && trailSim < 0.16) continue;
+      // Keep direct neighbors of `source`, plus genuinely related neighbors of
+      // recent prior stops (raw sim >= RELATED_MIN_SCORE) so trail continuity
+      // can draw from the full union of recent stops' neighborhoods.
+      if (sim === 0 && maxPriorSim < RELATED_MIN_SCORE / 10000) continue;
 
       const gapSeconds = target.publishedAt - source.publishedAt;
       const isCrossCollection =
@@ -1390,7 +1393,7 @@ export function createWanderService(
     await loadNeighborsForSources([source.threadId, ...priorIds], scope, cache);
     const edges = cache.get(source.threadId) ?? [];
     const priorEdgeSets = priorIds.map((id) => cache.get(id) ?? []);
-    const chosen = pickDiverseForkCandidates(
+    let chosen = pickDiverseForkCandidates(
       source,
       edges,
       corpus,
@@ -1399,6 +1402,76 @@ export function createWanderService(
       forkCount,
       priorEdgeSets,
     );
+
+    // When 1-hop neighbors of the current stop + recent trail run dry (e.g.
+    // after several refreshes), expand 1 step further through the strongest
+    // semantic bridges (2-hop) instead of cycling immediately.
+    if (chosen.length < forkCount) {
+      const bridgeSeeds = new Map<string, number>();
+      const registerBridges = (
+        edgeList: NeighborEdge[],
+        weight: number,
+        limit: number,
+      ): void => {
+        for (const row of edgeList.slice(0, limit)) {
+          if (row.targetThreadId === source.threadId) continue;
+          const score = (row.score / 10000) * weight;
+          const prev = bridgeSeeds.get(row.targetThreadId) ?? 0;
+          if (score > prev) bridgeSeeds.set(row.targetThreadId, score);
+        }
+      };
+
+      registerBridges(edges, 1.0, 8);
+      for (let i = 0; i < priorEdgeSets.length; i += 1) {
+        registerBridges(priorEdgeSets[i] ?? [], 0.7 - i * 0.15, 4);
+      }
+
+      const bridgeIds = [...bridgeSeeds.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([id]) => id);
+
+      if (bridgeIds.length > 0) {
+        await loadNeighborsForSources(bridgeIds, scope, cache);
+        const twoHopBest = new Map<string, number>();
+        for (const bridgeId of bridgeIds) {
+          const bridgeWeight = bridgeSeeds.get(bridgeId) ?? 0;
+          const hopEdges = cache.get(bridgeId) ?? [];
+          for (const row of hopEdges) {
+            if (row.targetThreadId === source.threadId) continue;
+            if (excludeSet.has(row.targetThreadId)) continue;
+            // Discount transitive similarity so 1-hop matches always win first.
+            const transitive = Math.round(row.score * bridgeWeight * 0.9);
+            if (transitive < 2200) continue;
+            const prev = twoHopBest.get(row.targetThreadId) ?? 0;
+            if (transitive > prev) {
+              twoHopBest.set(row.targetThreadId, transitive);
+            }
+          }
+        }
+
+        if (twoHopBest.size > 0) {
+          const directIds = new Set(edges.map((e) => e.targetThreadId));
+          const expandedEdges: NeighborEdge[] = [...edges];
+          for (const [targetThreadId, score] of twoHopBest) {
+            if (directIds.has(targetThreadId)) continue;
+            expandedEdges.push({ targetThreadId, score });
+          }
+          expandedEdges.sort((a, b) => b.score - a.score);
+
+          chosen = pickDiverseForkCandidates(
+            source,
+            expandedEdges,
+            corpus,
+            excludeSet,
+            options,
+            forkCount,
+            priorEdgeSets,
+          );
+        }
+      }
+    }
+
     return chosen.map((c) => ({
       threadId: c.target.threadId,
       gapSeconds: c.gapSeconds,
