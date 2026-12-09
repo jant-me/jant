@@ -168,6 +168,7 @@ export interface WanderService {
     options: WanderQueryOptions & {
       fromThreadId: string;
       toThreadId: string;
+      recentTrailIds?: string[];
       excludeThreadIds?: string[];
       forkCount?: number;
     },
@@ -182,6 +183,7 @@ export interface WanderService {
   getForksForThread(
     options: WanderQueryOptions & {
       fromThreadId: string;
+      recentTrailIds?: string[];
       excludeThreadIds?: string[];
       forkCount?: number;
     },
@@ -1173,11 +1175,33 @@ export function createWanderService(
     return { stops, hasMore };
   }
 
+  // Recency-decay weights for Slot 0 trail coherence: [current, prev-1, prev-2, prev-3].
+  const TRAIL_RECENCY_WEIGHTS = [0.55, 0.25, 0.13, 0.07] as const;
+
+  function normalizePriorTrailIds(
+    sourceThreadId: string,
+    recentTrailIds?: string[],
+  ): string[] {
+    if (!recentTrailIds || recentTrailIds.length === 0) return [];
+    const seen = new Set<string>([sourceThreadId]);
+    const priors: string[] = [];
+    // `recentTrailIds` arrives in chronological order; take up to 3 most-recent priors.
+    for (let i = recentTrailIds.length - 1; i >= 0; i -= 1) {
+      const id = recentTrailIds[i];
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      priors.push(id);
+      if (priors.length >= TRAIL_RECENCY_WEIGHTS.length - 1) break;
+    }
+    return priors;
+  }
+
   /**
-   * Select up to `forkCount` diverse next-stop candidates from `source`'s
-   * semantic neighborhood:
-   * - Slot 0: clear semantic resonance across time.
-   * - Slot 1: cross-collection / cross-year turn away from Slot 0.
+   * Pick 2-3 contrasting semantic forks for the interactive Wander crossroads:
+   * - Slot 0: stays anchored to the recent trail's shared theme (recency-weighted
+   *   across the current stop + up to 3 prior stops) while favoring cross-time jumps.
+   * - Slot 1: turns a corner from the latest stop alone — distinct format,
+   *   cross-collection, and distinct year.
    * - Slot 2: distinct format (Quote / Link vs Note) or another time window.
    */
   function pickDiverseForkCandidates(
@@ -1187,19 +1211,52 @@ export function createWanderService(
     excludeSet: Set<string>,
     options: WanderQueryOptions,
     forkCount = 3,
+    priorEdgeSets: NeighborEdge[][] = [],
   ): Array<{ target: WalkMetaItem; gapSeconds: number }> {
+    const activePriorCount = Math.min(
+      priorEdgeSets.length,
+      TRAIL_RECENCY_WEIGHTS.length - 1,
+    );
+    const activeWeights = TRAIL_RECENCY_WEIGHTS.slice(0, 1 + activePriorCount);
+    const totalWeight = activeWeights.reduce((sum, w) => sum + w, 0);
+    const sourceWeight = (activeWeights[0] ?? 1) / totalWeight;
+    const priorWeights = activeWeights.slice(1).map((w) => w / totalWeight);
+
+    const priorSimMaps = priorEdgeSets
+      .slice(0, activePriorCount)
+      .map((priorEdges) => {
+        const map = new Map<string, number>();
+        for (const row of priorEdges) {
+          map.set(row.targetThreadId, row.score / 10000);
+        }
+        return map;
+      });
+
+    const sourceSimMap = new Map<string, number>();
+    for (const row of edges) {
+      sourceSimMap.set(row.targetThreadId, row.score / 10000);
+    }
+
+    const candidateIds = new Set<string>(sourceSimMap.keys());
+    for (const map of priorSimMaps) {
+      for (const id of map.keys()) {
+        candidateIds.add(id);
+      }
+    }
+
     const pool: Array<{
       target: WalkMetaItem;
       sim: number;
+      trailSim: number;
       gapSeconds: number;
       absGapSeconds: number;
       isCrossCollection: boolean;
     }> = [];
 
-    for (const row of edges) {
-      if (row.targetThreadId === source.threadId) continue;
-      if (excludeSet.has(row.targetThreadId)) continue;
-      const target = corpus.get(row.targetThreadId);
+    for (const targetThreadId of candidateIds) {
+      if (targetThreadId === source.threadId) continue;
+      if (excludeSet.has(targetThreadId)) continue;
+      const target = corpus.get(targetThreadId);
       if (!target) continue;
       if (!options.asAuthor && !isListedForReader(target.visibility)) continue;
       if (
@@ -1210,7 +1267,17 @@ export function createWanderService(
         continue;
       }
 
-      const sim = row.score / 10000;
+      const sim = sourceSimMap.get(targetThreadId) ?? 0;
+      let trailSim = sim * sourceWeight;
+      for (let i = 0; i < priorSimMaps.length; i += 1) {
+        const pSim = priorSimMaps[i]?.get(targetThreadId) ?? 0;
+        const pWeight = priorWeights[i] ?? 0;
+        trailSim += pSim * pWeight;
+      }
+      // Keep direct neighbors of `source`, plus strong trail-coherent fallbacks
+      // that resonate with recent prior stops when direct on-theme neighbors run thin.
+      if (sim === 0 && trailSim < 0.16) continue;
+
       const gapSeconds = target.publishedAt - source.publishedAt;
       const isCrossCollection =
         source.collectionIds.size > 0 &&
@@ -1220,6 +1287,7 @@ export function createWanderService(
       pool.push({
         target,
         sim,
+        trailSim,
         gapSeconds,
         absGapSeconds: Math.abs(gapSeconds),
         isCrossCollection,
@@ -1239,18 +1307,27 @@ export function createWanderService(
     const tz = options.timeZone ?? "UTC";
 
     for (let slot = 0; slot < forkCount; slot += 1) {
-      const remaining = pool.filter((c) => !pickedIds.has(c.target.threadId));
+      let remaining = pool.filter((c) => !pickedIds.has(c.target.threadId));
       if (remaining.length === 0) break;
 
+      if (slot > 0) {
+        // Slot 1+ turns a corner from the latest stop itself, so prefer direct
+        // neighbors of `source` whenever any are available.
+        const directRemaining = remaining.filter((c) => c.sim > 0);
+        if (directRemaining.length > 0) {
+          remaining = directRemaining;
+        }
+      }
+
       const scored = remaining.map((c) => {
-        let score = c.sim;
+        let score = slot === 0 ? c.trailSim : c.sim;
         const year = formatYearInZone(c.target.publishedAt, tz);
         const sharesPickedCollection =
           pickedCollections.size > 0 &&
           hasCollectionOverlap(c.target.collectionIds, pickedCollections);
 
         if (slot === 0) {
-          // Slot 0: strong semantic resonance across time.
+          // Slot 0: stay anchored to the trail's shared theme across time.
           if (c.sim > 0.94) score -= 0.05;
           if (c.absGapSeconds >= 365 * DAY_SECONDS) score += 0.1;
           else if (c.absGapSeconds >= 90 * DAY_SECONDS) score += 0.06;
@@ -1305,11 +1382,14 @@ export function createWanderService(
     excludeSet: Set<string>,
     options: WanderQueryOptions,
     forkCount: number,
+    recentTrailIds?: string[],
   ): Promise<WanderForkRef[]> {
     const scope: WanderNeighborScope = options.asAuthor ? "author" : "public";
+    const priorIds = normalizePriorTrailIds(source.threadId, recentTrailIds);
     const cache = new Map<string, NeighborEdge[]>();
-    await loadNeighborsForSources([source.threadId], scope, cache);
+    await loadNeighborsForSources([source.threadId, ...priorIds], scope, cache);
     const edges = cache.get(source.threadId) ?? [];
+    const priorEdgeSets = priorIds.map((id) => cache.get(id) ?? []);
     const chosen = pickDiverseForkCandidates(
       source,
       edges,
@@ -1317,6 +1397,7 @@ export function createWanderService(
       excludeSet,
       options,
       forkCount,
+      priorEdgeSets,
     );
     return chosen.map((c) => ({
       threadId: c.target.threadId,
@@ -1974,8 +2055,16 @@ export function createWanderService(
 
       const excludeSet = new Set(resolved.map((item) => item.threadId));
       const last = resolved[resolved.length - 1];
+      const priorTrailIds = resolved.slice(0, -1).map((item) => item.threadId);
       const forks = last
-        ? await loadForksForStop(last, meta, excludeSet, options, forkCount)
+        ? await loadForksForStop(
+            last,
+            meta,
+            excludeSet,
+            options,
+            forkCount,
+            priorTrailIds,
+          )
         : [];
 
       return { stops, forks };
@@ -2012,12 +2101,18 @@ export function createWanderService(
       if (prev) excludeSet.add(prev.threadId);
       excludeSet.add(target.threadId);
 
+      const recentTrailIds = [
+        ...(options.recentTrailIds ?? []),
+        ...(prev ? [prev.threadId] : []),
+      ];
+
       const forks = await loadForksForStop(
         target,
         meta,
         excludeSet,
         options,
         forkCount,
+        recentTrailIds,
       );
 
       return {
@@ -2119,7 +2214,14 @@ export function createWanderService(
       }
       const excludeSet = new Set(options.excludeThreadIds ?? []);
       excludeSet.add(source.threadId);
-      return loadForksForStop(source, meta, excludeSet, options, forkCount);
+      return loadForksForStop(
+        source,
+        meta,
+        excludeSet,
+        options,
+        forkCount,
+        options.recentTrailIds,
+      );
     },
 
     async getRelatedThreads(options) {

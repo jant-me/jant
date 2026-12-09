@@ -402,4 +402,93 @@ describe("WanderService", () => {
       pPrivateCraft.threadId,
     );
   });
+
+  it("anchors Slot 0 to the recent trail theme while letting Slot 1 turn a corner from the latest stop", async () => {
+    const { db, rawQuery } = await createTestDatabase();
+    const services = createServices(db, rawQuery, DEFAULT_TEST_SITE_ID);
+    const provider = createTopicEmbeddingProvider();
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const year = 365 * 24 * 60 * 60;
+
+    // Two earlier stops establishing a "craft/software" trail theme
+    const craft1 = await services.posts.create({
+      format: "note",
+      title: "Craft foundations",
+      bodyMarkdown: "Minimal software craft takes patience and quiet focus.",
+      status: "published",
+      publishedAt: nowSec - 3 * year,
+    });
+    const craft2 = await services.posts.create({
+      format: "note",
+      title: "Slow tools",
+      bodyMarkdown: "Slow minimal software rewards long-term craft.",
+      status: "published",
+      publishedAt: nowSec - 2 * year,
+    });
+
+    // Latest stop is a bridge post touching both craft and kyoto/travel
+    const bridge = await services.posts.create({
+      format: "note",
+      title: "Coding in Kyoto",
+      bodyMarkdown:
+        "Thinking about minimal software craft while walking through Kyoto rain.",
+      status: "published",
+      publishedAt: nowSec - 60 * 24 * 60 * 60,
+    });
+
+    // On-theme candidates continuing the craft trail
+    const craftNext1 = await services.posts.create({
+      format: "note",
+      title: "Quiet craft",
+      bodyMarkdown: "Minimal software built with care lasts for years.",
+      status: "published",
+      publishedAt: nowSec - 4 * year,
+    });
+    const craftNext2 = await services.posts.create({
+      format: "note",
+      title: "Enduring tools",
+      bodyMarkdown: "Slow software craft over noisy churn.",
+      status: "published",
+      publishedAt: nowSec - 5 * year,
+    });
+
+    // Off-theme tangent candidates matching only the kyoto half of `bridge`
+    const travel1 = await services.posts.create({
+      format: "quote",
+      title: "Kyoto notebook",
+      quoteText: "Kyoto temple rain turns every travel afternoon quiet.",
+      status: "published",
+      publishedAt: nowSec - 1 * year,
+    });
+    const travel2 = await services.posts.create({
+      format: "quote",
+      title: "Rainy temple",
+      quoteText: "Travel slowly through Kyoto temples in the rain.",
+      status: "published",
+      publishedAt: nowSec - 3 * year,
+    });
+
+    const batch = await services.wander.indexBatch(provider, { limit: 20 });
+    expect(batch.indexed).toBe(7);
+
+    // Run several draws to confirm Slot 0 consistently stays on the craft trail
+    // while Slot 1 can still branch into the contrasting travel tangent.
+    const craftNextIds = new Set([craftNext1.threadId, craftNext2.threadId]);
+    const travelIds = new Set([travel1.threadId, travel2.threadId]);
+
+    for (let i = 0; i < 6; i += 1) {
+      const forks = await services.wander.getForksForThread({
+        fromThreadId: bridge.threadId,
+        recentTrailIds: [craft1.threadId, craft2.threadId],
+        excludeThreadIds: [craft1.threadId, craft2.threadId],
+        asAuthor: false,
+        multilingualEnabled: false,
+        forkCount: 2,
+      });
+      expect(forks).toHaveLength(2);
+      expect(craftNextIds.has(forks[0]!.threadId)).toBe(true);
+      expect(travelIds.has(forks[1]!.threadId)).toBe(true);
+    }
+  });
 });

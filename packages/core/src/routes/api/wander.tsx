@@ -46,6 +46,15 @@ function parseExcludeList(raw: string | undefined): string[] {
     .slice(0, 120);
 }
 
+function parseTrailList(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(-6);
+}
+
 function renderFragment(c: Context<Env>, node: Child): string {
   return renderIconsInline(() =>
     (<I18nProvider c={c}>{node}</I18nProvider>).toString(),
@@ -85,6 +94,7 @@ wanderApiRoutes.get("/step", async (c) => {
   }
 
   const excludeThreadIds = parseExcludeList(c.req.query("exclude"));
+  const recentTrailIds = parseTrailList(c.req.query("trail"));
   const requestedLang = c.req.query("lang")?.trim() || undefined;
   const language = appConfig.multilingualEnabled
     ? (requestedLang ?? appConfig.siteLanguage)
@@ -93,6 +103,7 @@ wanderApiRoutes.get("/step", async (c) => {
   const stepResult = await c.var.services.wander.getNextStopWithForks({
     fromThreadId,
     toThreadId,
+    recentTrailIds,
     excludeThreadIds,
     asAuthor: isAuthenticated,
     multilingualEnabled: appConfig.multilingualEnabled,
@@ -148,6 +159,7 @@ wanderApiRoutes.get("/forks", async (c) => {
   }
 
   const excludeThreadIds = parseExcludeList(c.req.query("exclude"));
+  const recentTrailIds = parseTrailList(c.req.query("trail"));
   const requestedLang = c.req.query("lang")?.trim() || undefined;
   const language = appConfig.multilingualEnabled
     ? (requestedLang ?? appConfig.siteLanguage)
@@ -155,6 +167,7 @@ wanderApiRoutes.get("/forks", async (c) => {
 
   const refs = await c.var.services.wander.getForksForThread({
     fromThreadId,
+    recentTrailIds,
     excludeThreadIds,
     asAuthor: isAuthenticated,
     multilingualEnabled: appConfig.multilingualEnabled,

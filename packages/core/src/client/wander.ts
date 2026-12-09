@@ -262,6 +262,14 @@ function initWanderPage(): void {
     }
   }
 
+  function formatRecentTrailParam(stops: HTMLElement[], max = 4): string {
+    return stops
+      .slice(-max)
+      .map((s) => s.dataset.wanderStop ?? "")
+      .filter(Boolean)
+      .join(",");
+  }
+
   async function handleChooseFork(
     targetThreadId: string,
     cardEl?: HTMLElement | null,
@@ -290,6 +298,8 @@ function initWanderPage(): void {
       from: fromThreadId,
       to: targetThreadId,
     });
+    const recentTrail = formatRecentTrailParam(stops, 3);
+    if (recentTrail) params.set("trail", recentTrail);
     if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
     if (lang) params.set("lang", lang);
 
@@ -398,8 +408,10 @@ function initWanderPage(): void {
     const initialExclude = new Set<string>(baseExclude);
     if (discardedId) initialExclude.add(discardedId);
 
+    const recentTrail = formatRecentTrailParam(keptStops, 4);
     const buildParams = (exclude: Set<string>): URLSearchParams => {
       const p = new URLSearchParams({ from: fromThreadId });
+      if (recentTrail) p.set("trail", recentTrail);
       if (exclude.size > 0) p.set("exclude", [...exclude].join(","));
       if (lang) p.set("lang", lang);
       return p;
@@ -480,7 +492,9 @@ function initWanderPage(): void {
       exclude.add(skipped);
     }
 
+    const recentTrail = formatRecentTrailParam(stops, 4);
     const params = new URLSearchParams({ from: fromThreadId });
+    if (recentTrail) params.set("trail", recentTrail);
     if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
     if (lang) params.set("lang", lang);
 
@@ -510,6 +524,7 @@ function initWanderPage(): void {
         // Exhausted unseen forks for this stop — cycle back by clearing skipped set.
         skippedForksForStop.clear();
         const retryParams = new URLSearchParams({ from: fromThreadId });
+        if (recentTrail) retryParams.set("trail", recentTrail);
         const baseExclude = new Set<string>(readSeen());
         collectTrailIds(stops, baseExclude);
         if (baseExclude.size > 0) {
