@@ -226,6 +226,33 @@ function initWanderPage(): void {
     }
   }
 
+  function syncTrailUrl(mode: "trail" | "clear" = "trail"): void {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("from");
+      url.searchParams.delete("trail");
+
+      if (mode === "trail") {
+        const ids = getStops()
+          .map((el) => el.dataset.wanderStop ?? "")
+          .filter(Boolean);
+        if (ids.length >= 2) {
+          url.searchParams.set("trail", ids.join(","));
+        } else if (ids.length === 1 && ids[0]) {
+          url.searchParams.set("from", ids[0]);
+        }
+      }
+
+      const next = `${url.pathname}${url.search}${url.hash}`;
+      const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (next !== current) {
+        window.history.replaceState(null, "", next);
+      }
+    } catch {
+      // Ignore History API errors in restricted environments
+    }
+  }
+
   function setBusy(state: boolean, activeEl?: HTMLElement | null): void {
     busy = state;
     rootEl
@@ -262,12 +289,8 @@ function initWanderPage(): void {
     }
   }
 
-  function formatRecentTrailParam(stops: HTMLElement[], max = 4): string {
-    return stops
-      .slice(-max)
-      .map((s) => s.dataset.wanderStop ?? "")
-      .filter(Boolean)
-      .join(",");
+  function getOriginThreadId(stops: HTMLElement[]): string {
+    return stops[0]?.dataset.wanderStop ?? "";
   }
 
   async function handleChooseFork(
@@ -298,8 +321,8 @@ function initWanderPage(): void {
       from: fromThreadId,
       to: targetThreadId,
     });
-    const recentTrail = formatRecentTrailParam(stops, 3);
-    if (recentTrail) params.set("trail", recentTrail);
+    const originId = getOriginThreadId(stops);
+    if (originId) params.set("origin", originId);
     if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
     if (lang) params.set("lang", lang);
 
@@ -354,6 +377,7 @@ function initWanderPage(): void {
 
       syncOnThisDayBanner();
       syncShareButton();
+      syncTrailUrl("trail");
 
       const arrived = newStops[0];
       if (arrived) {
@@ -408,10 +432,10 @@ function initWanderPage(): void {
     const initialExclude = new Set<string>(baseExclude);
     if (discardedId) initialExclude.add(discardedId);
 
-    const recentTrail = formatRecentTrailParam(keptStops, 4);
+    const originId = getOriginThreadId(keptStops);
     const buildParams = (exclude: Set<string>): URLSearchParams => {
       const p = new URLSearchParams({ from: fromThreadId });
-      if (recentTrail) p.set("trail", recentTrail);
+      if (originId && originId !== fromThreadId) p.set("origin", originId);
       if (exclude.size > 0) p.set("exclude", [...exclude].join(","));
       if (lang) p.set("lang", lang);
       return p;
@@ -462,6 +486,7 @@ function initWanderPage(): void {
 
       syncOnThisDayBanner();
       syncShareButton();
+      syncTrailUrl("trail");
 
       forksSlotEl.scrollIntoView({
         behavior: reduced ? "auto" : "smooth",
@@ -492,9 +517,9 @@ function initWanderPage(): void {
       exclude.add(skipped);
     }
 
-    const recentTrail = formatRecentTrailParam(stops, 4);
+    const originId = getOriginThreadId(stops);
     const params = new URLSearchParams({ from: fromThreadId });
-    if (recentTrail) params.set("trail", recentTrail);
+    if (originId && originId !== fromThreadId) params.set("origin", originId);
     if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
     if (lang) params.set("lang", lang);
 
@@ -524,7 +549,9 @@ function initWanderPage(): void {
         // Exhausted unseen forks for this stop — cycle back by clearing skipped set.
         skippedForksForStop.clear();
         const retryParams = new URLSearchParams({ from: fromThreadId });
-        if (recentTrail) retryParams.set("trail", recentTrail);
+        if (originId && originId !== fromThreadId) {
+          retryParams.set("origin", originId);
+        }
         const baseExclude = new Set<string>(readSeen());
         collectTrailIds(stops, baseExclude);
         if (baseExclude.size > 0) {
@@ -557,6 +584,7 @@ function initWanderPage(): void {
     endpoint: string,
     params: URLSearchParams,
     triggerBtn?: HTMLButtonElement | null,
+    urlMode: "trail" | "clear" = "clear",
   ): Promise<void> {
     if (busy) return;
     const stops = getStops();
@@ -591,6 +619,7 @@ function initWanderPage(): void {
 
       syncOnThisDayBanner();
       syncShareButton();
+      syncTrailUrl(urlMode);
 
       // Only scroll back to the top if the reader has scrolled down;
       // when already near the top, leave scrollY untouched so the Shuffle
@@ -620,7 +649,7 @@ function initWanderPage(): void {
     if (seen.length > 0) params.set("exclude", seen.join(","));
     if (lang) params.set("lang", lang);
 
-    await handleResetWalk("/api/wander/shuffle", params, triggerBtn);
+    await handleResetWalk("/api/wander/shuffle", params, triggerBtn, "clear");
   }
 
   async function handlePivotFrom(threadId: string): Promise<void> {
@@ -634,7 +663,7 @@ function initWanderPage(): void {
     if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
     if (lang) params.set("lang", lang);
 
-    await handleResetWalk("/api/wander/from", params, null);
+    await handleResetWalk("/api/wander/from", params, null, "trail");
   }
 
   document.addEventListener("jant:wander-from", (event) => {

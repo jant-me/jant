@@ -403,7 +403,7 @@ describe("WanderService", () => {
     );
   });
 
-  it("anchors Slot 0 to the recent trail theme while letting Slot 1 turn a corner from the latest stop", async () => {
+  it("anchors Slot 0 to the origin stop while letting Slot 1 turn a corner from the latest stop", async () => {
     const { db, rawQuery } = await createTestDatabase();
     const services = createServices(db, rawQuery, DEFAULT_TEST_SITE_ID);
     const provider = createTopicEmbeddingProvider();
@@ -411,20 +411,13 @@ describe("WanderService", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const year = 365 * 24 * 60 * 60;
 
-    // Two earlier stops establishing a "craft/software" trail theme
-    const craft1 = await services.posts.create({
+    // Origin stop establishing a "craft/software" theme
+    const craftOrigin = await services.posts.create({
       format: "note",
       title: "Craft foundations",
       bodyMarkdown: "Minimal software craft takes patience and quiet focus.",
       status: "published",
       publishedAt: nowSec - 3 * year,
-    });
-    const craft2 = await services.posts.create({
-      format: "note",
-      title: "Slow tools",
-      bodyMarkdown: "Slow minimal software rewards long-term craft.",
-      status: "published",
-      publishedAt: nowSec - 2 * year,
     });
 
     // Latest stop is a bridge post touching both craft and kyoto/travel
@@ -437,7 +430,7 @@ describe("WanderService", () => {
       publishedAt: nowSec - 60 * 24 * 60 * 60,
     });
 
-    // On-theme candidates continuing the craft trail
+    // On-theme candidates continuing the origin's craft theme
     const craftNext1 = await services.posts.create({
       format: "note",
       title: "Quiet craft",
@@ -464,16 +457,14 @@ describe("WanderService", () => {
     const travel2 = await services.posts.create({
       format: "quote",
       title: "Rainy temple",
-      quoteText: "Travel slowly through Kyoto temples in the rain.",
+      quoteText: "Travel quietly through Kyoto temples in the rain.",
       status: "published",
       publishedAt: nowSec - 3 * year,
     });
 
     const batch = await services.wander.indexBatch(provider, { limit: 20 });
-    expect(batch.indexed).toBe(7);
+    expect(batch.indexed).toBe(6);
 
-    // Run several draws to confirm Slot 0 consistently stays on the craft trail
-    // while Slot 1 favors the contrasting travel tangent.
     const craftNextIds = new Set([craftNext1.threadId, craftNext2.threadId]);
     const travelIds = new Set([travel1.threadId, travel2.threadId]);
 
@@ -481,8 +472,8 @@ describe("WanderService", () => {
     for (let i = 0; i < 10; i += 1) {
       const forks = await services.wander.getForksForThread({
         fromThreadId: bridge.threadId,
-        recentTrailIds: [craft1.threadId, craft2.threadId],
-        excludeThreadIds: [craft1.threadId, craft2.threadId],
+        originThreadId: craftOrigin.threadId,
+        excludeThreadIds: [craftOrigin.threadId],
         asAuthor: false,
         multilingualEnabled: false,
         forkCount: 2,
@@ -494,7 +485,7 @@ describe("WanderService", () => {
     expect(slot1TravelHits).toBeGreaterThanOrEqual(5);
   });
 
-  it("expands to 2-hop semantic bridges when 1-hop neighbors are exhausted", async () => {
+  it("falls back to direct neighbors of the origin stop when the current stop's neighbors are exhausted", async () => {
     const { db, rawQuery } = await createTestDatabase();
     const services = createServices(db, rawQuery, DEFAULT_TEST_SITE_ID);
     const provider = createTopicEmbeddingProvider();
@@ -502,69 +493,54 @@ describe("WanderService", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const day = 24 * 60 * 60;
 
-    // 6 pure craft posts + 1 bridge (craft + kyoto, rank 7 in craftStart's Top-20)
-    // + 16 unrelated coffee posts (fill ranks 8-20) + 1 pure kyoto post pushed
-    // outside craftStart's Top-20, reachable via 2-hop through `bridge`.
-    const craftPosts = [];
-    for (let i = 0; i < 6; i += 1) {
-      craftPosts.push(
-        await services.posts.create({
-          format: "note",
-          title: `Craft note ${i}`,
-          bodyMarkdown: `Minimal software craft essay number ${i} about slow tools.`,
-          status: "published",
-          publishedAt: nowSec - (i + 2) * 30 * day,
-        }),
-      );
-    }
-    const bridge = await services.posts.create({
+    // Origin is a craft post; `craftFallback` is a direct neighbor of `origin`.
+    // `kyotoCurrent` is a travel post surrounded by 20 other travel posts so
+    // `craftFallback` is NOT in `kyotoCurrent`'s Top-20.
+    const origin = await services.posts.create({
       format: "note",
-      title: "Craft and Kyoto",
-      bodyMarkdown:
-        "Minimal software craft notes written while walking through Kyoto rain.",
+      title: "Origin craft",
+      bodyMarkdown: "Minimal software craft takes patience and quiet focus.",
       status: "published",
-      publishedAt: nowSec - 10 * day,
+      publishedAt: nowSec - 500 * day,
     });
-    const coffeePosts = [];
-    for (let i = 0; i < 16; i += 1) {
-      coffeePosts.push(
-        await services.posts.create({
-          format: "note",
-          title: `Coffee log ${i}`,
-          bodyMarkdown: `Morning coffee roast brew notes number ${i}.`,
-          status: "published",
-          publishedAt: nowSec - (i + 3) * 15 * day,
-        }),
-      );
-    }
-    const kyotoFar = await services.posts.create({
+    const craftFallback = await services.posts.create({
       format: "note",
-      title: "Pure Kyoto rain",
-      bodyMarkdown: "Kyoto temple rain turns every travel afternoon quiet.",
+      title: "Deep craft",
+      bodyMarkdown: "Slow minimal software craft built to endure.",
       status: "published",
       publishedAt: nowSec - 400 * day,
     });
+    const travelPosts = [];
+    for (let i = 0; i < 21; i += 1) {
+      travelPosts.push(
+        await services.posts.create({
+          format: "note",
+          title: `Kyoto walk ${i}`,
+          bodyMarkdown: `Kyoto temple rain travel notes number ${i}.`,
+          status: "published",
+          publishedAt: nowSec - (i + 2) * 15 * day,
+        }),
+      );
+    }
 
     const batch = await services.wander.indexBatch(provider, { limit: 30 });
-    expect(batch.indexed).toBe(24);
+    expect(batch.indexed).toBe(23);
 
-    const craftStart = craftPosts[0]!;
-    // Exclude every other craft post, the bridge, and all coffee posts so
-    // `craftStart`'s 1-hop Top-20 has 0 eligible candidates left.
-    const excludeAllDirect = [
-      ...craftPosts.slice(1).map((p) => p.threadId),
-      bridge.threadId,
-      ...coffeePosts.map((p) => p.threadId),
+    const kyotoCurrent = travelPosts[0]!;
+    const excludeAllTravel = [
+      origin.threadId,
+      ...travelPosts.slice(1).map((p) => p.threadId),
     ];
 
-    const expanded = await services.wander.getForksForThread({
-      fromThreadId: craftStart.threadId,
-      excludeThreadIds: excludeAllDirect,
+    const forks = await services.wander.getForksForThread({
+      fromThreadId: kyotoCurrent.threadId,
+      originThreadId: origin.threadId,
+      excludeThreadIds: excludeAllTravel,
       asAuthor: false,
       multilingualEnabled: false,
       forkCount: 2,
     });
 
-    expect(expanded.map((f) => f.threadId)).toContain(kyotoFar.threadId);
+    expect(forks.map((f) => f.threadId)).toContain(craftFallback.threadId);
   });
 });

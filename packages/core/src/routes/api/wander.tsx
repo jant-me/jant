@@ -46,13 +46,17 @@ function parseExcludeList(raw: string | undefined): string[] {
     .slice(0, 120);
 }
 
-function parseTrailList(raw: string | undefined): string[] {
-  if (!raw) return [];
-  return raw
+function parseOriginThreadId(
+  originRaw: string | undefined,
+  trailRaw: string | undefined,
+): string | undefined {
+  const direct = originRaw?.trim();
+  if (direct) return direct;
+  if (!trailRaw) return undefined;
+  return trailRaw
     .split(",")
     .map((s) => s.trim())
-    .filter(Boolean)
-    .slice(-6);
+    .find(Boolean);
 }
 
 function renderFragment(c: Context<Env>, node: Child): string {
@@ -94,7 +98,10 @@ wanderApiRoutes.get("/step", async (c) => {
   }
 
   const excludeThreadIds = parseExcludeList(c.req.query("exclude"));
-  const recentTrailIds = parseTrailList(c.req.query("trail"));
+  const originThreadId = parseOriginThreadId(
+    c.req.query("origin"),
+    c.req.query("trail"),
+  );
   const requestedLang = c.req.query("lang")?.trim() || undefined;
   const language = appConfig.multilingualEnabled
     ? (requestedLang ?? appConfig.siteLanguage)
@@ -103,7 +110,7 @@ wanderApiRoutes.get("/step", async (c) => {
   const stepResult = await c.var.services.wander.getNextStopWithForks({
     fromThreadId,
     toThreadId,
-    recentTrailIds,
+    originThreadId,
     excludeThreadIds,
     asAuthor: isAuthenticated,
     multilingualEnabled: appConfig.multilingualEnabled,
@@ -159,7 +166,10 @@ wanderApiRoutes.get("/forks", async (c) => {
   }
 
   const excludeThreadIds = parseExcludeList(c.req.query("exclude"));
-  const recentTrailIds = parseTrailList(c.req.query("trail"));
+  const originThreadId = parseOriginThreadId(
+    c.req.query("origin"),
+    c.req.query("trail"),
+  );
   const requestedLang = c.req.query("lang")?.trim() || undefined;
   const language = appConfig.multilingualEnabled
     ? (requestedLang ?? appConfig.siteLanguage)
@@ -167,7 +177,7 @@ wanderApiRoutes.get("/forks", async (c) => {
 
   const refs = await c.var.services.wander.getForksForThread({
     fromThreadId,
-    recentTrailIds,
+    originThreadId,
     excludeThreadIds,
     asAuthor: isAuthenticated,
     multilingualEnabled: appConfig.multilingualEnabled,
