@@ -66,13 +66,6 @@ function recordSeen(id: string): void {
   writeSeen([...readSeen(), id]);
 }
 
-function removeSeen(ids: Iterable<string>): void {
-  const drop = new Set(ids);
-  if (drop.size === 0) return;
-  const remaining = readSeen().filter((id) => !drop.has(id));
-  writeSeen(remaining);
-}
-
 function isEditableTarget(target: globalThis.EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
@@ -309,7 +302,7 @@ function initWanderPage(): void {
     ].find((el) => el.dataset.wanderForkCard !== targetThreadId);
     const altId = siblingCard?.dataset.wanderForkCard ?? "";
 
-    const exclude = new Set<string>(readSeen());
+    const exclude = new Set<string>();
     collectTrailIds(stops, exclude);
     if (altId) exclude.add(altId);
     for (const skipped of skippedForksForStop) {
@@ -416,17 +409,11 @@ function initWanderPage(): void {
     if (!fromThreadId) return;
 
     const discardedId = stopEl.dataset.wanderStop ?? "";
-    const droppedIds = stopsToDrop
-      .map((el) => el.dataset.wanderStop ?? "")
-      .filter(Boolean);
 
-    // Build exclusion set using seen minus the dropped stops so discarded stops
-    // are skipped on this deal via `skippedForksForStop` (giving fresh choices
-    // first) yet can cycle back later if the reader keeps clicking `refresh`.
-    const droppedSet = new Set(droppedIds);
-    const baseExclude = new Set<string>(
-      readSeen().filter((id) => !droppedSet.has(id)),
-    );
+    // Exclude only stops kept in the current trail plus the stop just discarded
+    // (via `skippedForksForStop`), so earlier walks in the same tab never hide
+    // relevant candidates and `refresh` can cycle cleanly.
+    const baseExclude = new Set<string>();
     collectTrailIds(keptStops, baseExclude);
 
     const initialExclude = new Set<string>(baseExclude);
@@ -470,7 +457,6 @@ function initWanderPage(): void {
         data = (await retryRes.json()) as WanderForksResponse;
       }
 
-      removeSeen(droppedIds);
       skippedForksForStop.clear();
       if (discardedId && !cycledBack) {
         skippedForksForStop.add(discardedId);
@@ -511,7 +497,7 @@ function initWanderPage(): void {
       skippedForksForStop.add(id);
     }
 
-    const exclude = new Set<string>(readSeen());
+    const exclude = new Set<string>();
     collectTrailIds(stops, exclude);
     for (const skipped of skippedForksForStop) {
       exclude.add(skipped);
@@ -552,7 +538,7 @@ function initWanderPage(): void {
         if (originId && originId !== fromThreadId) {
           retryParams.set("origin", originId);
         }
-        const baseExclude = new Set<string>(readSeen());
+        const baseExclude = new Set<string>();
         collectTrailIds(stops, baseExclude);
         if (baseExclude.size > 0) {
           retryParams.set("exclude", [...baseExclude].join(","));
@@ -654,13 +640,7 @@ function initWanderPage(): void {
 
   async function handlePivotFrom(threadId: string): Promise<void> {
     if (!threadId) return;
-    const stops = getStops();
-    const exclude = new Set<string>(readSeen());
-    collectTrailIds(stops, exclude);
-    exclude.delete(threadId);
-
     const params = new URLSearchParams({ from: threadId });
-    if (exclude.size > 0) params.set("exclude", [...exclude].join(","));
     if (lang) params.set("lang", lang);
 
     await handleResetWalk("/api/wander/from", params, null, "trail");
