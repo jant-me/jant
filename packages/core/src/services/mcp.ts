@@ -489,28 +489,6 @@ const mcpTools: McpToolDefinition[] = [
     },
   },
   {
-    name: "jant_threads_related",
-    description:
-      "List semantically related Threads for the Thread any post belongs to, ordered by similarity score (0 to 1), including unlisted and private Threads.",
-    inputSchema: toolInputSchema(RelatedThreadsToolSchema),
-    async execute(args, context) {
-      const input = RelatedThreadsToolSchema.parse(args ?? {});
-      const root = await context.services.threads.findRoot(
-        { id: input.id },
-        "author",
-      );
-      if (!root) {
-        throw new NotFoundError("Thread");
-      }
-      return {
-        related: await loadApiRelatedThreadResponses(context, root, {
-          limit: input.limit,
-          content: input.content,
-        }),
-      };
-    },
-  },
-  {
     name: "jant_posts_create",
     description:
       "Create a post. Supports the same JSON body as POST /api/posts.",

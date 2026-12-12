@@ -121,6 +121,8 @@ describe("MCP API Routes", () => {
       }>;
     };
     const byName = new Map(tools.map((tool) => [tool.name, tool.inputSchema]));
+    // MCP clients key tools by name; a duplicate makes some refuse the list.
+    expect(byName.size).toBe(tools.length);
 
     for (const tool of tools) {
       expect(tool.inputSchema.type, tool.name).toBe("object");
