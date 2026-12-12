@@ -146,7 +146,7 @@ export function openEmbedDialog(
       const value = urlInput.value.trim();
       if (!value) {
         urlHint.textContent =
-          "YouTube, Vimeo, Spotify, CodePen, or any HTTPS page.";
+          "YouTube, Vimeo, Spotify, X, CodePen, or any HTTPS page.";
         return;
       }
       const resolved = resolveEmbed(value);

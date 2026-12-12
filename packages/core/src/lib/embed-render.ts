@@ -11,31 +11,20 @@
  * from `tiptap-render.ts` against persisted node attrs — old posts keep
  * rendering even if a provider entry is later removed, because attrs hold
  * the resolved `src` directly.
+ *
+ * A script-widget provider (X posts) renders the provider's own embed markup
+ * in the frame instead of an iframe. Its fallback link sits inside that
+ * markup, so the widget's script replaces it once the post loads, and feeds
+ * and script-less visitors keep the link.
  */
 
 import { escapeHtml } from "./html.js";
-import { resolveEmbed, type ResolvedEmbed } from "./embed-providers.js";
+import {
+  resolveEmbedFromAttrs,
+  type EmbedNodeAttrs,
+  type ResolvedEmbed,
+} from "./embed-providers.js";
 import { sanitizeUrl } from "./url.js";
-
-interface EmbedNodeAttrs {
-  url?: unknown;
-  src?: unknown;
-  provider?: unknown;
-  providerName?: unknown;
-  orientation?: unknown;
-  heightPx?: unknown;
-  sandbox?: unknown;
-  allow?: unknown;
-  caption?: unknown;
-}
-
-function asString(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
-
-function asNumber(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
 
 function buildIframeHtml(embed: ResolvedEmbed): string {
   const safeSrc = escapeHtml(sanitizeUrl(embed.src));
@@ -69,6 +58,31 @@ function wrapperAttrs(embed: ResolvedEmbed): string {
   return ` data-orientation="${escapeHtml(orientation)}"${styleAttr}`;
 }
 
+function buildFallbackLink(href: string, label: string): string {
+  const safeHref = escapeHtml(sanitizeUrl(href));
+  if (!safeHref) return "";
+  return `<a class="tiptap-embed-fallback" href="${safeHref}" target="_blank" rel="noopener noreferrer">${escapeHtml(label)} →</a>`;
+}
+
+/**
+ * X's embed markup, as its publish tool emits it, minus the inline script
+ * (`client/x-embeds.ts` loads `widgets.js` once per page). `data-dnt` opts
+ * the widget out of X's personalization tracking. The link inside is all a
+ * reader sees when the script is blocked, so it names the post
+ * (`x.com/jack/status/20`) rather than only the provider.
+ */
+function buildXPostHtml(embed: ResolvedEmbed): string {
+  let label = embed.providerName;
+  try {
+    label = `x.com${new URL(embed.src).pathname}`;
+  } catch {
+    // A malformed persisted src falls back to the provider name.
+  }
+  const link = buildFallbackLink(embed.src, label);
+  if (!link) return "";
+  return `<blockquote class="twitter-tweet" data-dnt="true">${link}</blockquote>`;
+}
+
 /**
  * Render a fully-resolved embed (provider already known) to published HTML.
  */
@@ -76,14 +90,16 @@ export function renderEmbedFigure(
   embed: ResolvedEmbed,
   caption?: string,
 ): string {
-  const iframe = buildIframeHtml(embed);
-  if (!iframe) return "";
-
-  const fallbackHref = escapeHtml(sanitizeUrl(embed.url || embed.src));
-  const fallbackHost = escapeHtml(embed.providerName);
-  const fallback = fallbackHref
-    ? `<a class="tiptap-embed-fallback" href="${fallbackHref}" target="_blank" rel="noopener noreferrer">${fallbackHost} →</a>`
-    : "";
+  let frame: string;
+  let fallback: string;
+  if (embed.widget?.kind === "x-post") {
+    frame = buildXPostHtml(embed);
+    fallback = "";
+  } else {
+    frame = buildIframeHtml(embed);
+    fallback = buildFallbackLink(embed.url || embed.src, embed.providerName);
+  }
+  if (!frame) return "";
 
   const provider = escapeHtml(embed.provider);
   const captionHtml = caption?.trim()
@@ -92,7 +108,7 @@ export function renderEmbedFigure(
 
   return (
     `<figure class="tiptap-embed-figure" data-provider="${provider}"${wrapperAttrs(embed)}>` +
-    `<div class="tiptap-embed-frame">${iframe}</div>` +
+    `<div class="tiptap-embed-frame">${frame}</div>` +
     fallback +
     captionHtml +
     `</figure>`
@@ -100,52 +116,25 @@ export function renderEmbedFigure(
 }
 
 /**
- * Render an `embed` TipTap node from its persisted attrs. Falls back to the
- * provider table when the node only stores a URL (e.g. round-tripped from
- * markdown), but trusts the persisted `src` when present so old posts render
- * even after a provider is removed.
+ * Render an `embed` TipTap node from its persisted attrs, resolved by
+ * `resolveEmbedFromAttrs`.
  */
 export function renderEmbedFromAttrs(
   attrs: Record<string, unknown> | undefined,
 ): string {
   const safe = (attrs ?? {}) as EmbedNodeAttrs;
-  const url = asString(safe.url);
-  const persistedSrc = asString(safe.src);
-
-  let embed: ResolvedEmbed | null = null;
-
-  if (persistedSrc) {
-    const sanitized = sanitizeUrl(persistedSrc);
-    if (sanitized) {
-      embed = {
-        provider: asString(safe.provider) || "iframe",
-        providerName: asString(safe.providerName) || "Embed",
-        src: sanitized,
-        url: url || sanitized,
-        orientation:
-          (asString(safe.orientation) as ResolvedEmbed["orientation"]) ||
-          "landscape",
-        heightPx: asNumber(safe.heightPx) ?? undefined,
-        sandbox:
-          asString(safe.sandbox) ||
-          "allow-scripts allow-same-origin allow-popups",
-        allow: asString(safe.allow) || undefined,
-        cspFrameSrc: [],
-        cspScriptSrc: [],
-      };
-    }
-  }
-
-  if (!embed && url) {
-    embed = resolveEmbed(url);
-  }
+  const embed = resolveEmbedFromAttrs(safe);
 
   if (!embed) {
+    const url = typeof safe.url === "string" ? safe.url : "";
     if (!url) return "";
     const safeHref = escapeHtml(sanitizeUrl(url));
     if (!safeHref) return "";
     return `<p class="tiptap-embed-fallback"><a href="${safeHref}" target="_blank" rel="noopener noreferrer">${safeHref}</a></p>`;
   }
 
-  return renderEmbedFigure(embed, asString(safe.caption));
+  return renderEmbedFigure(
+    embed,
+    typeof safe.caption === "string" ? safe.caption : "",
+  );
 }

@@ -14,7 +14,15 @@
  *
  * To add a provider: append an entry to PROVIDERS. The first entry whose
  * regex matches wins.
+ *
+ * Most providers are iframes. A provider whose official embed is a script
+ * widget instead (X posts) sets `widget`: the published page renders the
+ * provider's own markup, and a client loader runs the provider's script.
+ * The editor never runs that script; `getEmbedPreviewFrame` gives it the
+ * iframe the script would have created.
  */
+
+import { sanitizeUrl } from "./url.js";
 
 /**
  * Orientation hint for the rendered iframe wrapper.
@@ -23,12 +31,26 @@
  */
 export type EmbedOrientation = "landscape" | "portrait" | "square" | "auto";
 
+/**
+ * A provider whose official embed is markup upgraded by the provider's own
+ * script rather than an iframe we point at. `x-post` is X's
+ * `blockquote.twitter-tweet`, upgraded by `widgets.js`.
+ */
+export interface EmbedWidget {
+  kind: "x-post";
+  /** The X post id. */
+  postId: string;
+}
+
 export interface ResolvedEmbed {
   /** Provider id (e.g. "youtube"). Used for display + analytics. */
   provider: string;
   /** Human-readable provider name shown in the editor placeholder. */
   providerName: string;
-  /** The final iframe `src`. Always absolute https. */
+  /**
+   * The final iframe `src`. Always absolute https. For a `widget` embed, the
+   * canonical page URL the widget's markup links to.
+   */
   src: string;
   /** Original URL the author pasted — kept for round-trip + noscript fallback. */
   url: string;
@@ -47,6 +69,8 @@ export interface ResolvedEmbed {
   cspFrameSrc: string[];
   /** CSP `script-src` origins this provider needs (for widgets.js etc.). */
   cspScriptSrc: string[];
+  /** Set when the embed is a script widget instead of an iframe. */
+  widget?: EmbedWidget;
 }
 
 interface ProviderMatcher {
@@ -61,6 +85,9 @@ const VIMEO_ORIGINS = ["https://player.vimeo.com"];
 const SPOTIFY_ORIGINS = ["https://open.spotify.com"];
 const BANDCAMP_ORIGINS = ["https://bandcamp.com"];
 const CODEPEN_ORIGINS = ["https://codepen.io"];
+const X_ORIGINS = ["https://platform.twitter.com"];
+/** The page `widgets.js` frames for one X post. */
+const X_POST_FRAME_URL = "https://platform.twitter.com/embed/Tweet.html";
 
 const DEFAULT_SANDBOX = "allow-scripts allow-same-origin allow-popups";
 const MEDIA_SANDBOX =
@@ -227,6 +254,32 @@ const PROVIDERS: ProviderMatcher[] = [
       };
     },
   },
+  // X (Twitter) posts — {x,twitter}.com/{user}/status/{id}, plus the
+  // user-less `/i/web/status/{id}` and `/i/status/{id}` share forms.
+  {
+    id: "x",
+    name: "X",
+    pattern:
+      /^(?:https?:\/\/)?(?:www\.|mobile\.)?(?:x|twitter)\.com\/(?:i\/web|i|(\w{1,15}))\/status(?:es)?\/(\d+)/i,
+    build: (m) => {
+      const user = m[1] ?? "i";
+      const id = m[2];
+      if (!id) return null;
+      return {
+        provider: "x",
+        providerName: "X",
+        // widgets.js reads the post id from this link. The twitter.com form
+        // is the one X's own publish tool still emits.
+        src: `https://twitter.com/${user}/status/${id}`,
+        url: "",
+        orientation: "auto",
+        sandbox: "",
+        cspFrameSrc: X_ORIGINS,
+        cspScriptSrc: X_ORIGINS,
+        widget: { kind: "x-post", postId: id },
+      };
+    },
+  },
 ];
 
 /**
@@ -286,4 +339,138 @@ export function resolveEmbed(rawUrl: string): ResolvedEmbed | null {
 export function hasKnownProvider(rawUrl: string): boolean {
   const resolved = resolveEmbed(rawUrl);
   return resolved !== null && resolved.provider !== "iframe";
+}
+
+/** An embed's persisted TipTap node attrs, as stored in post JSON. */
+export interface EmbedNodeAttrs {
+  url?: unknown;
+  src?: unknown;
+  provider?: unknown;
+  providerName?: unknown;
+  orientation?: unknown;
+  heightPx?: unknown;
+  sandbox?: unknown;
+  allow?: unknown;
+  caption?: unknown;
+}
+
+function attrString(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function attrNumber(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0
+    ? value
+    : undefined;
+}
+
+const ORIENTATIONS: readonly EmbedOrientation[] = [
+  "landscape",
+  "portrait",
+  "square",
+  "auto",
+];
+
+/**
+ * Resolve an `embed` node's persisted attrs into an embed descriptor.
+ *
+ * Trusts the persisted `src` so old posts keep rendering even after a
+ * provider entry is removed, and falls back to the provider table when the
+ * node only stores a URL (e.g. round-tripped from markdown). A URL that
+ * resolves to a script widget always resolves to that widget: its markup
+ * follows from the URL alone, and an X post embedded before X was a provider
+ * was stored as a generic iframe X refuses to load.
+ *
+ * @param attrs - Persisted node attrs
+ * @returns The embed, or null when the attrs name nothing embeddable
+ * @example
+ * ```ts
+ * resolveEmbedFromAttrs({ url: "https://vimeo.com/123456789" })?.provider;
+ * // "vimeo"
+ * ```
+ */
+export function resolveEmbedFromAttrs(
+  attrs: EmbedNodeAttrs | undefined,
+): ResolvedEmbed | null {
+  const url = attrString(attrs?.url);
+  const fromUrl = url ? resolveEmbed(url) : null;
+  if (fromUrl?.widget) return fromUrl;
+
+  const persistedSrc = sanitizeUrl(attrString(attrs?.src));
+  if (persistedSrc) {
+    const orientation = attrString(attrs?.orientation) as EmbedOrientation;
+    return {
+      provider: attrString(attrs?.provider) || "iframe",
+      providerName: attrString(attrs?.providerName) || "Embed",
+      src: persistedSrc,
+      url: url || persistedSrc,
+      orientation: ORIENTATIONS.includes(orientation)
+        ? orientation
+        : "landscape",
+      heightPx: attrNumber(attrs?.heightPx),
+      sandbox: attrString(attrs?.sandbox) || DEFAULT_SANDBOX,
+      allow: attrString(attrs?.allow) || undefined,
+      cspFrameSrc: [],
+      cspScriptSrc: [],
+    };
+  }
+
+  return fromUrl;
+}
+
+/** The iframe that previews an embed inside the editor. */
+export interface EmbedPreviewFrame {
+  src: string;
+  sandbox: string;
+  allow?: string;
+  orientation: EmbedOrientation;
+  heightPx?: number;
+  /**
+   * `x-post`: the frame reports its own height through X's
+   * `twttr.private.resize` message, and starts with none.
+   */
+  sizing?: "x-post";
+}
+
+/**
+ * The iframe the editor shows for an embed. An iframe provider previews as
+ * the iframe it publishes. An X post previews as the iframe `widgets.js`
+ * would create, so the editor document runs no third-party script.
+ *
+ * @param embed - A resolved embed
+ * @param theme - The editor's color scheme, passed to providers that theme
+ * @returns The preview frame, or null when there is nothing to frame
+ * @example
+ * ```ts
+ * getEmbedPreviewFrame(resolveEmbed("https://x.com/jack/status/20")!, "dark")?.src;
+ * // "https://platform.twitter.com/embed/Tweet.html?id=20&dnt=true&theme=dark"
+ * ```
+ */
+export function getEmbedPreviewFrame(
+  embed: ResolvedEmbed,
+  theme: "light" | "dark",
+): EmbedPreviewFrame | null {
+  if (embed.widget?.kind === "x-post") {
+    const params = new URLSearchParams({
+      id: embed.widget.postId,
+      dnt: "true",
+      theme,
+    });
+    return {
+      src: `${X_POST_FRAME_URL}?${params.toString()}`,
+      sandbox: `${DEFAULT_SANDBOX} allow-popups-to-escape-sandbox`,
+      orientation: "auto",
+      sizing: "x-post",
+    };
+  }
+
+  const src = sanitizeUrl(embed.src);
+  if (!src) return null;
+  return {
+    src,
+    sandbox: embed.sandbox,
+    allow: embed.allow,
+    orientation: embed.orientation,
+    heightPx: embed.heightPx,
+  };
 }

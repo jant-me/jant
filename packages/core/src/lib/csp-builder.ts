@@ -16,9 +16,16 @@
  *     from being single-author. This matches Ghost/WordPress/Bear precedent.
  *
  *   - **Authoring/auth/API routes** (FRAME_PROTECTED_PATH_PREFIXES) keep the
- *     tight policy: only same-origin scripts, no third-party iframes, and
- *     `frame-ancestors 'none'`. Compromise of an embed page must not lead
- *     into the settings pages.
+ *     tight policy: only same-origin scripts, styles, fonts, and fetches, and
+ *     `frame-ancestors 'none'`. No third-party code runs in the document that
+ *     holds the settings forms and the author's session.
+ *
+ *     They do allow `https:` frames, because the editor previews embeds
+ *     (YouTube, X posts, …) as the provider's own iframe. A cross-origin frame
+ *     runs in its own origin: it cannot read the page, its cookies, or its
+ *     DOM, and the editor's `sandbox` attribute keeps it from navigating the
+ *     page. What the strict policy guards — script in the author's
+ *     document — stays guarded by `script-src`.
  */
 
 export interface CspBuildInput {
@@ -47,7 +54,7 @@ export interface ContentSecurityPolicyDirectives {
   mediaSrc: string[];
   fontSrc: string[];
   connectSrc: string[];
-  frameSrc?: string[];
+  frameSrc: string[];
   objectSrc: string[];
   baseUri: string[];
   formAction: string[];
@@ -86,12 +93,12 @@ export function buildCspDirectives(
   const connectSrc = isDev ? ["'self'", "ws:"] : ["'self'"];
   for (const src of uploadConnectSources) appendUnique(connectSrc, src);
 
-  // On public (non-admin) pages, allow third-party iframes, scripts,
-  // stylesheets, fonts, and fetch endpoints so embeds and code-injection
-  // HTML work. Admin pages stay tight.
-  let frameSrc: string[] | undefined;
+  // Every page may frame https pages: public pages for published embeds,
+  // authoring pages for the editor's embed previews. Only public pages also
+  // allow third-party scripts, stylesheets, fonts, and fetch endpoints, for
+  // embeds and code-injection HTML. Admin pages stay tight.
+  const frameSrc = ["'self'", "https:"];
   if (!isFrameProtected) {
-    frameSrc = ["'self'", "https:"];
     appendUnique(scriptSrc, "https:");
     appendUnique(styleSrc, "https:");
     appendUnique(fontSrc, "https:");
@@ -106,12 +113,12 @@ export function buildCspDirectives(
     mediaSrc: ["'self'", "data:", "blob:", "https:", "http:"],
     fontSrc,
     connectSrc,
+    frameSrc,
     objectSrc: ["'none'"],
     baseUri: ["'self'"],
     formAction: ["'self'"],
   };
 
-  if (frameSrc) directives.frameSrc = frameSrc;
   if (isFrameProtected) directives.frameAncestors = ["'none'"];
 
   return directives;

@@ -6000,7 +6000,7 @@
     display: none;
   }
 
-  /* --- Embed placeholder card in editor --------------------------------- */
+  /* --- Embed card in editor -------------------------------------------- */
 
   .tiptap-embed-card {
     margin: 0.75em 0;
@@ -6056,6 +6056,62 @@
   .tiptap-embed-card-btn:hover {
     color: var(--site-text-primary);
     border-color: color-mix(in srgb, var(--site-text-primary) 25%, transparent);
+  }
+
+  /* Live preview: the provider's own iframe, sized like the published embed. */
+  .tiptap-embed-card-preview {
+    position: relative;
+    width: 100%;
+    border-radius: 6px;
+    overflow: hidden;
+    background: oklch(0 0 0 / 0.9);
+  }
+
+  .tiptap-embed-card-preview[hidden] {
+    display: none;
+  }
+
+  .tiptap-embed-card-preview[data-orientation="landscape"] {
+    aspect-ratio: 16 / 9;
+  }
+
+  .tiptap-embed-card-preview[data-orientation="portrait"] {
+    aspect-ratio: 9 / 16;
+    max-width: 360px;
+    margin-inline: auto;
+  }
+
+  .tiptap-embed-card-preview[data-orientation="square"] {
+    aspect-ratio: 1 / 1;
+  }
+
+  .tiptap-embed-card-preview[data-orientation="auto"] {
+    height: var(--tiptap-embed-height, auto);
+    background: transparent;
+  }
+
+  .tiptap-embed-card-preview iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+
+  .tiptap-embed-card-preview[data-orientation="auto"] iframe {
+    position: static;
+  }
+
+  /* An X post frame starts with no height and takes the one X reports, at
+     the width X's own widget uses. Until then it takes no room. */
+  .tiptap-embed-card-preview[data-sizing="x-post"] {
+    max-width: 550px;
+    border-radius: 0;
+  }
+
+  .tiptap-embed-card-preview[data-sizing="x-post"] iframe {
+    height: 0;
   }
 
   .tiptap-embed-card-url {

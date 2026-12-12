@@ -5979,6 +5979,12 @@
     position: static;
   }
 
+  /* X posts: X's widget draws its own card, so the frame only holds it. */
+  .tiptap-embed-figure[data-provider="x"] .tiptap-embed-frame {
+    border-radius: 0;
+    overflow: visible;
+  }
+
   .tiptap-embed-fallback {
     display: inline-block;
     font-size: var(--type-xs);

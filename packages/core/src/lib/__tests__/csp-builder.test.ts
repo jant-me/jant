@@ -22,13 +22,13 @@ describe("buildCspDirectives", () => {
     expect(directives.frameAncestors).toBeUndefined();
   });
 
-  it("locks down iframes, scripts, styles, and fonts on admin paths", () => {
+  it("locks down scripts, styles, and fonts on admin paths, but frames https for embed previews", () => {
     const directives = buildCspDirectives({
       ...defaults(),
       path: "/settings",
       isFrameProtected: true,
     });
-    expect(directives.frameSrc).toBeUndefined();
+    expect(directives.frameSrc).toEqual(["'self'", "https:"]);
     expect(directives.scriptSrc).not.toContain("https:");
     expect(directives.styleSrc).not.toContain("https:");
     expect(directives.fontSrc).not.toContain("https:");

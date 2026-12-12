@@ -97,11 +97,11 @@ function toHonoCspOptions(
     mediaSrc: directives.mediaSrc,
     fontSrc: directives.fontSrc,
     connectSrc: directives.connectSrc,
+    frameSrc: directives.frameSrc,
     objectSrc: directives.objectSrc,
     baseUri: directives.baseUri,
     formAction: directives.formAction,
   };
-  if (directives.frameSrc) result.frameSrc = directives.frameSrc;
   if (directives.frameAncestors)
     result.frameAncestors = directives.frameAncestors;
   return result;

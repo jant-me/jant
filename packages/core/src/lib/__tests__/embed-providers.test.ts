@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { hasKnownProvider, resolveEmbed } from "../embed-providers.js";
+import {
+  getEmbedPreviewFrame,
+  hasKnownProvider,
+  resolveEmbed,
+  resolveEmbedFromAttrs,
+} from "../embed-providers.js";
 
 describe("resolveEmbed", () => {
   it("returns null for empty input", () => {
@@ -80,6 +85,36 @@ describe("resolveEmbed", () => {
     expect(embed?.cspFrameSrc).toEqual(["https://example.com"]);
   });
 
+  it.each([
+    ["https://x.com/jack/status/20", "https://twitter.com/jack/status/20"],
+    [
+      "https://twitter.com/jack/status/20?s=20&t=abc",
+      "https://twitter.com/jack/status/20",
+    ],
+    [
+      "https://mobile.twitter.com/jack/statuses/20",
+      "https://twitter.com/jack/status/20",
+    ],
+    [
+      "https://www.x.com/ian/status/20/photo/1",
+      "https://twitter.com/ian/status/20",
+    ],
+    ["https://x.com/i/web/status/20", "https://twitter.com/i/status/20"],
+    ["https://x.com/i/status/20", "https://twitter.com/i/status/20"],
+  ])("resolves the X post %s to the widget", (input, src) => {
+    const embed = resolveEmbed(input);
+    expect(embed?.provider).toBe("x");
+    expect(embed?.widget).toEqual({ kind: "x-post", postId: "20" });
+    expect(embed?.src).toBe(src);
+    expect(embed?.url).toBe(input);
+    expect(embed?.cspScriptSrc).toEqual(["https://platform.twitter.com"]);
+  });
+
+  it("leaves X pages that are not posts to the iframe fallback", () => {
+    expect(resolveEmbed("https://x.com/jack")?.provider).toBe("iframe");
+    expect(resolveEmbed("https://x.com/home")?.widget).toBeUndefined();
+  });
+
   it("rejects http://-only URLs from the iframe fallback", () => {
     expect(resolveEmbed("http://example.com")).toBeNull();
   });
@@ -91,6 +126,7 @@ describe("hasKnownProvider", () => {
       hasKnownProvider("https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
     ).toBe(true);
     expect(hasKnownProvider("https://vimeo.com/123456789")).toBe(true);
+    expect(hasKnownProvider("https://x.com/jack/status/20")).toBe(true);
   });
 
   it("is false for the generic iframe fallback", () => {
@@ -100,5 +136,55 @@ describe("hasKnownProvider", () => {
   it("is false for invalid input", () => {
     expect(hasKnownProvider("nonsense")).toBe(false);
     expect(hasKnownProvider("")).toBe(false);
+  });
+});
+
+describe("resolveEmbedFromAttrs", () => {
+  it("trusts the persisted src of an iframe provider", () => {
+    const embed = resolveEmbedFromAttrs({
+      url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+      src: "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=5",
+      provider: "youtube",
+      orientation: "landscape",
+    });
+    expect(embed?.src).toBe(
+      "https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=5",
+    );
+  });
+
+  it("resolves an X post stored as a generic iframe to the widget", () => {
+    const embed = resolveEmbedFromAttrs({
+      url: "https://x.com/jack/status/20",
+      src: "https://x.com/jack/status/20",
+      provider: "iframe",
+    });
+    expect(embed?.widget).toEqual({ kind: "x-post", postId: "20" });
+  });
+
+  it("rejects an unsafe persisted src", () => {
+    expect(resolveEmbedFromAttrs({ src: "javascript:alert(1)" })).toBeNull();
+  });
+});
+
+describe("getEmbedPreviewFrame", () => {
+  it("previews an iframe provider with its published iframe", () => {
+    const embed = resolveEmbed("https://open.spotify.com/track/abc123")!;
+    expect(getEmbedPreviewFrame(embed, "light")).toEqual({
+      src: "https://open.spotify.com/embed/track/abc123",
+      sandbox: embed.sandbox,
+      allow: embed.allow,
+      orientation: "auto",
+      heightPx: 152,
+    });
+  });
+
+  it("previews an X post as the frame widgets.js would create", () => {
+    const embed = resolveEmbed("https://twitter.com/jack/status/20")!;
+    const frame = getEmbedPreviewFrame(embed, "dark");
+    expect(frame?.src).toBe(
+      "https://platform.twitter.com/embed/Tweet.html?id=20&dnt=true&theme=dark",
+    );
+    expect(frame?.sizing).toBe("x-post");
+    expect(frame?.sandbox).toContain("allow-popups-to-escape-sandbox");
   });
 });

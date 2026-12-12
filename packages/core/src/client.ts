@@ -29,11 +29,13 @@ import "./client/collection-sort-menu.js";
 import "./client/footnote-rail.js";
 import "./client/post-toc.js";
 import { observeCodeHighlighting } from "./client/code-highlighting.js";
+import { observeXEmbeds } from "./client/x-embeds.js";
 
 declare const __JANT_VERSION__: string;
 
 installPrefixedFetch();
 observeCodeHighlighting();
+observeXEmbeds();
 if (document.querySelector("[data-wander-page]")) {
   void import("./client/wander.js");
 }

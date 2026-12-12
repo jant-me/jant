@@ -36,6 +36,12 @@ export default defineConfig({
     env: {
       JANT_ENV_FILE: "",
     },
+    // happy-dom fetches an iframe's page when one is attached; embed previews
+    // would reach YouTube and X from the test run. No test reads a frame's
+    // document, so frames stay empty.
+    environmentOptions: {
+      happyDOM: { settings: { disableIframePageLoading: true } },
+    },
     include: [
       "src/**/__tests__/**/*.test.ts",
       "src/**/__tests__/**/*.test.tsx",

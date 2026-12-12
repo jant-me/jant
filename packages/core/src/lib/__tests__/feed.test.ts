@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { renderEmbedFigure } from "../embed-render.js";
+import { resolveEmbed } from "../embed-providers.js";
 import { defaultFeedRenderer } from "../feed.js";
 import type {
   FeedData,
@@ -167,6 +169,19 @@ describe("feed renderers", () => {
     expect(xml).not.toContain("tiptap-embed-figure");
     expect(xml).toContain("tiptap-embed-fallback");
     expect(xml).toContain("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+  });
+
+  it("reduces an X post embed to its link", () => {
+    const post = makePostView({
+      bodyHtml: renderEmbedFigure(
+        resolveEmbed("https://x.com/jack/status/20")!,
+      ),
+    });
+    const xml = defaultFeedRenderer(makeFeedData(post));
+    expect(xml).not.toContain("twitter-tweet");
+    expect(xml).toContain(
+      '<p><a class="tiptap-embed-fallback" href="https://twitter.com/jack/status/20"',
+    );
   });
 
   it("strips raw HTML blocks entirely", () => {

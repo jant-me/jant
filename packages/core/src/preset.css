@@ -506,6 +506,24 @@ html {
   text-spacing-trim: normal;
 }
 
+/* An X post embed is X's widget markup (`blockquote.twitter-tweet`), not a
+   quotation, so none of the quote card above applies. While widgets.js loads,
+   or when it is blocked, only the link to the post shows. */
+.tiptap-embed-figure[data-provider="x"] blockquote.twitter-tweet {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-family: inherit;
+  font-style: normal;
+}
+
+.tiptap-embed-figure[data-provider="x"] blockquote.twitter-tweet::before {
+  content: none;
+}
+
 /*
  * Content links
  *

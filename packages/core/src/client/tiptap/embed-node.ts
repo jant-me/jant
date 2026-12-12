@@ -1,14 +1,14 @@
 /**
- * Embed Node — placeholder card in the editor, real iframe on the published page.
+ * Embed Node — a card with a live preview in the editor; the published page
+ * renders the embed through `lib/embed-render.ts`.
  *
- * The NodeView is intentionally NOT a live iframe. Reasons:
- *   - third-party scripts in the editor are a security and DX hazard
- *   - iframes steal focus from ProseMirror selection
- *   - large embeds tank typing latency
- *
- * What the author sees: a card with the provider name, the URL, and small
- * Edit / Open buttons. The real embed renders only on the published page via
- * `lib/embed-render.ts`.
+ * What the author sees: the provider name, an Edit button, the embed itself,
+ * the URL, and a caption field. The preview is the provider's own iframe
+ * (`getEmbedPreviewFrame`) — for an X post, the iframe X's `widgets.js` would
+ * have created — so no third-party script runs in the editor document. The
+ * frame is rebuilt only when its src changes, so typing a caption does not
+ * reload it, and it loads lazily, so a long draft does not load every embed
+ * at once.
  *
  * Round-trips through markdown as a ```jant-embed fenced block (see
  * `MarkdownEmbedNode` in `markdown-manager.ts`). Persisted attrs hold the
@@ -25,7 +25,12 @@ import {
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import { createEmbedMarkdownToken } from "../../lib/markdown-manager.js";
-import { resolveEmbed } from "../../lib/embed-providers.js";
+import {
+  getEmbedPreviewFrame,
+  resolveEmbed,
+  resolveEmbedFromAttrs,
+  type EmbedPreviewFrame,
+} from "../../lib/embed-providers.js";
 import { moveSelectionAfterBlockInsertion } from "./block-insertion.js";
 import { openEmbedDialog } from "./embed-dialog.js";
 
@@ -46,8 +51,14 @@ class EmbedNodeView {
   private editor: Editor;
 
   private providerLabel: HTMLElement;
+  private preview: HTMLElement;
+  private previewFrame: globalThis.HTMLIFrameElement | null = null;
+  private previewKey = "";
   private urlLink: HTMLAnchorElement;
   private captionInput: HTMLInputElement;
+  private readonly onMessage = (event: MessageEvent) => {
+    this.handleFrameMessage(event);
+  };
 
   constructor(
     node: ProseMirrorNode,
@@ -89,6 +100,12 @@ class EmbedNodeView {
       this.requestEdit();
     });
     actions.appendChild(editBtn);
+
+    const preview = document.createElement("div");
+    preview.className = "tiptap-embed-card-preview";
+    preview.hidden = true;
+    card.appendChild(preview);
+    this.preview = preview;
 
     const urlLink = document.createElement("a");
     urlLink.className = "tiptap-embed-card-url";
@@ -147,7 +164,7 @@ class EmbedNodeView {
   }
 
   destroy() {
-    // Nothing to clean up.
+    window.removeEventListener("message", this.onMessage);
   }
 
   private refresh() {
@@ -157,6 +174,52 @@ class EmbedNodeView {
     this.providerLabel.textContent = providerName;
     this.urlLink.href = url;
     this.urlLink.textContent = url;
+    this.refreshPreview();
+  }
+
+  private refreshPreview() {
+    const embed = resolveEmbedFromAttrs(
+      this.node.attrs as Record<string, unknown>,
+    );
+    const frame = embed ? getEmbedPreviewFrame(embed, editorTheme()) : null;
+    const key = frame ? JSON.stringify(frame) : "";
+    if (key === this.previewKey) return;
+    this.previewKey = key;
+
+    this.preview.replaceChildren();
+    this.previewFrame = null;
+    window.removeEventListener("message", this.onMessage);
+    this.preview.hidden = !frame;
+    if (!frame) return;
+
+    this.preview.dataset.orientation = frame.orientation;
+    if (frame.heightPx) {
+      this.preview.style.setProperty(
+        "--tiptap-embed-height",
+        `${Math.round(frame.heightPx)}px`,
+      );
+    } else {
+      this.preview.style.removeProperty("--tiptap-embed-height");
+    }
+    this.preview.dataset.sizing = frame.sizing ?? "";
+
+    const iframe = createPreviewIframe(frame);
+    this.preview.appendChild(iframe);
+    this.previewFrame = iframe;
+    if (frame.sizing === "x-post") {
+      window.addEventListener("message", this.onMessage);
+    }
+  }
+
+  /** Size an X post preview from X's `twttr.private.resize` message. */
+  private handleFrameMessage(event: MessageEvent) {
+    const iframe = this.previewFrame;
+    if (!iframe || event.source !== iframe.contentWindow) return;
+    if (event.origin !== X_FRAME_ORIGIN) return;
+    const height = readXResizeHeight(event.data);
+    if (height === null) return;
+    iframe.style.height = `${height}px`;
+    this.preview.dataset.sized = "true";
   }
 
   private updateAttrs(attrs: Record<string, unknown>) {
@@ -226,6 +289,62 @@ class EmbedNodeView {
       this.view.dispatch(tr);
     });
   }
+}
+
+const X_FRAME_ORIGIN = "https://platform.twitter.com";
+
+/** The editor page's color scheme, by the same rule the site's CSS uses. */
+function editorTheme(): "light" | "dark" {
+  const mode = document.documentElement.dataset.themeMode;
+  if (mode === "dark") return "dark";
+  if (mode === "light") return "light";
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+}
+
+function createPreviewIframe(
+  frame: EmbedPreviewFrame,
+): globalThis.HTMLIFrameElement {
+  const iframe = document.createElement("iframe");
+  iframe.src = frame.src;
+  iframe.setAttribute("sandbox", frame.sandbox);
+  if (frame.allow) iframe.setAttribute("allow", frame.allow);
+  iframe.setAttribute("loading", "lazy");
+  iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+  iframe.setAttribute("allowfullscreen", "");
+  iframe.title = "Embed preview";
+  return iframe;
+}
+
+/**
+ * Read the height from X's embed resize message:
+ * `{"twttr.embed":{"method":"twttr.private.resize","params":[{"height":225}]}}`,
+ * sent as a JSON string.
+ *
+ * @param data - A `message` event's data
+ * @returns The reported height in px, or null for any other message
+ */
+export function readXResizeHeight(data: unknown): number | null {
+  let parsed: unknown = data;
+  if (typeof data === "string") {
+    try {
+      parsed = JSON.parse(data);
+    } catch {
+      return null;
+    }
+  }
+  if (!parsed || typeof parsed !== "object") return null;
+  const call = (parsed as Record<string, unknown>)["twttr.embed"];
+  if (!call || typeof call !== "object") return null;
+  const { method, params } = call as { method?: unknown; params?: unknown };
+  if (method !== "twttr.private.resize" || !Array.isArray(params)) return null;
+  const first: unknown = params[0];
+  if (!first || typeof first !== "object") return null;
+  const height = (first as { height?: unknown }).height;
+  return typeof height === "number" && Number.isFinite(height) && height > 0
+    ? Math.ceil(height)
+    : null;
 }
 
 function providerFallback(url: string): string {
