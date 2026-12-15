@@ -7,6 +7,9 @@
 
 const DAY_MS = 86_400_000;
 
+/** Discrete heat level for one day: 0 (no posts) through 4 (busiest days). */
+export type CalendarLevel = 0 | 1 | 2 | 3 | 4;
+
 /** One counted day, as the publishing report lists it. */
 export interface CalendarDayCounts {
   /** `YYYY-MM-DD`. */
@@ -21,10 +24,10 @@ export interface CalendarCell extends CalendarDayCounts {
   /** Grid column, from 1: the week of the half the day falls in. */
   column: number;
   /**
-   * How strongly the day is filled, as a CSS percentage: 0 without posts,
-   * 25 to 100 with, scaled to the year's busiest day.
+   * Discrete heat level: 0 without posts, 1 to 4 with, split by percentiles
+   * of active days so one outlier day cannot flatten the rest of the year.
    */
-  intensity: number;
+  level: CalendarLevel;
   /** False for a day the report has not reached yet, later this year. */
   counted: boolean;
 }
@@ -55,6 +58,64 @@ function weekday(at: number): number {
   return (new Date(at).getUTCDay() + 6) % 7;
 }
 
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+/**
+ * Build a 0–4 heat classifier from the year's active days.
+ *
+ * Uses active-day percentiles clamped to strictly increasing distinct values
+ * so a single spike day (for example, a bulk import) does not compress every
+ * normal writing day into level 1.
+ */
+function buildLevelClassifier(
+  days: readonly CalendarDayCounts[],
+): (posts: number) => CalendarLevel {
+  const active = days
+    .map((day) => day.posts)
+    .filter((posts) => posts > 0)
+    .sort((a, b) => a - b);
+  if (active.length === 0) return () => 0;
+
+  const unique = [...new Set(active)];
+  if (unique.length === 1) {
+    return (posts) => (posts > 0 ? 3 : 0);
+  }
+  if (unique.length === 2) {
+    const low = unique[0] ?? 1;
+    return (posts) => (posts <= 0 ? 0 : posts <= low ? 2 : 4);
+  }
+  if (unique.length === 3) {
+    const first = unique[0] ?? 1;
+    const second = unique[1] ?? 2;
+    return (posts) =>
+      posts <= 0 ? 0 : posts <= first ? 1 : posts <= second ? 3 : 4;
+  }
+
+  const lastActive = active.length - 1;
+  const uLast = unique.length - 1;
+  const indexAt = (percentile: number): number => {
+    const value = active[Math.floor(lastActive * percentile)] ?? 1;
+    return Math.max(0, unique.indexOf(value));
+  };
+
+  const i1 = clamp(indexAt(0.35), 0, uLast - 3);
+  const i2 = clamp(indexAt(0.68), i1 + 1, uLast - 2);
+  const i3 = clamp(indexAt(0.88), i2 + 1, uLast - 1);
+  const t1 = unique[i1] ?? 1;
+  const t2 = unique[i2] ?? 2;
+  const t3 = unique[i3] ?? 3;
+
+  return (posts) => {
+    if (posts <= 0) return 0;
+    if (posts <= t1) return 1;
+    if (posts <= t2) return 2;
+    if (posts <= t3) return 3;
+    return 4;
+  };
+}
+
 /**
  * Lay out a year of days as the publishing calendar draws it.
  *
@@ -66,7 +127,7 @@ function weekday(at: number): number {
  * @example
  * ```ts
  * const [first] = layoutPublishingCalendar(2026, report.days);
- * first.cells[0]; // { date: "2026-01-01", row: 4, column: 1, ... }
+ * first.cells[0]; // { date: "2026-01-01", row: 4, column: 1, level: 2, ... }
  * ```
  */
 export function layoutPublishingCalendar(
@@ -74,7 +135,7 @@ export function layoutPublishingCalendar(
   days: readonly CalendarDayCounts[],
 ): CalendarHalf[] {
   const byDate = new Map(days.map((day) => [day.date, day]));
-  const peak = Math.max(1, ...days.map((day) => day.posts));
+  const levelOf = buildLevelClassifier(days);
   return [0, 6].map((firstMonth) => {
     const start = Date.UTC(year, firstMonth, 1);
     const length = (Date.UTC(year, firstMonth + 6, 1) - start) / DAY_MS;
@@ -104,7 +165,7 @@ export function layoutPublishingCalendar(
         words: day?.words ?? 0,
         row: weekday(at) + 1,
         column: columnOf(at),
-        intensity: posts > 0 ? 25 + (75 * posts) / peak : 0,
+        level: day !== undefined ? levelOf(posts) : 0,
         counted: day !== undefined,
       };
     });

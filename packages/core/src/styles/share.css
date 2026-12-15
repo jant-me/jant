@@ -898,14 +898,18 @@
       var(--site-text-primary) 6%,
       transparent
     );
-    --share-publishing-empty: color-mix(
+    --share-publishing-cal-0: color-mix(
       in oklab,
-      var(--site-text-primary) 7%,
+      var(--site-text-primary) 6.5%,
       transparent
     );
+    --share-publishing-cal-1: oklch(0.865 0.085 148);
+    --share-publishing-cal-2: oklch(0.715 0.14 149);
+    --share-publishing-cal-3: oklch(0.56 0.145 150);
+    --share-publishing-cal-4: oklch(0.415 0.115 152);
     --share-publishing-future: color-mix(
       in oklab,
-      var(--site-text-primary) 12%,
+      var(--site-text-primary) 11%,
       transparent
     );
     --share-publishing-bar: color-mix(
@@ -916,6 +920,42 @@
     --share-publishing-bar-peak: color-mix(
       in oklab,
       var(--site-accent) 22%,
+      transparent
+    );
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme-mode="light"]) .share-card-publishing {
+      --share-publishing-cal-0: color-mix(
+        in oklab,
+        var(--site-text-primary) 8%,
+        transparent
+      );
+      --share-publishing-cal-1: oklch(0.35 0.075 152);
+      --share-publishing-cal-2: oklch(0.45 0.11 151);
+      --share-publishing-cal-3: oklch(0.6 0.145 149);
+      --share-publishing-cal-4: oklch(0.74 0.155 147);
+      --share-publishing-future: color-mix(
+        in oklab,
+        var(--site-text-primary) 13%,
+        transparent
+      );
+    }
+  }
+
+  :root[data-theme-mode="dark"] .share-card-publishing {
+    --share-publishing-cal-0: color-mix(
+      in oklab,
+      var(--site-text-primary) 8%,
+      transparent
+    );
+    --share-publishing-cal-1: oklch(0.35 0.075 152);
+    --share-publishing-cal-2: oklch(0.45 0.11 151);
+    --share-publishing-cal-3: oklch(0.6 0.145 149);
+    --share-publishing-cal-4: oklch(0.74 0.155 147);
+    --share-publishing-future: color-mix(
+      in oklab,
+      var(--site-text-primary) 13%,
       transparent
     );
   }
@@ -1024,18 +1064,14 @@
     width: 8px;
     height: 8px;
     border-radius: 2px;
-    background: color-mix(
-      in oklab,
-      var(--site-accent) var(--intensity),
-      var(--share-publishing-empty)
-    );
+    background: var(--share-publishing-cal-0);
   }
 
   /* The year in two halves, one column per week, Monday on top. Both halves
      take the longer half's weeks (`--columns`), so a day is the same size in
      each; the month labels share the grid and sit over the week of the 1st.
-     A day is the accent at `--intensity` over the empty fill; a day still to
-     come is only an outline. */
+     A day takes a discrete 0–4 green level; a day still to come is only an
+     outline. */
   .share-publishing-calendar {
     display: grid;
     gap: 16px;
@@ -1067,12 +1103,28 @@
 
   .share-publishing-grid span {
     aspect-ratio: 1;
-    border-radius: 3px;
-    background: color-mix(
-      in oklab,
-      var(--site-accent) var(--intensity),
-      var(--share-publishing-empty)
-    );
+    border-radius: 2px;
+    background: var(--share-publishing-cal-0);
+  }
+
+  .share-publishing-legend span[data-level="1"],
+  .share-publishing-grid span[data-level="1"] {
+    background: var(--share-publishing-cal-1);
+  }
+
+  .share-publishing-legend span[data-level="2"],
+  .share-publishing-grid span[data-level="2"] {
+    background: var(--share-publishing-cal-2);
+  }
+
+  .share-publishing-legend span[data-level="3"],
+  .share-publishing-grid span[data-level="3"] {
+    background: var(--share-publishing-cal-3);
+  }
+
+  .share-publishing-legend span[data-level="4"],
+  .share-publishing-grid span[data-level="4"] {
+    background: var(--share-publishing-cal-4);
   }
 
   .share-publishing-grid span[data-future] {

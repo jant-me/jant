@@ -454,9 +454,9 @@ describe("GET /settings/publishing/card", () => {
     expect(html).not.toContain("Secret Private Title");
     expect(html).not.toContain("Quiet tools last.");
     expect(html).not.toContain("Unpublished Draft");
-    // Past leap year: all 366 days counted, none marked as future.
+    // Past leap year: all 366 days counted with discrete 0–4 levels, none marked as future.
     expect(
-      html.match(/grid-row:\d+;grid-column:\d+;--intensity:/g),
+      html.match(/data-level="[0-4]" style="grid-row:\d+;grid-column:\d+"/g),
     ).toHaveLength(366);
     expect(html).not.toContain("data-future");
     // Footer carries site identity, prefixed address, and inline QR SVG.

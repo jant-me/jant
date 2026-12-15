@@ -1846,7 +1846,36 @@
      `--columns`, and the month labels share its grid so each sits over the
      week its first day falls in. */
   .publishing-calendar {
+    --publishing-cal-0: color-mix(
+      in oklab,
+      var(--foreground) 6.5%,
+      transparent
+    );
+    --publishing-cal-1: oklch(0.865 0.085 148);
+    --publishing-cal-2: oklch(0.715 0.14 149);
+    --publishing-cal-3: oklch(0.56 0.145 150);
+    --publishing-cal-4: oklch(0.415 0.115 152);
     @apply relative m-0 text-xs text-muted-foreground;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme-mode="light"]) .publishing-calendar {
+      --publishing-cal-0: color-mix(
+        in oklab,
+        var(--foreground) 8%,
+        transparent
+      );
+      --publishing-cal-1: oklch(0.35 0.075 152);
+      --publishing-cal-2: oklch(0.45 0.11 151);
+      --publishing-cal-3: oklch(0.6 0.145 149);
+      --publishing-cal-4: oklch(0.74 0.155 147);
+    }
+  }
+  :root[data-theme-mode="dark"] .publishing-calendar {
+    --publishing-cal-0: color-mix(in oklab, var(--foreground) 8%, transparent);
+    --publishing-cal-1: oklch(0.35 0.075 152);
+    --publishing-cal-2: oklch(0.45 0.11 151);
+    --publishing-cal-3: oklch(0.6 0.145 149);
+    --publishing-cal-4: oklch(0.74 0.155 147);
   }
   .publishing-halves {
     @apply grid gap-x-3 gap-y-4;
@@ -1874,12 +1903,20 @@
     aspect-ratio: var(--columns) / 7;
   }
   .publishing-grid span {
-    @apply rounded-xs;
-    background: color-mix(
-      in oklab,
-      var(--primary) var(--intensity),
-      var(--muted)
-    );
+    border-radius: 2px;
+    background: var(--publishing-cal-0);
+  }
+  .publishing-grid span[data-level="1"] {
+    background: var(--publishing-cal-1);
+  }
+  .publishing-grid span[data-level="2"] {
+    background: var(--publishing-cal-2);
+  }
+  .publishing-grid span[data-level="3"] {
+    background: var(--publishing-cal-3);
+  }
+  .publishing-grid span[data-level="4"] {
+    background: var(--publishing-cal-4);
   }
   .publishing-grid span:hover {
     outline: 1px solid var(--foreground);

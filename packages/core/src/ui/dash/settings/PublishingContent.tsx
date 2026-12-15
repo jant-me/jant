@@ -127,6 +127,7 @@ function Calendar({ report }: { report: PublishingReport }) {
                 .filter((cell) => cell.counted)
                 .map((cell) => (
                   <span
+                    data-level={String(cell.level)}
                     data-label={i18n._(
                       msg({
                         message:
@@ -140,7 +141,7 @@ function Calendar({ report }: { report: PublishingReport }) {
                         words: cell.words,
                       },
                     )}
-                    style={`grid-row:${cell.row};grid-column:${cell.column};--intensity:${cell.intensity}%`}
+                    style={`grid-row:${cell.row};grid-column:${cell.column}`}
                   />
                 ))}
             </div>

@@ -29,7 +29,7 @@ import {
 } from "../../../services/publishing.js";
 import { getPublishingLabels } from "./publishing-labels.js";
 
-const LEGEND_INTENSITIES = [0, 35, 68, 100] as const;
+const LEGEND_LEVELS = [0, 1, 2, 3, 4] as const;
 
 interface TableRow extends PublishingCounts {
   label: string;
@@ -193,8 +193,8 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
                 )}
               </span>
               <span class="share-publishing-legend" aria-hidden="true">
-                {LEGEND_INTENSITIES.map((intensity) => (
-                  <span style={`--intensity:${intensity}%`} />
+                {LEGEND_LEVELS.map((level) => (
+                  <span data-level={String(level)} />
                 ))}
               </span>
             </div>
@@ -217,8 +217,11 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
                   <div class="share-publishing-grid">
                     {half.cells.map((cell) => (
                       <span
+                        data-level={
+                          cell.counted ? String(cell.level) : undefined
+                        }
                         data-future={cell.counted ? undefined : ""}
-                        style={`grid-row:${cell.row};grid-column:${cell.column};--intensity:${cell.intensity}%`}
+                        style={`grid-row:${cell.row};grid-column:${cell.column}`}
                       />
                     ))}
                   </div>
