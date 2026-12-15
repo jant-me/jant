@@ -205,5 +205,47 @@ describe("PublishingService", () => {
       expect(report).toMatchObject({ posts: 1, words: 7 });
       expect(await storedCount(post.id)).toBe(7);
     });
+
+    it("does not overwrite a word_count written by a concurrent edit during backfill", async () => {
+      const at = Date.UTC(2026, 2, 1) / 1000;
+      const post = await posts.create({
+        format: "note",
+        title: "Old",
+        bodyMarkdown: "stale body",
+        publishedAt: at - 60,
+        status: "published",
+      });
+      await db.run(
+        sql`UPDATE post SET word_count = NULL WHERE id = ${post.id}`,
+      );
+
+      // Simulate a concurrent edit landing after countUncounted reads the old
+      // body and right before it executes its UPDATE batch.
+      const originalBatch = db.batch.bind(db);
+      let intercepted = false;
+      const racedDb = new Proxy(db, {
+        get(target, prop, receiver) {
+          if (prop === "batch") {
+            return async (queries: Parameters<Database["batch"]>[0]) => {
+              if (!intercepted) {
+                intercepted = true;
+                await posts.update(post.id, {
+                  bodyMarkdown: "freshly edited body with seven total words",
+                });
+              }
+              return originalBatch(queries);
+            };
+          }
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const racedPublishing = createPublishingService(racedDb, SITE);
+
+      await racedPublishing.getReport({ at, timeZone: "UTC" });
+      expect(intercepted).toBe(true);
+      // "Old" (1) + "freshly edited body with seven total words" (7) = 8,
+      // not the stale pre-edit count (3).
+      expect(await storedCount(post.id)).toBe(8);
+    });
   });
 });

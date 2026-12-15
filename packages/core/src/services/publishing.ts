@@ -9,7 +9,7 @@
  * written back.
  */
 
-import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { supportsDrizzleTransaction, type Database } from "../db/index.js";
 import type { DatabaseDialect } from "../db/dialect.js";
 import {
@@ -117,7 +117,10 @@ export function createPublishingService(
   /** Count posts stored without a word count, store the counts, and return them by id. */
   async function countUncounted(ids: string[]): Promise<Map<string, number>> {
     const counts = new Map<string, number>();
-    for (let start = 0; start < ids.length; start += UNCOUNTED_CHUNK) {
+    // Sort ids and query in id order so concurrent Postgres transactions take
+    // row locks in the same order instead of deadlocking on the first backfill.
+    const sortedIds = [...ids].sort();
+    for (let start = 0; start < sortedIds.length; start += UNCOUNTED_CHUNK) {
       const rows = await db
         .select({
           id: posts.id,
@@ -125,26 +128,49 @@ export function createPublishingService(
           title: posts.title,
           body: posts.body,
           quoteText: posts.quoteText,
+          wordCount: posts.wordCount,
         })
         .from(posts)
         .where(
           and(
             eq(posts.siteId, siteId),
-            inArray(posts.id, ids.slice(start, start + UNCOUNTED_CHUNK)),
+            inArray(posts.id, sortedIds.slice(start, start + UNCOUNTED_CHUNK)),
           ),
-        );
-      for (const row of rows) counts.set(row.id, countPostWords(row));
-      const write = (target: Database, row: (typeof rows)[number]) =>
+        )
+        .orderBy(asc(posts.id));
+      const toWrite: Array<{ id: string; words: number }> = [];
+      for (const row of rows) {
+        if (row.wordCount !== null) {
+          // A concurrent edit or backfill already wrote a fresh count.
+          counts.set(row.id, row.wordCount);
+          continue;
+        }
+        const words = countPostWords(row);
+        counts.set(row.id, words);
+        toWrite.push({ id: row.id, words });
+      }
+      if (toWrite.length === 0) continue;
+      // Only fill NULL rows so a concurrent edit's fresh word_count is never
+      // overwritten by a count derived from the pre-edit body.
+      const write = (target: Database, entry: { id: string; words: number }) =>
         target
           .update(posts)
-          .set({ wordCount: counts.get(row.id) ?? 0 })
-          .where(and(eq(posts.siteId, siteId), eq(posts.id, row.id)));
+          .set({ wordCount: entry.words })
+          .where(
+            and(
+              eq(posts.siteId, siteId),
+              eq(posts.id, entry.id),
+              isNull(posts.wordCount),
+            ),
+          );
       if (supportsDrizzleTransaction(db, dialect)) {
         await db.transaction(async (tx) => {
-          for (const row of rows) await write(tx as unknown as Database, row);
+          for (const entry of toWrite) {
+            await write(tx as unknown as Database, entry);
+          }
         });
       } else {
-        const [first, ...rest] = rows.map((row) => write(db, row));
+        const [first, ...rest] = toWrite.map((entry) => write(db, entry));
         if (first) await db.batch([first, ...rest]);
       }
     }
