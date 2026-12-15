@@ -177,72 +177,54 @@ export function PublishingContent({ path, archivePath, report }: Props) {
     <div class="settings-stats">
       <header class="settings-stats-header">
         <h1 class="settings-stats-title">{labels.title}</h1>
-        <div class="publishing-controls">
-          <nav
-            class="settings-stats-windows publishing-years"
-            aria-label={i18n._(
-              msg({
-                message: "Year",
-                comment:
-                  "@context: Accessible name of the publishing stats year switcher",
-              }),
-            )}
-          >
-            {previous === null ? (
-              <span class="settings-stats-window" aria-hidden="true">
-                ‹
-              </span>
-            ) : (
-              <a
-                class="settings-stats-window"
-                href={yearHref(previous)}
-                aria-label={i18n._(
-                  msg({
-                    message: "Previous year",
-                    comment: "@context: Publishing stats year switcher button",
-                  }),
-                )}
-              >
-                ‹
-              </a>
-            )}
-            <strong>{report.year}</strong>
-            {next === null ? (
-              <span class="settings-stats-window" aria-hidden="true">
-                ›
-              </span>
-            ) : (
-              <a
-                class="settings-stats-window"
-                href={yearHref(next)}
-                aria-label={i18n._(
-                  msg({
-                    message: "Next year",
-                    comment: "@context: Publishing stats year switcher button",
-                  }),
-                )}
-              >
-                ›
-              </a>
-            )}
-          </nav>
-          {report.posts > 0 && (
-            <button
-              type="button"
-              class="btn-sm-ghost"
-              data-publishing-share={`${path}/card?year=${report.year}`}
-            >
-              <Icon name="image" />
-              {i18n._(
+        <nav
+          class="settings-stats-windows publishing-years"
+          aria-label={i18n._(
+            msg({
+              message: "Year",
+              comment:
+                "@context: Accessible name of the publishing stats year switcher",
+            }),
+          )}
+        >
+          {previous === null ? (
+            <span class="settings-stats-window" aria-hidden="true">
+              ‹
+            </span>
+          ) : (
+            <a
+              class="settings-stats-window"
+              href={yearHref(previous)}
+              aria-label={i18n._(
                 msg({
-                  message: "Share as image",
-                  comment:
-                    "@context: Button on the publishing stats page that saves or shares the year's stats as a picture",
+                  message: "Previous year",
+                  comment: "@context: Publishing stats year switcher button",
                 }),
               )}
-            </button>
+            >
+              ‹
+            </a>
           )}
-        </div>
+          <strong>{report.year}</strong>
+          {next === null ? (
+            <span class="settings-stats-window" aria-hidden="true">
+              ›
+            </span>
+          ) : (
+            <a
+              class="settings-stats-window"
+              href={yearHref(next)}
+              aria-label={i18n._(
+                msg({
+                  message: "Next year",
+                  comment: "@context: Publishing stats year switcher button",
+                }),
+              )}
+            >
+              ›
+            </a>
+          )}
+        </nav>
       </header>
       <dl class="publishing-totals">
         {[
@@ -260,13 +242,7 @@ export function PublishingContent({ path, archivePath, report }: Props) {
       {report.posts > 0 ? (
         <>
           <CountsTable
-            heading={i18n._(
-              msg({
-                message: "By format",
-                comment:
-                  "@context: Publishing stats table of counts per post format",
-              }),
-            )}
+            heading={labels.byFormat}
             rows={(["titled", "untitled", "link", "quote"] as const).map(
               (key) => ({
                 label: labels.formats[key],
@@ -276,12 +252,7 @@ export function PublishingContent({ path, archivePath, report }: Props) {
             )}
           />
           <CountsTable
-            heading={i18n._(
-              msg({
-                message: "By month",
-                comment: "@context: Publishing stats table of counts per month",
-              }),
-            )}
+            heading={labels.byMonth}
             rows={report.months.map((month) => ({
               label: monthName.format(utcDate(`${month.month}-01`)),
               posts: month.posts,
@@ -327,15 +298,33 @@ export function PublishingContent({ path, archivePath, report }: Props) {
           }))}
         />
       )}
-      <p class="text-sm text-muted-foreground">
-        {i18n._(
-          msg({
-            message:
-              "Includes replies and private posts. Words include titles, body text, and quoted text, not URLs or quote authors.",
-            comment: "@context: Publishing stats counting rules",
-          }),
+      <footer class="publishing-footer">
+        <p class="text-sm text-muted-foreground">
+          {i18n._(
+            msg({
+              message:
+                "Includes replies and private posts. Words include titles, body text, and quoted text, not URLs or quote authors.",
+              comment: "@context: Publishing stats counting rules",
+            }),
+          )}
+        </p>
+        {report.posts > 0 && (
+          <button
+            type="button"
+            class="btn-sm-outline shrink-0"
+            data-publishing-share={`${path}/card?year=${report.year}`}
+          >
+            <Icon name="share" />
+            {i18n._(
+              msg({
+                message: "Share as image",
+                comment:
+                  "@context: Button on the publishing stats page that saves or shares the year's stats as a picture",
+              }),
+            )}
+          </button>
         )}
-      </p>
+      </footer>
     </div>
   );
 }

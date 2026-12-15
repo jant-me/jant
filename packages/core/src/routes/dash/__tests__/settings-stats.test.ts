@@ -375,9 +375,12 @@ describe("GET /settings/publishing", () => {
     // The first year has no earlier one to go back to.
     expect(html).not.toContain('aria-label="Previous year"');
     expect(html).toContain('href="/settings/publishing?year=2025"');
+    // Share button sits in the page footer with the share icon.
+    expect(html).toContain('class="publishing-footer"');
     expect(html).toContain(
       'data-publishing-share="/settings/publishing/card?year=2024"',
     );
+    expect(html).toContain('href="#icon-share"');
   });
 
   it("falls back to the current year for a year it cannot read and hides share with no posts", async () => {
@@ -424,24 +427,37 @@ describe("GET /settings/publishing/card", () => {
     const html = await res.text();
     expect(html).toContain('class="share-card share-card-publishing"');
     expect(html).toContain("data-share-card");
+    expect(html).toContain("data-share-card-uncut");
     expect(html).toContain('data-file-name="publishing-stats-2024"');
     expect(html).toContain('<h2 class="share-publishing-year">2024</h2>');
+    // Completed past year has no cutoff date qualifier.
+    expect(html).not.toContain("share-publishing-as-of");
     // Private post + quote: 2 posts, 8 words (Secret Private Title + 世界 = 5, Quiet tools last = 3), 1 active day.
     expect(html).toContain("<dt>Posts</dt><dd>2</dd>");
     expect(html).toContain("<dt>Words</dt><dd>8</dd>");
     expect(html).toContain("<dt>Days published</dt><dd>1</dd>");
-    expect(html).toContain(
-      '<span>Titled notes</span><span class="share-publishing-count">1</span>',
-    );
-    expect(html).toContain(
-      '<span>Quotes</span><span class="share-publishing-count">1</span>',
-    );
+    // Calendar legend + four rhythm highlights.
+    expect(html).toContain('class="share-publishing-legend"');
+    expect(html).toContain("<dt>Longest streak</dt><dd>1 day</dd>");
+    expect(html).toContain("<dt>Busiest month</dt>");
+    expect(html).toContain("<span>Feb</span>");
+    expect(html).toContain("<dt>Busiest day</dt>");
+    expect(html).toContain("<span>Feb 29</span>");
+    expect(html).toContain("<dt>Average per post</dt><dd>4 words</dd>");
+    // By format and By month tables show both posts and words.
+    expect(html).toContain('<th scope="col">By format</th>');
+    expect(html).toContain('<th scope="row">Titled notes</th>');
+    expect(html).toContain('<th scope="row">Quotes</th>');
+    expect(html).toContain('<th scope="col">By month</th>');
+    expect(html).toContain('<th scope="row">Dec</th>');
     // Counts private posts without leaking any post titles or bodies.
     expect(html).not.toContain("Secret Private Title");
     expect(html).not.toContain("Quiet tools last.");
     expect(html).not.toContain("Unpublished Draft");
     // Past leap year: all 366 days counted, none marked as future.
-    expect(html.match(/--intensity:/g)).toHaveLength(366);
+    expect(
+      html.match(/grid-row:\d+;grid-column:\d+;--intensity:/g),
+    ).toHaveLength(366);
     expect(html).not.toContain("data-future");
     // Footer carries site identity, prefixed address, and inline QR SVG.
     expect(html).toContain('class="share-card-site">Field Notes<');
@@ -459,10 +475,15 @@ describe("GET /settings/publishing/card", () => {
       `<h2 class="share-publishing-year">${currentYear}</h2>`,
     );
     expect(html).toContain(`data-file-name="publishing-stats-${currentYear}"`);
-    // Unless today is December 31, at least one day in the year is still ahead.
+    // Unless today is December 31, at least one day in the year is still ahead,
+    // and the masthead notes the snapshot cutoff date.
     if (!TODAY.endsWith("-12-31")) {
       expect(html).toContain("data-future");
+      expect(html).toContain("share-publishing-as-of");
     }
+    // Empty year omits highlights and breakdown tables.
+    expect(html).not.toContain("share-publishing-highlights");
+    expect(html).not.toContain("share-publishing-table");
   });
 
   it("sets the card's language and month names from the author's locale", async () => {

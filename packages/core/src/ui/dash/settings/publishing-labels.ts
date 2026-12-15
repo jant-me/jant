@@ -63,6 +63,18 @@ export function getPublishingLabels(i18n: Translator) {
         comment: "@context: Number of days with published posts",
       }),
     ),
+    byFormat: i18n._(
+      msg({
+        message: "By format",
+        comment: "@context: Publishing stats table of counts per post format",
+      }),
+    ),
+    byMonth: i18n._(
+      msg({
+        message: "By month",
+        comment: "@context: Publishing stats table of counts per month",
+      }),
+    ),
     formats,
   };
 }

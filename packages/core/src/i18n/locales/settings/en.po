@@ -18,6 +18,11 @@ msgstr ""
 msgid "{about} A post you mark Featured appears on the Discover home page {hours} hours later, and link and quote posts appear on the {links} and {quotes} lists {hours} hours after they are published. You can keep editing them in the meantime. See the {rules}."
 msgstr "{about} A post you mark Featured appears on the Discover home page {hours} hours later, and link and quote posts appear on the {links} and {quotes} lists {hours} hours after they are published. You can keep editing them in the meantime. See the {rules}."
 
+#. @context: Length of the longest publishing streak on the publishing stats share card
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "{count, plural, one {# day} other {# days}}"
+msgstr "{count, plural, one {# day} other {# days}}"
+
 #. @context: Warning in the multilingual dialog about stamping posts that have no language
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "{count, plural, one {# existing post} other {# existing posts}} with no language yet will be marked as {language}."
@@ -33,6 +38,11 @@ msgstr "{count, plural, one {# post is} other {# posts are}} still written in {l
 msgid "{count, plural, one {# post is} other {# posts are}} written in {language}, which is not on this list. Add it back, or change their language first."
 msgstr "{count, plural, one {# post is} other {# posts are}} written in {language}, which is not on this list. Add it back, or change their language first."
 
+#. @context: Short post count paired with a peak month or day on the publishing stats share card
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "{count, plural, one {# post} other {# posts}}"
+msgstr "{count, plural, one {# post} other {# posts}}"
+
 #. @context: Total line on the stats page; {days} is 7 or 30
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "{count, plural, one {# view} other {# views}} in the last {days} days"
@@ -47,6 +57,11 @@ msgstr "{count, plural, one {# view} other {# views}} since {date}"
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "{count, plural, one {# view} other {# views}} today"
 msgstr "{count, plural, one {# view} other {# views}} today"
+
+#. @context: Mean word count per post on the publishing stats share card
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "{count, plural, one {# word} other {# words}}"
+msgstr "{count, plural, one {# word} other {# words}}"
 
 #. @context: Config Editor live search result count
 #: src/ui/dash/settings/ConfigEditorContent.tsx
@@ -455,6 +470,11 @@ msgstr "Avatar"
 msgid "Avatar display updated."
 msgstr "Avatar display updated."
 
+#. @context: Highlight label on the publishing stats share card for mean words per post
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Average per post"
+msgstr "Average per post"
+
 #. @context: Button returning from page creation to page search
 #: src/ui/dash/appearance/NavigationContent.tsx
 msgid "Back"
@@ -510,13 +530,23 @@ msgstr "Browse connected posts on /wander and show related posts below single po
 msgid "Built-in links"
 msgstr "Built-in links"
 
+#. @context: Highlight label on the publishing stats share card for the day with the most posts
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Busiest day"
+msgstr "Busiest day"
+
+#. @context: Highlight label on the publishing stats share card for the month with the most posts
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Busiest month"
+msgstr "Busiest month"
+
 #. @context: Publishing stats table of counts per post format
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "By format"
 msgstr "By format"
 
 #. @context: Publishing stats table of counts per month
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "By month"
 msgstr "By month"
 
@@ -524,6 +554,11 @@ msgstr "By month"
 #: src/ui/dash/settings/PublishingContent.tsx
 msgid "By year"
 msgstr "By year"
+
+#. @context: Section heading above the year activity calendar on the publishing stats share card
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Calendar"
+msgstr "Calendar"
 
 #. @context: Sage color theme preview help line
 #: src/ui/dash/appearance/ColorThemeContent.tsx
@@ -1789,6 +1824,11 @@ msgstr "Loading…"
 #: src/ui/dash/settings/ConfigEditorContent.tsx
 msgid "Locked"
 msgstr "Locked"
+
+#. @context: Highlight label on the publishing stats share card for the longest run of consecutive publishing days
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Longest streak"
+msgstr "Longest streak"
 
 #. @context: Label for the canonical /feed URL
 #. @context: Subscribe page name for the site's main feed
@@ -3126,6 +3166,11 @@ msgstr "This site publishes Atom feeds. Copy one of these addresses into a feed 
 #: src/ui/dash/settings/DeleteAccountContent.tsx
 msgid "This will permanently delete all your data — posts, media, collections, settings, and your account. Your blog will be reset to its initial setup state. This cannot be undone."
 msgstr "This will permanently delete all your data — posts, media, collections, settings, and your account. Your blog will be reset to its initial setup state. This cannot be undone."
+
+#. @context: Snapshot cutoff date on the publishing stats share card for a year in progress; {date} is a date like Dec 15
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Through {date}"
+msgstr "Through {date}"
 
 #. @context: Config Editor archive layout enum option
 #: src/ui/dash/settings/ConfigEditorContent.tsx

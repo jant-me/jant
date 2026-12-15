@@ -884,45 +884,97 @@
   }
 
   /* ==========================================================================
-     Publishing Stats Share Card — one year of the stats page on the paper
+     Publishing Stats Share Card — tall annual report sheet on the warm mat
      ========================================================================== */
 
-  .share-publishing-label {
+  .share-card-publishing {
+    --share-publishing-rule: color-mix(
+      in oklab,
+      var(--site-text-primary) 10%,
+      transparent
+    );
+    --share-publishing-rule-soft: color-mix(
+      in oklab,
+      var(--site-text-primary) 6%,
+      transparent
+    );
+    --share-publishing-empty: color-mix(
+      in oklab,
+      var(--site-text-primary) 7%,
+      transparent
+    );
+    --share-publishing-future: color-mix(
+      in oklab,
+      var(--site-text-primary) 12%,
+      transparent
+    );
+    --share-publishing-bar: color-mix(
+      in oklab,
+      var(--site-accent) 13%,
+      transparent
+    );
+    --share-publishing-bar-peak: color-mix(
+      in oklab,
+      var(--site-accent) 22%,
+      transparent
+    );
+  }
+
+  .share-card-publishing .share-card-inner {
+    padding: 36px 34px 28px;
+  }
+
+  .share-publishing-eyebrow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
     font-family: var(--font-ui);
-    font-size: 12.5px;
+    font-size: 11.5px;
     font-weight: var(--fw-medium);
     line-height: 1.4;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     color: var(--site-text-secondary);
   }
 
+  .share-publishing-as-of {
+    font-weight: var(--fw-normal);
+    letter-spacing: 0.02em;
+    text-transform: none;
+    font-variant-numeric: tabular-nums;
+  }
+
   .share-publishing-year {
-    margin: 4px 0 0;
+    margin: 8px 0 0;
     font-family: var(--font-heading);
-    font-size: 48px;
+    font-size: 62px;
     font-weight: var(--type-heading-weight);
-    line-height: 1.1;
+    line-height: 1;
+    letter-spacing: -0.03em;
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--site-reading-title);
   }
 
-  /* Three totals, each number over its name. */
+  /* Three headline totals, framed by a hairline above. */
   .share-publishing-totals {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
     margin: 26px 0 0;
+    padding-top: 22px;
+    border-top: 1px solid var(--share-publishing-rule);
   }
 
   .share-publishing-totals div {
     display: flex;
     flex-direction: column-reverse;
-    gap: 2px;
+    gap: 4px;
   }
 
   .share-publishing-totals dt {
     font-family: var(--font-ui);
-    font-size: 12.5px;
+    font-size: 12px;
     line-height: 1.4;
     color: var(--site-text-secondary);
   }
@@ -930,11 +982,53 @@
   .share-publishing-totals dd {
     margin: 0;
     font-family: var(--font-heading);
-    font-size: 28px;
+    font-size: 30px;
     font-weight: var(--type-heading-weight);
-    line-height: 1.2;
+    line-height: 1.15;
     font-variant-numeric: lining-nums tabular-nums;
     color: var(--site-reading-title);
+  }
+
+  /* Chapters separated by generous breathing room and quiet hairlines. */
+  .share-publishing-section {
+    margin-top: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--share-publishing-rule);
+  }
+
+  .share-publishing-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .share-publishing-section-title {
+    font-family: var(--font-ui);
+    font-size: 11.5px;
+    font-weight: var(--fw-medium);
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--site-text-secondary);
+  }
+
+  .share-publishing-legend {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .share-publishing-legend span {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: color-mix(
+      in oklab,
+      var(--site-accent) var(--intensity),
+      var(--share-publishing-empty)
+    );
   }
 
   /* The year in two halves, one column per week, Monday on top. Both halves
@@ -943,14 +1037,8 @@
      A day is the accent at `--intensity` over the empty fill; a day still to
      come is only an outline. */
   .share-publishing-calendar {
-    --share-publishing-empty: color-mix(
-      in oklab,
-      var(--site-text-primary) 7%,
-      transparent
-    );
     display: grid;
-    gap: 18px;
-    margin-top: 30px;
+    gap: 16px;
   }
 
   .share-publishing-months,
@@ -988,29 +1076,127 @@
   }
 
   .share-publishing-grid span[data-future] {
-    border: 1px solid var(--share-publishing-empty);
+    border: 1px solid var(--share-publishing-future);
     background: none;
   }
 
-  /* Posts by format, a caption under the calendar. */
-  .share-publishing-formats {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 20px;
-    margin: 24px 0 0;
-    padding: 0;
-    list-style: none;
+  /* Four rhythm highlights in a balanced 2×2 grid below the calendar. */
+  .share-publishing-highlights {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+    margin: 22px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--share-publishing-rule-soft);
+  }
+
+  .share-publishing-highlights dt {
     font-family: var(--font-ui);
-    font-size: 13.5px;
+    font-size: 11.5px;
     line-height: 1.4;
     color: var(--site-text-secondary);
   }
 
-  .share-publishing-count {
-    margin-left: 6px;
-    font-weight: var(--fw-medium);
+  .share-publishing-highlights dd {
+    margin: 3px 0 0;
+    font-family: var(--font-ui);
+    font-size: 15px;
+    font-weight: var(--fw-semibold);
+    line-height: 1.35;
     font-variant-numeric: tabular-nums;
+    color: var(--site-reading-title);
+  }
+
+  .share-publishing-highlight-sub {
+    font-size: 13.5px;
+    font-weight: var(--fw-normal);
+    color: var(--site-text-secondary);
+  }
+
+  /* By format and By month: Swiss editorial 3-column tables with quiet
+     accent-tinted proportional bars growing from the right. */
+  .share-publishing-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0 4px;
+    margin: -4px 0;
+    font-family: var(--font-ui);
+    font-size: 13.5px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .share-publishing-col-label {
+    width: 38%;
+  }
+
+  .share-publishing-col-posts {
+    width: 29%;
+  }
+
+  .share-publishing-col-words {
+    width: 33%;
+  }
+
+  .share-publishing-table thead th {
+    padding: 0 8px 10px;
+    font-size: 11.5px;
+    font-weight: var(--fw-normal);
+    text-align: right;
+    color: var(--site-text-secondary);
+  }
+
+  .share-publishing-table thead th:first-child {
+    padding: 0 8px 10px 0;
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.06em;
+    text-align: left;
+    text-transform: uppercase;
+  }
+
+  .share-publishing-table tbody th {
+    padding: 5px 8px 5px 0;
+    font-weight: var(--fw-normal);
+    text-align: left;
     color: var(--site-text-primary);
+  }
+
+  .share-publishing-table tbody tr[data-zero] th {
+    color: var(--site-text-secondary);
+  }
+
+  .share-publishing-table tbody td {
+    padding: 5px 8px;
+    border-left: 6px solid transparent;
+    border-radius: 4px;
+    text-align: right;
+    color: var(--site-text-primary);
+    background: linear-gradient(
+        to left,
+        var(--share-publishing-bar) var(--share),
+        transparent var(--share)
+      )
+      padding-box;
+  }
+
+  .share-publishing-table tbody td[data-peak] {
+    font-weight: var(--fw-semibold);
+    color: var(--site-reading-title);
+    background: linear-gradient(
+        to left,
+        var(--share-publishing-bar-peak) var(--share),
+        transparent var(--share)
+      )
+      padding-box;
+  }
+
+  .share-publishing-table tbody td[data-zero] {
+    color: color-mix(in oklab, var(--site-text-secondary) 55%, transparent);
+  }
+
+  .share-card-publishing .share-card-foot {
+    margin-top: 34px;
   }
 
   /* ==========================================================================
