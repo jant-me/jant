@@ -1,204 +1,251 @@
-import { and, asc, eq, gte, lt, lte, sql } from "drizzle-orm";
-import type { Database } from "../db/index.js";
-import type { DatabaseSchema } from "../db/schema-bundle.js";
-import { extractBodyText } from "../lib/summary.js";
-import { startOfMonthIn } from "../lib/time.js";
-import { formatDayKey, shiftDayKey } from "../lib/view-counting.js";
+/**
+ * Publishing stats: how many posts the author published and how many words
+ * they hold, by day, month, format, and year, in the site's time zone.
+ *
+ * Reads only posts, so it works whether traffic stats are on or off. Word
+ * counts are stored on each post when it is written (`post.word_count`); a
+ * row still without one, from an older version or a snapshot import, is
+ * counted from its text the first time a report reads it, and the count is
+ * written back.
+ */
 
-const breakdownKeys = ["note", "link", "quote", "titled", "untitled"] as const;
-type BreakdownKey = (typeof breakdownKeys)[number];
+import { and, eq, inArray, lte, sql } from "drizzle-orm";
+import { supportsDrizzleTransaction, type Database } from "../db/index.js";
+import type { DatabaseDialect } from "../db/dialect.js";
+import {
+  sqliteSchemaBundle,
+  type DatabaseSchema,
+} from "../db/schema-bundle.js";
+import { formatDayKey, shiftDayKey } from "../lib/view-counting.js";
+import { countPostWords } from "../lib/word-count.js";
+
+/**
+ * The rows of the By format table. Notes split by whether they have a
+ * title, the same way the Archive's format filter splits them.
+ */
+export const PUBLISHING_FORMATS = [
+  "titled",
+  "untitled",
+  "link",
+  "quote",
+] as const;
+export type PublishingFormat = (typeof PUBLISHING_FORMATS)[number];
 
 export interface PublishingQuery {
-  format: "all" | BreakdownKey;
-  period: "day" | "week" | "month" | "year";
+  /** The calendar year to report; clamped to the years that have posts. */
   year?: number;
   timeZone: string;
+  /** The current Unix time; posts scheduled after it are not counted. */
   at: number;
 }
 
-interface Counts {
+export interface PublishingCounts {
   posts: number;
   words: number;
 }
-interface Breakdown extends Counts {
-  formats: Record<BreakdownKey, Counts>;
+
+export interface PublishingDay extends PublishingCounts {
+  /** `YYYY-MM-DD` in the site's time zone. */
+  date: string;
 }
 
-function emptyBreakdown(): Breakdown {
-  return {
-    posts: 0,
-    words: 0,
-    formats: {
-      note: { posts: 0, words: 0 },
-      link: { posts: 0, words: 0 },
-      quote: { posts: 0, words: 0 },
-      titled: { posts: 0, words: 0 },
-      untitled: { posts: 0, words: 0 },
-    },
-  };
+export interface PublishingMonth extends PublishingCounts {
+  /** `YYYY-MM` in the site's time zone. */
+  month: string;
 }
 
-function add(target: Counts, source: Counts) {
-  target.posts += source.posts;
-  target.words += source.words;
+export interface PublishingYear extends PublishingCounts {
+  year: number;
 }
 
-function merge(target: Breakdown, source: Breakdown) {
-  add(target, source);
-  for (const key of breakdownKeys)
-    add(target.formats[key], source.formats[key]);
-}
-
-interface Period extends Breakdown {
-  start: string;
-  end: string;
-}
-export interface PublishingReport extends Counts {
+export interface PublishingReport extends PublishingCounts {
   year: number;
   firstYear: number;
   currentYear: number;
+  /** Days in `year` with at least one post. */
   activeDays: number;
-  calendar: Period[];
-  rows: Period[];
+  /** Every day of `year` up to today, January 1 first. */
+  days: PublishingDay[];
+  formats: Record<PublishingFormat, PublishingCounts>;
+  /** Every month of `year` up to this one, January first. */
+  months: PublishingMonth[];
+  /** Every year from the first post to this one, oldest first. */
+  years: PublishingYear[];
 }
 
-// Count individual CJK characters, keeping other words and numbers together.
-function wordCount(text: string): number {
-  return (
-    text.match(
-      /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|(?:(?![\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}])[\p{L}\p{M}\p{N}])+/gu,
-    )?.length ?? 0
-  );
+export interface PublishingService {
+  /**
+   * Count published posts and their words for one year, with every year's
+   * totals. Replies and private posts count; drafts and scheduled posts do
+   * not.
+   */
+  getReport(query: PublishingQuery): Promise<PublishingReport>;
+}
+
+// D1 binds at most 100 parameters per statement; an id list stays well under.
+const UNCOUNTED_CHUNK = 50;
+
+function zero(): PublishingCounts {
+  return { posts: 0, words: 0 };
+}
+
+function zeroFormats(): Record<PublishingFormat, PublishingCounts> {
+  return { titled: zero(), untitled: zero(), link: zero(), quote: zero() };
+}
+
+function add(target: PublishingCounts, words: number) {
+  target.posts += 1;
+  target.words += words;
 }
 
 /**
- * Aggregate published posts in site-local calendar time, independently of view tracking.
  * @param db - Site database
- * @param posts - Dialect-specific post table
  * @param siteId - Author's site
- * @param query - Selected format, calendar and clock
- * @returns Totals and newest-first intervals, with weeks clipped to the selected year
- * @example await readPublishing(db, schema.posts, siteId, query)
+ * @param schema - Dialect-specific tables
+ * @param dialect - Decides between batched writes and a transaction
+ * @returns The publishing stats service
+ * @example createPublishingService(db, siteId).getReport({ timeZone: "UTC", at: now() })
  */
-export async function readPublishing(
+export function createPublishingService(
   db: Database,
-  posts: DatabaseSchema["posts"],
   siteId: string,
-  query: PublishingQuery,
-): Promise<PublishingReport> {
-  const { format, period, at, timeZone } = query;
-  const today = formatDayKey(at, timeZone);
-  const currentYear = Number(today.slice(0, 4));
-  const published = and(
-    eq(posts.siteId, siteId),
-    eq(posts.status, "published"),
-    lte(posts.publishedAt, at),
-  );
-  const [earliest] = await db
-    .select({ at: posts.publishedAt })
-    .from(posts)
-    .where(published)
-    .orderBy(asc(posts.publishedAt))
-    .limit(1);
-  const firstYear = Number(
-    formatDayKey(earliest?.at ?? at, timeZone).slice(0, 4),
-  );
-  const year = Math.max(
-    firstYear,
-    Math.min(query.year ?? currentYear, currentYear),
-  );
-  const byYear = period === "year";
-  const conditions = and(
-    published,
-    byYear
-      ? undefined
-      : gte(posts.publishedAt, startOfMonthIn(year, 1, timeZone)),
-    byYear
-      ? undefined
-      : lt(posts.publishedAt, startOfMonthIn(year + 1, 1, timeZone)),
-    format === "all"
-      ? undefined
-      : eq(
-          posts.format,
-          format === "titled" || format === "untitled" ? "note" : format,
-        ),
-    format === "titled" ? sql`coalesce(${posts.title}, '') <> ''` : undefined,
-    format === "untitled" ? sql`coalesce(${posts.title}, '') = ''` : undefined,
-  );
-  const days = new Map<string, Breakdown>();
-  const total = { posts: 0, words: 0 };
-  // Bound memory when an author opens the entire archive.
-  const batchSize = 250;
-  for (let offset = 0; ; offset += batchSize) {
-    const batch = await db
-      .select({
-        at: posts.publishedAt,
-        format: posts.format,
-        title: posts.title,
-        body: posts.body,
-        quote: posts.quoteText,
-      })
-      .from(posts)
-      .where(conditions)
-      .orderBy(asc(posts.publishedAt), asc(posts.id))
-      .limit(batchSize)
-      .offset(offset);
-    for (const post of batch) {
-      if (post.at === null) continue;
-      const day = formatDayKey(post.at, timeZone);
-      const counts = days.get(day) ?? emptyBreakdown();
-      const words = wordCount(
-        [post.title, post.body && extractBodyText(post.body), post.quote].join(
-          " ",
-        ),
-      );
-      const contribution = { posts: 1, words };
-      add(total, contribution);
-      add(counts, contribution);
-      add(counts.formats[post.format], contribution);
-      // Note subtypes partition the Notes column without increasing the total.
-      if (post.format === "note")
-        add(counts.formats[post.title ? "titled" : "untitled"], contribution);
-      days.set(day, counts);
+  schema: DatabaseSchema = sqliteSchemaBundle,
+  dialect: DatabaseDialect = "sqlite",
+): PublishingService {
+  const { posts } = schema;
+
+  /** Count posts stored without a word count, store the counts, and return them by id. */
+  async function countUncounted(ids: string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    for (let start = 0; start < ids.length; start += UNCOUNTED_CHUNK) {
+      const rows = await db
+        .select({
+          id: posts.id,
+          format: posts.format,
+          title: posts.title,
+          body: posts.body,
+          quoteText: posts.quoteText,
+        })
+        .from(posts)
+        .where(
+          and(
+            eq(posts.siteId, siteId),
+            inArray(posts.id, ids.slice(start, start + UNCOUNTED_CHUNK)),
+          ),
+        );
+      for (const row of rows) counts.set(row.id, countPostWords(row));
+      const write = (target: Database, row: (typeof rows)[number]) =>
+        target
+          .update(posts)
+          .set({ wordCount: counts.get(row.id) ?? 0 })
+          .where(and(eq(posts.siteId, siteId), eq(posts.id, row.id)));
+      if (supportsDrizzleTransaction(db, dialect)) {
+        await db.transaction(async (tx) => {
+          for (const row of rows) await write(tx as unknown as Database, row);
+        });
+      } else {
+        const [first, ...rest] = rows.map((row) => write(db, row));
+        if (first) await db.batch([first, ...rest]);
+      }
     }
-    if (batch.length < batchSize) break;
+    return counts;
   }
-  const calendar: Period[] = [];
-  const rows: Period[] = [];
-  if (byYear) {
-    for (let y = firstYear; y <= currentYear; y++)
-      rows.push({ start: String(y), end: String(y), ...emptyBreakdown() });
-    for (const [day, counts] of days) {
-      const row = rows[Number(day.slice(0, 4)) - firstYear];
-      if (row) merge(row, counts);
-    }
-  } else {
-    const last = year === currentYear ? today : `${year}-12-31`;
-    for (let day = `${year}-01-01`; day <= last; day = shiftDayKey(day, 1)) {
-      const counts = days.get(day) ?? emptyBreakdown();
-      calendar.push({ start: day, end: day, ...counts });
-      const previous = rows.at(-1);
-      const begins =
-        period === "day" ||
-        (period === "week"
-          ? new Date(day).getUTCDay() === 1
-          : day.endsWith("-01"));
-      const row =
-        !previous || begins
-          ? { start: day, end: day, ...emptyBreakdown() }
-          : previous;
-      if (row !== previous) rows.push(row);
-      row.end = day;
-      merge(row, counts);
-    }
-  }
+
   return {
-    ...total,
-    year,
-    firstYear,
-    currentYear,
-    activeDays: days.size,
-    calendar,
-    rows: rows.reverse(),
+    async getReport(query) {
+      const { at, timeZone } = query;
+      const today = formatDayKey(at, timeZone);
+      const currentYear = Number(today.slice(0, 4));
+
+      const rows = await db
+        .select({
+          id: posts.id,
+          at: posts.publishedAt,
+          format: posts.format,
+          titled: sql<number>`case when ${posts.title} is not null and ${posts.title} <> '' then 1 else 0 end`,
+          words: posts.wordCount,
+        })
+        .from(posts)
+        .where(
+          and(
+            eq(posts.siteId, siteId),
+            eq(posts.status, "published"),
+            lte(posts.publishedAt, at),
+          ),
+        );
+      const uncounted = await countUncounted(
+        rows.filter((row) => row.words === null).map((row) => row.id),
+      );
+
+      const byYear = new Map<number, PublishingCounts>();
+      const byDay = new Map<string, PublishingCounts>();
+      const formatsByYear = new Map<
+        number,
+        Record<PublishingFormat, PublishingCounts>
+      >();
+      for (const row of rows) {
+        if (row.at === null) continue;
+        const words = row.words ?? uncounted.get(row.id) ?? 0;
+        const day = formatDayKey(row.at, timeZone);
+        const year = Number(day.slice(0, 4));
+        const yearCounts = byYear.get(year) ?? zero();
+        add(yearCounts, words);
+        byYear.set(year, yearCounts);
+        const dayCounts = byDay.get(day) ?? zero();
+        add(dayCounts, words);
+        byDay.set(day, dayCounts);
+        const formats = formatsByYear.get(year) ?? zeroFormats();
+        const key: PublishingFormat =
+          row.format === "note"
+            ? Number(row.titled) === 1
+              ? "titled"
+              : "untitled"
+            : row.format;
+        add(formats[key], words);
+        formatsByYear.set(year, formats);
+      }
+
+      const firstYear = Math.min(currentYear, ...byYear.keys());
+      const year = Math.max(
+        firstYear,
+        Math.min(query.year ?? currentYear, currentYear),
+      );
+      const last = year === currentYear ? today : `${year}-12-31`;
+      const days: PublishingDay[] = [];
+      const months: PublishingMonth[] = [];
+      let activeDays = 0;
+      for (
+        let date = `${year}-01-01`;
+        date <= last;
+        date = shiftDayKey(date, 1)
+      ) {
+        const counts = byDay.get(date) ?? zero();
+        days.push({ date, ...counts });
+        if (counts.posts > 0) activeDays += 1;
+        const month = date.slice(0, 7);
+        let row = months.at(-1);
+        if (row?.month !== month) {
+          row = { month, ...zero() };
+          months.push(row);
+        }
+        row.posts += counts.posts;
+        row.words += counts.words;
+      }
+      const years: PublishingYear[] = [];
+      for (let y = firstYear; y <= currentYear; y++) {
+        years.push({ year: y, ...(byYear.get(y) ?? zero()) });
+      }
+      return {
+        ...(byYear.get(year) ?? zero()),
+        year,
+        firstYear,
+        currentYear,
+        activeDays,
+        days,
+        formats: formatsByYear.get(year) ?? zeroFormats(),
+        months,
+        years,
+      };
+    },
   };
 }

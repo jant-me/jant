@@ -60,6 +60,7 @@ import {
   tryPreparePostBodyHtml,
 } from "../lib/post-body-html.js";
 import { extractSummary, extractBodyText } from "../lib/summary.js";
+import { countPostWords } from "../lib/word-count.js";
 import {
   THREAD_LEADING_REPLIES,
   THREAD_TRAILING_REPLIES,
@@ -2821,6 +2822,7 @@ export function createPostService(
       const bodyText = body
         ? extractBodyText(body, { includeLinkHrefs: true })
         : null;
+      const wordCount = countPostWords({ format, title, body, quoteText });
 
       // Generate summary for titled notes with body content
       let summary: string | null = null;
@@ -3129,6 +3131,7 @@ export function createPostService(
               bodyHtml,
               bodyHtmlVersion: POST_BODY_HTML_VERSION,
               bodyText,
+              wordCount,
               quoteText,
               summary,
               rating,
@@ -3223,6 +3226,7 @@ export function createPostService(
               bodyHtml,
               bodyHtmlVersion: POST_BODY_HTML_VERSION,
               bodyText,
+              wordCount,
               quoteText,
               summary,
               rating,
@@ -3564,6 +3568,13 @@ export function createPostService(
           updates.summary = null;
         }
       }
+
+      updates.wordCount = countPostWords({
+        format: nextFormat,
+        title: nextTitle,
+        body: updatedBody !== undefined ? updatedBody : existing.body,
+        quoteText: nextQuoteText,
+      });
 
       // Thread replies inherit visibility/pinned from root — reject direct changes
       if (isThreadReply(existing)) {
@@ -5508,6 +5519,8 @@ export function createPostService(
           updates.bodyText = nextBody
             ? extractBodyText(nextBody, { includeLinkHrefs: true })
             : null;
+          // Publishing stats counts it again from the new body.
+          updates.wordCount = null;
 
           if (options.summaryConfig) {
             updates.summary =

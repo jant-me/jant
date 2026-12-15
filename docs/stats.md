@@ -1,6 +1,25 @@
 # Stats
 
-Jant records basic page views under **Settings → Stats**:
+Settings has two stats pages: **Publishing stats** counts the posts you publish and the words in them, and **Traffic stats** counts page views.
+
+## Publishing stats
+
+**Settings → Publishing stats** counts your published posts and their words one year at a time. The arrows beside the year switch years.
+
+- **Calendar**: one square per day, darker on days with more posts. Hover a day for its counts.
+- **By format**: titled Notes, untitled Notes, Links, and Quotes. Each row opens the Archive filtered to that format and year.
+- **By month**: posts and words in each month of the year.
+- **By year**: totals for every year since your first post. Select a year to open it.
+
+Published replies and private posts count; drafts and scheduled posts do not. Days, months, and years follow the site's time zone.
+
+Words include a Note's or Link's title and body, and a Quote's quoted text and body. URLs, link destinations, and a Quote's author are not counted. Chinese and Japanese characters count one word each; other text counts words between spaces and punctuation.
+
+Publishing stats read your posts directly, so they work with page view counting turned off.
+
+## Traffic stats
+
+Jant records basic page views under **Settings → Traffic stats**:
 
 - **Timeline**: hourly counts for today, or daily counts for the last 7 or 30 days. If tracking began within the selected window, the total notes the start date and the chart starts from that day.
 - **Top pages**: the 10 most-viewed pages (posts, Collections, homepage, `/archive`) with relative bars; click any row to inspect its own breakdown.
@@ -8,7 +27,7 @@ Jant records basic page views under **Settings → Stats**:
 
 Only aggregate counts are stored—no cookies, no visitor profiles, and no third-party requests. Daily counts expire after 30 days, and hourly counts expire the next day. There are no lifetime totals or period-over-period comparisons.
 
-## What counts as a view
+### What counts as a view
 
 **Page views** apply to the homepage, post pages, Collection pages, `/archive`, `/featured`, and `/subscribe`. A view is recorded once a page stays open for 5 seconds—or sooner if the reader scrolls, clicks, taps, or presses a key. The page script sends only the page path and referrer.
 
@@ -26,7 +45,7 @@ Titled posts show only an excerpt in lists, so they only count when opened on th
 
 Paginated homepage views and filtered `/archive` views count toward the homepage and `/archive`, respectively. Changing a post or Collection's URL preserves its counts.
 
-## Referrers
+### Referrers
 
 Traffic sources are normalized as follows:
 
@@ -37,15 +56,15 @@ Traffic sources are normalized as follows:
 - **Direct**: visits with neither a tag nor an HTTP referrer (typed URLs, bookmarks, and untagged links from apps, email, or RSS readers).
 - **Other**: all remaining sources beyond the top 10 (not expandable).
 
-## Turning stats off
+### Turning traffic stats off
 
-Uncheck **Count page views** at the bottom of **Settings → Stats**. Counting stops immediately and all stored counts are deleted. Controlled by `STATS_ENABLED` (see [Configuration](configuration.md#settings-page-options)).
+Uncheck **Count page views** at the bottom of **Settings → Traffic stats**. Counting stops immediately and all stored counts are deleted. Controlled by `STATS_ENABLED` (see [Configuration](configuration.md#settings-page-options)).
 
-## Limits
+### Limits
 
 On Cloudflare, counting stops at 20,000 views per day and resumes the next day. Adjust with `STATS_DAILY_LIMIT` (`0` disables the cap, which is the default on Docker). See [Configuration](configuration.md#stats-optional).
 
-Stats are not included in [site exports](export-and-import.md) and do not migrate between sites.
+Traffic stats are not included in [site exports](export-and-import.md) and do not migrate between sites.
 
 ## What's next
 

@@ -337,7 +337,7 @@ describe("POST /settings/stats", () => {
 });
 
 describe("GET /settings/publishing", () => {
-  it("keeps the note subtype when switching from all years to one year", async () => {
+  it("shows one year with its formats, months, and days", async () => {
     const { app, services } = createApp();
     await services.posts.create({
       format: "note",
@@ -346,42 +346,27 @@ describe("GET /settings/publishing", () => {
       publishedAt: Date.UTC(2024, 1, 29, 12) / 1000,
       status: "published",
     });
-    const all = await (
-      await app.request("/settings/publishing?period=month&year=2024")
-    ).text();
-    expect(all).toContain(
-      'format=note&amp;period=month&amp;year=2024">Notes</a>',
-    );
-    expect(all).toContain('name="metric" value="posts" checked');
-    expect(all).toContain('name="metric" value="words"');
-    expect(all).toContain('class="publishing-words" aria-label="Words 3"');
-    const notes = await (
-      await app.request(
-        "/settings/publishing?format=note&period=week&year=2024",
-      )
-    ).text();
-    expect(notes).toContain(
-      'format=titled&amp;period=week&amp;year=2024">Titled</a>',
-    );
-    expect(notes).toContain(
-      'format=untitled&amp;period=week&amp;year=2024">Untitled</a>',
-    );
-    const res = await app.request(
-      "/settings/publishing?period=year&format=titled",
-    );
+    const res = await app.request("/settings/publishing?year=2024");
     expect(res.status).toBe(200);
     const html = await res.text();
+    expect(html).toContain("<strong>2024</strong>");
     expect(html).toContain("<dt>Words</dt><dd>3</dd>");
     expect(html).toContain(
-      "/settings/publishing?format=titled&amp;period=month&amp;year=2024",
+      'href="/archive?format=note&amp;title=any&amp;year=2024">Titled notes</a>',
     );
-    const daily = await (
-      await app.request(
-        "/settings/publishing?format=titled&period=day&year=2024",
-      )
-    ).text();
-    expect(daily).not.toContain('name="metric"');
-    expect(daily).toContain('data-label="2024-02-29 · Posts 1 · Words 3"');
-    expect(daily.match(/<th scope="row">/g)).toHaveLength(366);
+    expect(html).toContain('data-label="Feb 29: 1 post, 3 words"');
+    expect(html).toContain('<th scope="row">Dec</th>');
+    // The first year has no earlier one to go back to.
+    expect(html).not.toContain('aria-label="Previous year"');
+    expect(html).toContain('href="/settings/publishing?year=2025"');
+  });
+
+  it("falls back to the current year for a year it cannot read", async () => {
+    const { app } = createApp();
+    const res = await app.request("/settings/publishing?year=soon");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain(`<strong>${TODAY.slice(0, 4)}</strong>`);
+    expect(html).toContain("Nothing published yet.");
   });
 });

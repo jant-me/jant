@@ -53,6 +53,11 @@ msgstr "{count, plural, other {今天 # 次瀏覽}}"
 msgid "{count} settings shown"
 msgstr "已顯示 {count} 項設定"
 
+#. @context: Tooltip on one day of the publishing calendar; {date} is a date like Mar 14
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}"
+msgstr "{date}：{posts, plural, other {# 篇}}，{words, plural, other {# 字}}"
+
 #. @context: Tooltip on one bar of the stats chart; {day} is a date like Nov 8 or an hour like 14:00
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "{day}: {count, plural, one {# view} other {# views}}"
@@ -314,11 +319,6 @@ msgstr "所有選集已經在你的導覽中。"
 msgid "All feed addresses"
 msgstr "全部 feed 網址"
 
-#. @context: Yearly stats cover all published posts
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "All time"
-msgstr "所有時間"
-
 #. @context: Checkbox for joining the Jant Discover directory, on the settings page and once on the first-run setup screen. {name} is the directory's name, kept as one run of text.
 #: src/ui/dash/settings/discover-copy.ts
 msgid "Allow {name} to list my site"
@@ -509,6 +509,21 @@ msgstr "在 /wander 瀏覽相關聯的貼文，並在單篇貼文底部顯示相
 #: src/ui/dash/appearance/NavigationContent.tsx
 msgid "Built-in links"
 msgstr "內建連結"
+
+#. @context: Publishing stats table of counts per post format
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "By format"
+msgstr "按格式"
+
+#. @context: Publishing stats table of counts per month
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "By month"
+msgstr "按月"
+
+#. @context: Publishing stats table of counts per year
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "By year"
+msgstr "按年"
 
 #. @context: Sage color theme preview help line
 #: src/ui/dash/appearance/ColorThemeContent.tsx
@@ -905,7 +920,7 @@ msgstr "無法儲存。請稍後再試。"
 #. @context: Checkbox label on the stats page
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Count page views"
-msgstr "啟用流量統計"
+msgstr "啟用瀏覽統計"
 
 #. @context: Help text under the stats checkbox; {days} is the retention window
 #: src/ui/dash/settings/StatsContent.tsx
@@ -1049,11 +1064,6 @@ msgstr "自訂 CSS 已更新。"
 #: src/ui/dash/settings/SettingsRootContent.tsx
 msgid "Custom URLs"
 msgstr "自訂 URL"
-
-#. @context: Group published posts by day
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Daily"
-msgstr "按日"
 
 #. @context: Section heading for dangerous/destructive actions
 #. @context: Settings group label for destructive account actions
@@ -1521,8 +1531,8 @@ msgstr "我想刪除 {siteName}"
 
 #. @context: Publishing stats counting rules
 #: src/ui/dash/settings/PublishingContent.tsx
-msgid "Includes replies and private posts. Words include titles, body text and quotes."
-msgstr "包含回覆和私人貼文。字數包含標題、內文和引用原文。"
+msgid "Includes replies and private posts. Words include titles, body text, and quoted text, not URLs or quote authors."
+msgstr "包括回覆和私有貼文。字數包括標題、內文和引文，不含網址和引用作者。"
 
 #. @context: Button to index unindexed historical threads
 #: src/ui/dash/settings/WanderContent.tsx
@@ -1745,6 +1755,11 @@ msgstr "連結到選集頁。"
 msgid "Link to your latest posts. Your homepage shows this feed."
 msgstr "連結到 Latest。首頁展示的就是這個列表。"
 
+#. @context: Publishing stats row - link posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Links"
+msgstr "連結"
+
 #. @context: Description for the RSS system navigation toggle. {feed} is either Latest or Featured. Pairs with the Subscribe toggle's description.
 #: src/ui/dash/appearance/system-nav-descriptions.ts
 msgid "Links straight to /feed — the raw Atom file, currently your {feed} feed. Best for readers who already use a feed reader."
@@ -1851,11 +1866,6 @@ msgstr "已修改"
 #: src/ui/dash/appearance/CodeThemePicker.tsx
 msgid "Monochrome"
 msgstr "單色"
-
-#. @context: Group published posts by month
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Monthly"
-msgstr "按月"
 
 #. @context: Section label for nav items hidden under More dropdown
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -1983,6 +1993,11 @@ msgstr "新增自訂 URL"
 msgid "New Password"
 msgstr "新密碼"
 
+#. @context: Publishing stats year switcher button
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Next year"
+msgstr "下一年"
+
 #. @context: GitHub sync picker — shown when the owner list is empty
 #: src/routes/dash/settings.tsx
 msgid "No accounts authorized yet"
@@ -2030,11 +2045,6 @@ msgstr "目前尚無導覽項目。請新增連結或在下方啟用系統項目
 msgid "No pages available. Create one to add it to navigation."
 msgstr "沒有可加入的頁面。建立頁面後即可加入導覽。"
 
-#. @context: Empty publishing stats
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "No posts for this selection. Try another format or year."
-msgstr "沒有符合條件的貼文。試試其他格式或年份。"
-
 #. @context: GitHub sync picker — empty state when search returns nothing
 #: src/routes/dash/settings.tsx
 msgid "No repositories match."
@@ -2072,6 +2082,16 @@ msgstr "在 {address} 找不到任何頁面。請檢查位址，或以標題搜�
 #: src/ui/dash/settings/ConfigEditorContent.tsx
 msgid "Nothing matches this search. Try a different name or description."
 msgstr "沒有任何項目符合此搜尋。請嘗試不同的名稱或描述。"
+
+#. @context: Publishing stats for a year without posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Nothing published in {year}. Pick another year above."
+msgstr "{year} 年沒有發佈貼文，可在上方切換年份。"
+
+#. @context: Publishing stats before the first post
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Nothing published yet. Counts appear here after your first post."
+msgstr "還沒有發佈貼文。發佈第一篇後，這裡會顯示統計。"
 
 #. @context: Discover status line when the site does not meet the directory's threshold yet. Stated as jant.me's rule, because a directory of your own may decide differently.
 #: src/ui/dash/settings/GeneralContent.tsx
@@ -2243,11 +2263,6 @@ msgstr "密碼不符。請確認兩個欄位相同。"
 msgid "Path"
 msgstr "路徑"
 
-#. @context: Publishing stats date column
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Period"
-msgstr "時間"
-
 #. @context: Settings item description for account deletion
 #: src/ui/dash/settings/AccountMenuContent.tsx
 msgid "Permanently delete all data and reset the blog"
@@ -2305,14 +2320,20 @@ msgid "Post notes by messaging a Telegram bot"
 msgstr "傳訊息給 Telegram 機器人即可發筆記"
 
 #. @context: Number of published posts
+#. @context: Number of published posts
 #: src/ui/dash/settings/PublishingContent.tsx
 msgid "Posts"
 msgstr "篇數"
 
 #. @context: Publishing stats directory description
 #: src/ui/dash/settings/SettingsRootContent.tsx
-msgid "Posts and words by date and format"
-msgstr "依時間和格式查看發佈篇數和字數"
+msgid "Posts and words by format, month, and year"
+msgstr "依格式、月份和年份統計篇數和字數"
+
+#. @context: Publishing stats year switcher button
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Previous year"
+msgstr "上一年"
 
 #. @context: Badge on the language served at the root address
 #: src/ui/dash/settings/LanguageContent.tsx
@@ -2386,6 +2407,11 @@ msgstr "連結至 Telegram 機器人的 QR 碼"
 #. @context: Post format badge - quote
 #: src/ui/dash/FormatBadge.tsx
 msgid "Quote"
+msgstr "引用"
+
+#. @context: Publishing stats row - quote posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Quotes"
 msgstr "引用"
 
 #. @context: Secondary button to rebuild all thread embeddings and neighbors
@@ -3123,6 +3149,11 @@ msgstr "時區已更新。"
 msgid "Title"
 msgstr "標題"
 
+#. @context: Publishing stats row - notes that have a title
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Titled notes"
+msgstr "有標題的筆記"
+
 #. @context: The one-day option of the window switch on the stats page
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Today"
@@ -3155,22 +3186,22 @@ msgstr "設定嘗試次數過多。請等幾分鐘再試。"
 #: src/ui/dash/settings/SettingsRootContent.tsx
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Traffic stats"
-msgstr "流量統計"
+msgstr "瀏覽統計"
 
 #. @context: Stats page body when counting is turned off
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Traffic stats are off. Turn them on below to start counting."
-msgstr "流量統計已關閉。在下方開啟後開始計數。"
+msgstr "瀏覽統計已關閉。在下方開啟後開始計數。"
 
 #. @context: Note under the stats checkbox when demo restrictions apply
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Traffic stats settings are locked in demo mode."
-msgstr "示範模式下無法更改流量統計設定。"
+msgstr "示範模式下無法更改瀏覽統計設定。"
 
 #. @context: Error shown when changing the stats setting is blocked in demo mode
 #: src/routes/dash/settings.tsx
 msgid "Traffic stats settings are locked in demo mode. Every visitor shares the demo site."
-msgstr "示範模式下無法更改流量統計設定。示範網站由所有訪客共用。"
+msgstr "示範模式下無法更改瀏覽統計設定。示範網站由所有訪客共用。"
 
 #. @context: GitHub sync picker — retry button
 #: src/routes/dash/settings.tsx
@@ -3201,7 +3232,7 @@ msgstr "關閉多語言？"
 #. @context: Confirmation before turning off stats, which deletes the counts
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Turn off traffic stats and delete all page view counts? This can't be undone."
-msgstr "關閉流量統計並刪除所有瀏覽次數記錄？此操作無法復原。"
+msgstr "關閉瀏覽統計並刪除所有瀏覽次數記錄？此操作無法復原。"
 
 #. @context: Link in the multilingual section that opens the setup dialog
 #: src/ui/dash/settings/LanguageContent.tsx
@@ -3252,6 +3283,11 @@ msgstr "未知裝置"
 #: src/ui/dash/StatusBadge.tsx
 msgid "Unlisted"
 msgstr "Unlisted"
+
+#. @context: Publishing stats row - notes without a title
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Untitled notes"
+msgstr "無標題的筆記"
 
 #. @context: Settings item description for password change
 #: src/ui/dash/settings/AccountMenuContent.tsx
@@ -3437,11 +3473,6 @@ msgstr "暖陶土色"
 msgid "Warm-neutral and easy for long reading."
 msgstr "暖中性，適合長讀。"
 
-#. @context: Group published posts by week
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Weekly"
-msgstr "按週"
-
 #. @context: Setup page welcome heading
 #: src/routes/auth/setup.tsx
 msgid "Welcome to Jant"
@@ -3488,14 +3519,15 @@ msgid "Window"
 msgstr "時間範圍"
 
 #. @context: Word count for published posts
+#. @context: Word count for published posts
 #: src/ui/dash/settings/PublishingContent.tsx
 msgid "Words"
 msgstr "字數"
 
-#. @context: Group all published posts by year
+#. @context: Accessible name of the publishing stats year switcher
 #: src/ui/dash/settings/PublishingContent.tsx
-msgid "Yearly"
-msgstr "按年"
+msgid "Year"
+msgstr "年份"
 
 #. @context: Parchment color theme preview body
 #: src/ui/dash/appearance/ColorThemeContent.tsx

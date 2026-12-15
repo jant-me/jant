@@ -2,4 +2,4 @@
 "@jant/core": minor
 ---
 
-Publishing stats in Settings shows how often you publish and how much you write. Compare post and word counts by day, week, month, or year, and see which days you published on a calendar. The existing Stats page is now called Traffic stats.
+Settings has a new Publishing stats page. It counts the posts you published and their words one year at a time: a calendar of the days you published, and counts by format, by month, and by year. Each post now stores its word count; posts written before this release are counted the first time the page opens. The existing Stats page is now called Traffic stats.

@@ -169,7 +169,7 @@ export function SettingsRootContent({
           )}
           description={i18n._(
             msg({
-              message: "Posts and words by date and format",
+              message: "Posts and words by format, month, and year",
               comment: "@context: Publishing stats directory description",
             }),
           )}

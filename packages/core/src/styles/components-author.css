@@ -1807,17 +1807,62 @@
 }
 
 @layer components {
+  .publishing-years {
+    @apply items-center;
+  }
+  .publishing-years strong {
+    @apply px-1 font-semibold text-foreground tabular-nums;
+  }
+  /* The arrow past the first or the current year, kept so the year does not
+     shift sideways. */
+  .publishing-years span.settings-stats-window {
+    @apply opacity-30;
+  }
+
   .publishing-totals {
-    @apply grid grid-cols-3 gap-2 text-sm text-muted-foreground;
+    @apply grid grid-cols-3 gap-2 m-0 text-sm text-muted-foreground;
   }
   .publishing-totals dd {
-    @apply mt-1 font-semibold text-foreground tabular-nums;
-    font-size: var(--type-title);
+    @apply m-0 mt-1 font-semibold text-foreground tabular-nums;
+    font-size: var(--type-subtitle);
+  }
+  @media (min-width: 700px) {
+    .publishing-totals dd {
+      font-size: var(--type-title);
+    }
+  }
+
+  /* A year of days in two halves: stacked on a phone, side by side from
+     700px up, each as wide as its share of the year's weeks (`--halves`).
+     Within a half, one column per week, Monday on top; the half sets
+     `--columns`, and the month labels share its grid so each sits over the
+     week its first day falls in. */
+  .publishing-calendar {
+    @apply relative m-0 text-xs text-muted-foreground;
+  }
+  .publishing-halves {
+    @apply grid gap-x-3 gap-y-4;
+  }
+  @media (min-width: 700px) {
+    .publishing-halves {
+      grid-template-columns: var(--halves);
+    }
+  }
+  .publishing-months,
+  .publishing-grid {
+    @apply grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    column-gap: 2px;
+  }
+  .publishing-months {
+    @apply mb-1;
+  }
+  .publishing-months span {
+    @apply overflow-hidden whitespace-nowrap;
   }
   .publishing-grid {
-    @apply grid gap-0.5;
-    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
     grid-template-rows: repeat(7, 1fr);
+    row-gap: 2px;
     aspect-ratio: var(--columns) / 7;
   }
   .publishing-grid span {
@@ -1828,40 +1873,37 @@
       var(--muted)
     );
   }
-  .publishing-grid span:is(:hover, :focus) {
+  .publishing-grid span:hover {
     outline: 1px solid var(--foreground);
   }
-  .publishing-months {
-    @apply grid grid-cols-12 mb-2;
-  }
-  .publishing-calendar {
-    @apply relative text-xs text-muted-foreground;
-  }
-  .publishing-calendar:has(span:is(:hover, :focus)) figcaption {
+  /* The hovered day replaces the legend under the grid. */
+  .publishing-calendar:has(.publishing-grid span:hover) figcaption {
     visibility: hidden;
   }
-  .publishing-grid span:hover::after,
-  .publishing-grid:not(:hover) span:focus::after {
+  .publishing-grid span:hover::after {
     @apply absolute bottom-0 right-0 text-foreground tabular-nums pointer-events-none;
     content: attr(data-label);
   }
   .publishing-calendar figcaption {
-    @apply text-right mt-2;
+    @apply mt-2 text-right;
   }
+
+  /* Label, posts, words. Each count sits on a bar of its share of the
+     column's largest, growing from the right where the numbers align. */
   .publishing-table {
-    @apply text-sm tabular-nums w-full table-fixed border-separate border-spacing-y-1 text-right;
+    @apply w-full table-fixed border-separate border-spacing-y-1 text-sm text-right tabular-nums;
   }
   .publishing-table th {
-    @apply px-1 py-2 font-normal;
+    @apply px-2 py-1 font-normal;
+  }
+  .publishing-table thead th {
+    @apply text-xs text-muted-foreground;
   }
   .publishing-table th:first-child {
-    @apply w-2/5 text-left;
-  }
-  .publishing-table thead {
-    @apply text-muted-foreground;
+    @apply w-2/5 pl-0 text-left;
   }
   .publishing-table td {
-    @apply px-2 rounded-sm border-x-4 border-transparent;
+    @apply px-2 py-1 rounded-sm border-x-4 border-transparent;
     background: linear-gradient(
         to left,
         var(--muted) var(--share),
@@ -1869,52 +1911,7 @@
       )
       padding-box;
   }
-
-  .publishing-controls {
-    @apply flex flex-wrap items-center justify-between gap-2 mb-2;
-  }
-  .publishing-metric {
-    @apply inline-flex rounded-lg bg-muted p-0.5 text-sm text-muted-foreground;
-  }
-  .publishing-metric label {
-    @apply relative rounded-md px-3 py-1 cursor-pointer hover:text-foreground;
-  }
-  .publishing-metric label:has(:checked) {
-    @apply bg-background text-foreground shadow-sm;
-  }
-  .publishing-metric label:has(:focus-visible) {
-    @apply outline-2 outline-ring;
-  }
-  .publishing-results:has([value="posts"]:checked) .publishing-words,
-  .publishing-results:has([value="words"]:checked) .publishing-posts {
-    display: none;
-  }
-  .publishing-scroll {
-    @apply overflow-auto;
-    max-height: 70vh;
-  }
-  .publishing-compare {
-    @apply table-auto whitespace-nowrap border-spacing-0;
-  }
-  .publishing-compare thead {
-    @apply sticky top-0 z-10 bg-background;
-  }
-  .publishing-compare th:first-child {
-    @apply w-auto sticky left-0 bg-background;
-  }
-  .publishing-compare td {
-    @apply border-0 px-1 py-3 bg-none text-muted-foreground rounded-none;
-  }
-  .publishing-compare tbody tr > * {
-    @apply border-t border-border;
-  }
-  .publishing-compare td:nth-child(2) {
-    @apply text-foreground font-medium;
-  }
-  .publishing-compare tbody tr:hover > * {
-    @apply bg-muted;
-  }
-  .publishing-compare .settings-stats-link:hover {
-    @apply text-foreground;
+  .publishing-table tr[aria-current] th {
+    @apply font-semibold text-foreground;
   }
 }

@@ -53,6 +53,11 @@ msgstr "{count, plural, one {# view} other {# views}} today"
 msgid "{count} settings shown"
 msgstr "{count} settings shown"
 
+#. @context: Tooltip on one day of the publishing calendar; {date} is a date like Mar 14
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}"
+msgstr "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}"
+
 #. @context: Tooltip on one bar of the stats chart; {day} is a date like Nov 8 or an hour like 14:00
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "{day}: {count, plural, one {# view} other {# views}}"
@@ -314,11 +319,6 @@ msgstr "All collections are already in your navigation."
 msgid "All feed addresses"
 msgstr "All feed addresses"
 
-#. @context: Yearly stats cover all published posts
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "All time"
-msgstr "All time"
-
 #. @context: Checkbox for joining the Jant Discover directory, on the settings page and once on the first-run setup screen. {name} is the directory's name, kept as one run of text.
 #: src/ui/dash/settings/discover-copy.ts
 msgid "Allow {name} to list my site"
@@ -509,6 +509,21 @@ msgstr "Browse connected posts on /wander and show related posts below single po
 #: src/ui/dash/appearance/NavigationContent.tsx
 msgid "Built-in links"
 msgstr "Built-in links"
+
+#. @context: Publishing stats table of counts per post format
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "By format"
+msgstr "By format"
+
+#. @context: Publishing stats table of counts per month
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "By month"
+msgstr "By month"
+
+#. @context: Publishing stats table of counts per year
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "By year"
+msgstr "By year"
 
 #. @context: Sage color theme preview help line
 #: src/ui/dash/appearance/ColorThemeContent.tsx
@@ -1050,11 +1065,6 @@ msgstr "Custom CSS updated."
 msgid "Custom URLs"
 msgstr "Custom URLs"
 
-#. @context: Group published posts by day
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Daily"
-msgstr "Daily"
-
 #. @context: Section heading for dangerous/destructive actions
 #. @context: Settings group label for destructive account actions
 #: src/ui/dash/DangerZone.tsx
@@ -1521,8 +1531,8 @@ msgstr "I want to delete {siteName}"
 
 #. @context: Publishing stats counting rules
 #: src/ui/dash/settings/PublishingContent.tsx
-msgid "Includes replies and private posts. Words include titles, body text and quotes."
-msgstr "Includes replies and private posts. Words include titles, body text and quotes."
+msgid "Includes replies and private posts. Words include titles, body text, and quoted text, not URLs or quote authors."
+msgstr "Includes replies and private posts. Words include titles, body text, and quoted text, not URLs or quote authors."
 
 #. @context: Button to index unindexed historical threads
 #: src/ui/dash/settings/WanderContent.tsx
@@ -1745,6 +1755,11 @@ msgstr "Link to your collections page"
 msgid "Link to your latest posts. Your homepage shows this feed."
 msgstr "Link to your latest posts. Your homepage shows this feed."
 
+#. @context: Publishing stats row - link posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Links"
+msgstr "Links"
+
 #. @context: Description for the RSS system navigation toggle. {feed} is either Latest or Featured. Pairs with the Subscribe toggle's description.
 #: src/ui/dash/appearance/system-nav-descriptions.ts
 msgid "Links straight to /feed — the raw Atom file, currently your {feed} feed. Best for readers who already use a feed reader."
@@ -1851,11 +1866,6 @@ msgstr "Modified"
 #: src/ui/dash/appearance/CodeThemePicker.tsx
 msgid "Monochrome"
 msgstr "Monochrome"
-
-#. @context: Group published posts by month
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Monthly"
-msgstr "Monthly"
 
 #. @context: Section label for nav items hidden under More dropdown
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -1983,6 +1993,11 @@ msgstr "New Custom URL"
 msgid "New Password"
 msgstr "New Password"
 
+#. @context: Publishing stats year switcher button
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Next year"
+msgstr "Next year"
+
 #. @context: GitHub sync picker — shown when the owner list is empty
 #: src/routes/dash/settings.tsx
 msgid "No accounts authorized yet"
@@ -2030,11 +2045,6 @@ msgstr "No navigation items yet. Add links or enable system items below."
 msgid "No pages available. Create one to add it to navigation."
 msgstr "No pages available. Create one to add it to navigation."
 
-#. @context: Empty publishing stats
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "No posts for this selection. Try another format or year."
-msgstr "No posts for this selection. Try another format or year."
-
 #. @context: GitHub sync picker — empty state when search returns nothing
 #: src/routes/dash/settings.tsx
 msgid "No repositories match."
@@ -2072,6 +2082,16 @@ msgstr "Nothing at {address}. Check it, or search by title."
 #: src/ui/dash/settings/ConfigEditorContent.tsx
 msgid "Nothing matches this search. Try a different name or description."
 msgstr "Nothing matches this search. Try a different name or description."
+
+#. @context: Publishing stats for a year without posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Nothing published in {year}. Pick another year above."
+msgstr "Nothing published in {year}. Pick another year above."
+
+#. @context: Publishing stats before the first post
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Nothing published yet. Counts appear here after your first post."
+msgstr "Nothing published yet. Counts appear here after your first post."
 
 #. @context: Discover status line when the site does not meet the directory's threshold yet. Stated as jant.me's rule, because a directory of your own may decide differently.
 #: src/ui/dash/settings/GeneralContent.tsx
@@ -2243,11 +2263,6 @@ msgstr "Passwords don't match. Make sure both fields are identical."
 msgid "Path"
 msgstr "Path"
 
-#. @context: Publishing stats date column
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Period"
-msgstr "Period"
-
 #. @context: Settings item description for account deletion
 #: src/ui/dash/settings/AccountMenuContent.tsx
 msgid "Permanently delete all data and reset the blog"
@@ -2305,14 +2320,20 @@ msgid "Post notes by messaging a Telegram bot"
 msgstr "Post notes by messaging a Telegram bot"
 
 #. @context: Number of published posts
+#. @context: Number of published posts
 #: src/ui/dash/settings/PublishingContent.tsx
 msgid "Posts"
 msgstr "Posts"
 
 #. @context: Publishing stats directory description
 #: src/ui/dash/settings/SettingsRootContent.tsx
-msgid "Posts and words by date and format"
-msgstr "Posts and words by date and format"
+msgid "Posts and words by format, month, and year"
+msgstr "Posts and words by format, month, and year"
+
+#. @context: Publishing stats year switcher button
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Previous year"
+msgstr "Previous year"
 
 #. @context: Badge on the language served at the root address
 #: src/ui/dash/settings/LanguageContent.tsx
@@ -2387,6 +2408,11 @@ msgstr "QR code linking to the Telegram bot"
 #: src/ui/dash/FormatBadge.tsx
 msgid "Quote"
 msgstr "Quote"
+
+#. @context: Publishing stats row - quote posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Quotes"
+msgstr "Quotes"
 
 #. @context: Secondary button to rebuild all thread embeddings and neighbors
 #: src/ui/dash/settings/WanderContent.tsx
@@ -3123,6 +3149,11 @@ msgstr "Time zone updated."
 msgid "Title"
 msgstr "Title"
 
+#. @context: Publishing stats row - notes that have a title
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Titled notes"
+msgstr "Titled notes"
+
 #. @context: The one-day option of the window switch on the stats page
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Today"
@@ -3252,6 +3283,11 @@ msgstr "Unknown device"
 #: src/ui/dash/StatusBadge.tsx
 msgid "Unlisted"
 msgstr "Unlisted"
+
+#. @context: Publishing stats row - notes without a title
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Untitled notes"
+msgstr "Untitled notes"
 
 #. @context: Settings item description for password change
 #: src/ui/dash/settings/AccountMenuContent.tsx
@@ -3437,11 +3473,6 @@ msgstr "Warm terracotta"
 msgid "Warm-neutral and easy for long reading."
 msgstr "Warm-neutral and easy for long reading."
 
-#. @context: Group published posts by week
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Weekly"
-msgstr "Weekly"
-
 #. @context: Setup page welcome heading
 #: src/routes/auth/setup.tsx
 msgid "Welcome to Jant"
@@ -3488,14 +3519,15 @@ msgid "Window"
 msgstr "Window"
 
 #. @context: Word count for published posts
+#. @context: Word count for published posts
 #: src/ui/dash/settings/PublishingContent.tsx
 msgid "Words"
 msgstr "Words"
 
-#. @context: Group all published posts by year
+#. @context: Accessible name of the publishing stats year switcher
 #: src/ui/dash/settings/PublishingContent.tsx
-msgid "Yearly"
-msgstr "Yearly"
+msgid "Year"
+msgstr "Year"
 
 #. @context: Parchment color theme preview body
 #: src/ui/dash/appearance/ColorThemeContent.tsx

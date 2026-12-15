@@ -487,21 +487,17 @@ settingsRoutes.get("/", async (c) => {
 // Stats
 // ===========================================================================
 
-const publishingFilters = z.object({
-  format: z
-    .enum(["all", "note", "titled", "untitled", "link", "quote"])
-    .catch("all"),
-  period: z.enum(["day", "week", "month", "year"]).catch("month"),
+const publishingQuery = z.object({
   year: z.coerce.number().int().min(1000).max(9999).optional().catch(undefined),
 });
 
 settingsRoutes.get("/publishing", async (c) => {
   const { appConfig, services } = c.var;
-  const filters = publishingFilters.parse(c.req.query());
+  const { year } = publishingQuery.parse(c.req.query());
   const [navData, report] = await Promise.all([
     getNavigationData(c),
-    services.stats.getPublishing({
-      ...filters,
+    services.publishing.getReport({
+      year,
       timeZone: appConfig.timeZone,
       at: now(),
     }),
@@ -525,9 +521,8 @@ settingsRoutes.get("/publishing", async (c) => {
         />
         <PublishingContent
           report={report}
-          format={filters.format}
-          period={filters.period}
           path={publicPath(c, "/settings/publishing")}
+          archivePath={publicPath(c, "/archive")}
         />
       </>
     ),
