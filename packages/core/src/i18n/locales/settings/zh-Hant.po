@@ -314,11 +314,6 @@ msgstr "所有選集已經在你的導覽中。"
 msgid "All feed addresses"
 msgstr "全部 feed 網址"
 
-#. @context: Publishing stats format filter
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "All formats"
-msgstr "所有格式"
-
 #. @context: Yearly stats cover all published posts
 #: src/ui/dash/settings/PublishingContent.tsx
 msgid "All time"
@@ -1750,11 +1745,6 @@ msgstr "連結到選集頁。"
 msgid "Link to your latest posts. Your homepage shows this feed."
 msgstr "連結到 Latest。首頁展示的就是這個列表。"
 
-#. @context: Publishing stats format filter
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Links"
-msgstr "連結"
-
 #. @context: Description for the RSS system navigation toggle. {feed} is either Latest or Featured. Pairs with the Subscribe toggle's description.
 #: src/ui/dash/appearance/system-nav-descriptions.ts
 msgid "Links straight to /feed — the raw Atom file, currently your {feed} feed. Best for readers who already use a feed reader."
@@ -2071,11 +2061,6 @@ msgstr "尚未同步"
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 #: src/ui/dash/FormatBadge.tsx
 msgid "Note"
-msgstr "筆記"
-
-#. @context: Publishing stats format filter
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Notes"
 msgstr "筆記"
 
 #. @context: Shown when a pasted address matches no page on the site
@@ -2401,11 +2386,6 @@ msgstr "連結至 Telegram 機器人的 QR 碼"
 #. @context: Post format badge - quote
 #: src/ui/dash/FormatBadge.tsx
 msgid "Quote"
-msgstr "引用"
-
-#. @context: Publishing stats format filter
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Quotes"
 msgstr "引用"
 
 #. @context: Secondary button to rebuild all thread embeddings and neighbors
@@ -3167,11 +3147,6 @@ msgstr "時區已更新。"
 msgid "Title"
 msgstr "標題"
 
-#. @context: Publishing stats filter for notes with a title
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Titled"
-msgstr "有標題"
-
 #. @context: The one-day option of the window switch on the stats page
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Today"
@@ -3277,11 +3252,6 @@ msgstr "未知裝置"
 #: src/ui/dash/StatusBadge.tsx
 msgid "Unlisted"
 msgstr "Unlisted"
-
-#. @context: Publishing stats filter for notes without a title
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Untitled"
-msgstr "無標題"
 
 #. @context: Settings item description for password change
 #: src/ui/dash/settings/AccountMenuContent.tsx

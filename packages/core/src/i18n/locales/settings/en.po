@@ -314,11 +314,6 @@ msgstr "All collections are already in your navigation."
 msgid "All feed addresses"
 msgstr "All feed addresses"
 
-#. @context: Publishing stats format filter
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "All formats"
-msgstr "All formats"
-
 #. @context: Yearly stats cover all published posts
 #: src/ui/dash/settings/PublishingContent.tsx
 msgid "All time"
@@ -1750,11 +1745,6 @@ msgstr "Link to your collections page"
 msgid "Link to your latest posts. Your homepage shows this feed."
 msgstr "Link to your latest posts. Your homepage shows this feed."
 
-#. @context: Publishing stats format filter
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Links"
-msgstr "Links"
-
 #. @context: Description for the RSS system navigation toggle. {feed} is either Latest or Featured. Pairs with the Subscribe toggle's description.
 #: src/ui/dash/appearance/system-nav-descriptions.ts
 msgid "Links straight to /feed — the raw Atom file, currently your {feed} feed. Best for readers who already use a feed reader."
@@ -2072,11 +2062,6 @@ msgstr "Not synced yet"
 #: src/ui/dash/FormatBadge.tsx
 msgid "Note"
 msgstr "Note"
-
-#. @context: Publishing stats format filter
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Notes"
-msgstr "Notes"
 
 #. @context: Shown when a pasted address matches no page on the site
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -2402,11 +2387,6 @@ msgstr "QR code linking to the Telegram bot"
 #: src/ui/dash/FormatBadge.tsx
 msgid "Quote"
 msgstr "Quote"
-
-#. @context: Publishing stats format filter
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Quotes"
-msgstr "Quotes"
 
 #. @context: Secondary button to rebuild all thread embeddings and neighbors
 #: src/ui/dash/settings/WanderContent.tsx
@@ -3167,11 +3147,6 @@ msgstr "Time zone updated."
 msgid "Title"
 msgstr "Title"
 
-#. @context: Publishing stats filter for notes with a title
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Titled"
-msgstr "Titled"
-
 #. @context: The one-day option of the window switch on the stats page
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Today"
@@ -3277,11 +3252,6 @@ msgstr "Unknown device"
 #: src/ui/dash/StatusBadge.tsx
 msgid "Unlisted"
 msgstr "Unlisted"
-
-#. @context: Publishing stats filter for notes without a title
-#: src/ui/dash/settings/PublishingContent.tsx
-msgid "Untitled"
-msgstr "Untitled"
 
 #. @context: Settings item description for password change
 #: src/ui/dash/settings/AccountMenuContent.tsx

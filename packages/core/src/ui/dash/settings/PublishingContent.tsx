@@ -1,4 +1,6 @@
 import { msg } from "@lingui/core/macro";
+import { baseLocale, createI18n } from "../../../i18n/i18n.js";
+import { getArchiveFormatLabels } from "../../shared/archive-labels.js";
 import { useLingui } from "../../../i18n/context.js";
 
 import type {
@@ -14,44 +16,8 @@ interface Props extends Pick<PublishingQuery, "format" | "period"> {
 export function PublishingContent({ path, report, period, format }: Props) {
   const { i18n } = useLingui();
   const number = new Intl.NumberFormat(i18n.locale).format;
-  const formats = {
-    all: i18n._(
-      msg({
-        message: "All formats",
-        comment: "@context: Publishing stats format filter",
-      }),
-    ),
-    note: i18n._(
-      msg({
-        message: "Notes",
-        comment: "@context: Publishing stats format filter",
-      }),
-    ),
-    titled: i18n._(
-      msg({
-        message: "Titled",
-        comment: "@context: Publishing stats filter for notes with a title",
-      }),
-    ),
-    untitled: i18n._(
-      msg({
-        message: "Untitled",
-        comment: "@context: Publishing stats filter for notes without a title",
-      }),
-    ),
-    link: i18n._(
-      msg({
-        message: "Links",
-        comment: "@context: Publishing stats format filter",
-      }),
-    ),
-    quote: i18n._(
-      msg({
-        message: "Quotes",
-        comment: "@context: Publishing stats format filter",
-      }),
-    ),
-  };
+  // Keep the public archive's vocabulary even on a localized dashboard.
+  const formats = getArchiveFormatLabels(createI18n(baseLocale));
   const periods = {
     day: i18n._(
       msg({

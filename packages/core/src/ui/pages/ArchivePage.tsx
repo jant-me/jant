@@ -43,7 +43,7 @@ import { TimelineFeedItem } from "../feed/TimelineFeed.js";
 import { DecorativeQuoteMark } from "../shared/DecorativeQuoteMark.js";
 import {
   ARCHIVE_ALL_POSTS_LABEL,
-  getFormatLabelPlural as getSharedFormatLabelPlural,
+  getArchiveFormatLabels,
   getMediaKindLabel as getSharedMediaKindLabel,
   getVisibilityLabel as getSharedVisibilityLabel,
   hasActiveArchiveFilter,
@@ -124,11 +124,6 @@ function getFormatLabel(format: string): string {
     ),
   };
   return labels[format] ?? format;
-}
-
-function getFormatLabelPlural(format: Format): string {
-  const { i18n } = useLingui();
-  return getSharedFormatLabelPlural(format, i18n);
 }
 
 /** Icon name mapping for post formats. */
@@ -689,25 +684,16 @@ const FilterBar: FC<{
 
   const singleFormat =
     selectedFormats.length === 1 ? selectedFormats[0] : undefined;
+  const labels = getArchiveFormatLabels(i18n);
   const formatActiveLabel =
     selectedFormats.length > 1
-      ? selectedFormats.map(getFormatLabelPlural).join(", ")
+      ? selectedFormats.map((f) => labels[f]).join(", ")
       : singleFormat
         ? selection.title === true && singleFormat === "note"
-          ? i18n._(
-              msg({
-                message: "Titled",
-                comment: "@context: Archive filter - notes that have a title",
-              }),
-            )
+          ? labels.titled
           : selection.title === false && singleFormat === "note"
-            ? i18n._(
-                msg({
-                  message: "Untitled",
-                  comment: "@context: Archive filter - notes without a title",
-                }),
-              )
-            : getFormatLabelPlural(singleFormat)
+            ? labels.untitled
+            : labels[singleFormat]
         : undefined;
 
   const formatActiveIcon =
@@ -723,12 +709,7 @@ const FilterBar: FC<{
 
   const formatOptions: ChipSelectOption[] = [
     {
-      label: i18n._(
-        msg({
-          message: "All formats",
-          comment: "@context: Archive filter - all formats select option",
-        }),
-      ),
+      label: labels.all,
       icon: FILTER_ICONS.format,
       value: buildFilterUrl(
         filters,
@@ -738,7 +719,7 @@ const FilterBar: FC<{
       ),
     },
     {
-      label: getFormatLabelPlural("note"),
+      label: labels.note,
       icon: FORMAT_ICONS.note,
       value: buildFilterUrl(
         filters,
@@ -748,12 +729,7 @@ const FilterBar: FC<{
       ),
     },
     {
-      label: i18n._(
-        msg({
-          message: "Titled",
-          comment: "@context: Archive filter - notes that have a title",
-        }),
-      ),
+      label: labels.titled,
       icon: "type",
       indent: true,
       value: buildFilterUrl(
@@ -764,12 +740,7 @@ const FilterBar: FC<{
       ),
     },
     {
-      label: i18n._(
-        msg({
-          message: "Untitled",
-          comment: "@context: Archive filter - notes without a title",
-        }),
-      ),
+      label: labels.untitled,
       icon: "text-align-start",
       indent: true,
       value: buildFilterUrl(
@@ -780,7 +751,7 @@ const FilterBar: FC<{
       ),
     },
     ...FORMATS.filter((f) => f !== "note").map((f) => ({
-      label: getFormatLabelPlural(f),
+      label: labels[f],
       icon: FORMAT_ICONS[f],
       value: buildFilterUrl(
         filters,
