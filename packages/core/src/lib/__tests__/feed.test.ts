@@ -1219,6 +1219,20 @@ describe("feed entry summary", () => {
     expect(getContent(xml)).toContain("one.webp");
   });
 
+  it("renders half-star ratings in feed summaries", () => {
+    const xml = defaultFeedRenderer(
+      makeFeedData(
+        makePostView({
+          body: makeBody(["Almost perfect."]),
+          bodyHtml: "<p>Almost perfect.</p>",
+          rating: 4.5,
+        }),
+      ),
+    );
+
+    expect(getSummary(xml)).toBe("<p>Almost perfect.</p>\n<p>★★★★½ 4.5/5</p>");
+  });
+
   it("leaves a link post's preview and ★ permalink out of the summary", () => {
     const xml = defaultFeedRenderer(
       makeFeedData(

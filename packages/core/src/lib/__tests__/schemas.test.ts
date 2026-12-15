@@ -530,18 +530,24 @@ describe("CreatePostSchema", () => {
     ).toThrow("Quote posts use sourceUrl instead of url.");
   });
 
-  it("accepts optional rating (1-5)", () => {
-    for (const rating of [1, 2, 3, 4, 5]) {
+  it("accepts optional rating (0.5-5 in 0.5 increments)", () => {
+    for (const rating of [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]) {
       const result = CreatePostSchema.parse({ ...validPost, rating });
       expect(result.rating).toBe(rating);
     }
   });
 
-  it("rejects rating outside 0-5 range", () => {
+  it("rejects rating outside 0-5 range or non-half steps", () => {
     expect(() =>
       CreatePostSchema.parse({ ...validPost, rating: -1 }),
     ).toThrow();
     expect(() => CreatePostSchema.parse({ ...validPost, rating: 6 })).toThrow();
+    expect(() =>
+      CreatePostSchema.parse({ ...validPost, rating: 4.2 }),
+    ).toThrow();
+    expect(() =>
+      CreatePostSchema.parse({ ...validPost, rating: 0.25 }),
+    ).toThrow();
   });
 
   it("accepts rating 0 (transforms to undefined)", () => {

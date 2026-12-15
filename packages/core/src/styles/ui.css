@@ -4607,10 +4607,24 @@
 
   .post-rating {
     display: flex;
-    gap: 1px;
+    align-items: center;
+    gap: 2px;
     margin-top: 6px;
     font-size: var(--type-ui-meta);
     line-height: 1;
+  }
+
+  .post-star-filled,
+  .post-star-half,
+  .post-star-empty {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .post-star-icon {
+    width: 1.05em;
+    height: 1.05em;
+    display: block;
   }
 
   .post-star-filled {
@@ -4619,6 +4633,14 @@
 
   .post-star-empty {
     color: var(--site-divider);
+  }
+
+  .post-star-half-bg {
+    fill: var(--site-divider);
+  }
+
+  .post-star-half-fg {
+    fill: oklch(0.75 0.15 70);
   }
 
   .post-menu-actions {

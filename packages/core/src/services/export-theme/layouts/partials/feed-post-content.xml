@@ -193,11 +193,14 @@
 
 {{- /* --- Star rating --- */ -}}
 {{- with $post.Params.rating -}}
-  {{- $r := int . -}}
+  {{- $r := float . -}}
   {{- if gt $r 0 -}}
-    {{- $filled := strings.Repeat $r "★" -}}
-    {{- $empty := strings.Repeat (sub 5 $r) "☆" -}}
-    {{- $parts = $parts | append (printf "<p>%s%s %d/5</p>" $filled $empty $r) -}}
+    {{- $full := int (math.Floor $r) -}}
+    {{- $hasHalf := gt (sub $r (float $full)) 0.0 -}}
+    {{- $empty := sub 5 (cond $hasHalf (add $full 1) $full) -}}
+    {{- $filled := printf "%s%s" (strings.Repeat $full "★") (cond $hasHalf "½" "") -}}
+    {{- $rest := strings.Repeat $empty "☆" -}}
+    {{- $parts = $parts | append (printf "<p>%s%s %v/5</p>" $filled $rest .) -}}
   {{- end -}}
 {{- end -}}
 

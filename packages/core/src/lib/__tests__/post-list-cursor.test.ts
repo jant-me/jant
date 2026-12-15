@@ -42,11 +42,17 @@ describe("post list cursor", () => {
   it("stays short enough for a URL at the widest tuple", () => {
     const cursor = encodePostListCursor("rating_desc:thread_updated:pinned", [
       1706000000,
-      5,
+      4.5,
       1706000000,
       POST_ID,
     ]);
     expect(cursor.length).toBeLessThan(200);
+    expect(
+      decodePostListCursor(cursor, {
+        mode: "rating_desc:thread_updated:pinned",
+        kinds: ["number", "rating", "number", "id"],
+      }),
+    ).toEqual([1706000000, 4.5, 1706000000, POST_ID]);
   });
 
   it("rejects a cursor that can't be read", () => {

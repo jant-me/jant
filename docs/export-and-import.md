@@ -164,7 +164,7 @@ Post files: `content/<slug>/_index.md` for a Thread's root, and `content/<root>/
 | `link_url`                  | both  | Link posts: the link                                                                                          |
 | `source_name`, `source_url` | both  | Quotes: the attribution                                                                                       |
 | `quote_text`                | both  | Quotes: the quoted text                                                                                       |
-| `rating`                    | both  | `1` to `5`                                                                                                    |
+| `rating`                    | both  | `0.5` to `5` in `0.5` increments                                                                              |
 | `featured_at`, `pinned_at`  | both  | RFC 3339 in UTC                                                                                               |
 | `media`                     | both  | Attachments in order; see the next table                                                                      |
 | `aliases`                   | root  | Hugo alias pages: the root's custom URLs and every reply's slug                                               |

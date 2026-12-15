@@ -1,0 +1,1 @@
+ALTER TABLE "post" ALTER COLUMN "rating" SET DATA TYPE real;

@@ -166,7 +166,7 @@ Hugo 将各栏目 feed 生成为 `index.xml`，而非 Jant 的 `/feed` 路径。
 | `link_url`                  | 都有 | 链接帖子的链接                                                                                     |
 | `source_name`、`source_url` | 都有 | 引用的出处                                                                                         |
 | `quote_text`                | 都有 | 引用的原文                                                                                         |
-| `rating`                    | 都有 | `1` 到 `5`                                                                                         |
+| `rating`                    | 都有 | `0.5` 到 `5`（`0.5` 步进）                                                                         |
 | `featured_at`、`pinned_at`  | 都有 | UTC 的 RFC 3339                                                                                    |
 | `media`                     | 都有 | 按顺序的附件，见下表                                                                               |
 | `aliases`                   | root | Hugo 的别名页：root 的自定义 URL 和每条回复的 slug                                                 |

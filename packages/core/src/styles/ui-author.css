@@ -1367,7 +1367,7 @@
   .compose-star-rating {
     display: flex;
     flex-shrink: 0;
-    gap: 4px;
+    gap: 8px;
     align-items: center;
     padding: 4px 20px 6px;
     animation: compose-fade-up 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -1379,26 +1379,81 @@
     }
   }
 
+  .compose-star-track {
+    display: inline-flex;
+    align-items: center;
+    touch-action: none;
+    user-select: none;
+  }
+
   .compose-star {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
     border: none;
     background: transparent;
     cursor: pointer;
     padding: 2px;
-    font-size: var(--type-secondary);
     color: var(--site-divider);
-    transition: all 0.15s ease;
+    transition:
+      transform 0.14s ease,
+      color 0.14s ease,
+      opacity 0.14s ease;
     line-height: 1;
+  }
+
+  @media (pointer: coarse) {
+    .compose-star {
+      width: 30px;
+      height: 30px;
+    }
+  }
+
+  .compose-star-icon {
+    width: 22px;
+    height: 22px;
+    display: block;
+    pointer-events: none;
+  }
+
+  @media (pointer: coarse) {
+    .compose-star-icon {
+      width: 26px;
+      height: 26px;
+    }
   }
 
   .compose-star-filled {
     color: oklch(0.75 0.15 70);
-    transform: scale(1.1);
+  }
+
+  .compose-star-half-bg {
+    fill: var(--site-divider);
+  }
+
+  .compose-star-half-fg {
+    fill: oklch(0.75 0.15 70);
+  }
+
+  .compose-star-hover {
+    transform: scale(1.12);
+  }
+
+  .compose-star-preview {
+    opacity: 0.78;
   }
 
   .compose-star-label {
     font-size: var(--type-ui-micro);
+    font-variant-numeric: tabular-nums;
     color: var(--site-text-secondary);
-    margin-left: 4px;
+    min-width: 2.6em;
+  }
+
+  .compose-star-label-preview {
+    opacity: 0.65;
   }
 
   /* Plain background, no top fade: nothing scrolls underneath it any more —

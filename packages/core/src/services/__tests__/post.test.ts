@@ -339,7 +339,27 @@ describe("PostService", () => {
           bodyMarkdown: "test",
           rating: 6,
         }),
-      ).rejects.toThrow("Rating must be an integer between 1 and 5.");
+      ).rejects.toThrow("Rating must be between 0.5 and 5 in 0.5 increments.");
+
+      await expect(
+        postService.create({
+          format: "note",
+          bodyMarkdown: "test",
+          rating: 4.3,
+        }),
+      ).rejects.toThrow("Rating must be between 0.5 and 5 in 0.5 increments.");
+    });
+
+    it("stores and updates half-star ratings", async () => {
+      const created = await postService.create({
+        format: "note",
+        bodyMarkdown: "great film",
+        rating: 4.5,
+      });
+      expect(created.rating).toBe(4.5);
+
+      const updated = await postService.update(created.id, { rating: 3.5 });
+      expect(updated?.rating).toBe(3.5);
     });
 
     it("rejects unsupported post formats", async () => {

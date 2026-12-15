@@ -753,7 +753,7 @@ describe("migration integrity", () => {
         .all() as string[];
       return [
         create
-          .replace("CREATE TABLE `post`", "CREATE TABLE `__new_post`")
+          .replace(/CREATE TABLE [`"]post[`"]/, "CREATE TABLE `__new_post`")
           .replaceAll('"post".', '"__new_post".'),
         `INSERT INTO \`__new_post\`(${columns}) SELECT ${columns} FROM \`post\`;`,
         "DROP TABLE `post`;",
@@ -764,7 +764,10 @@ describe("migration integrity", () => {
 
     function pointSelfReferencesAtCopy([create, ...rest]: string[]) {
       return [
-        create!.replaceAll("REFERENCES `post`", "REFERENCES `__new_post`"),
+        create!.replaceAll(
+          /REFERENCES [`"]post[`"]/g,
+          "REFERENCES `__new_post`",
+        ),
         "CREATE UNIQUE INDEX `__new_uq_post_site_id_id` ON `__new_post` (`site_id`,`id`);",
         ...rest,
         "DROP INDEX `__new_uq_post_site_id_id`;",

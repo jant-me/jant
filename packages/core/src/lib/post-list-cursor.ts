@@ -40,7 +40,7 @@ const MODE_MESSAGE =
   "This cursor is from a list in a different order. Leave cursor out to start from the first page.";
 
 /** What one position of the key tuple holds. */
-export type PostListCursorKeyKind = "number" | "id";
+export type PostListCursorKeyKind = "number" | "rating" | "id";
 
 /** One sort-key value: a Unix timestamp, a rating, a pin, or the post ID. */
 export type PostListCursorValue = number | string;
@@ -88,9 +88,18 @@ function matchesKind(
   kind: PostListCursorKeyKind,
   idPrefix: IdPrefix,
 ): value is PostListCursorValue {
-  return kind === "number"
-    ? Number.isSafeInteger(value)
-    : typeof value === "string" && isTypeId(value, idPrefix);
+  if (kind === "number") {
+    return Number.isSafeInteger(value);
+  }
+  if (kind === "rating") {
+    return (
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      (value === -1 ||
+        (value >= 0.5 && value <= 5 && Number.isInteger(value * 2)))
+    );
+  }
+  return typeof value === "string" && isTypeId(value, idPrefix);
 }
 
 /**

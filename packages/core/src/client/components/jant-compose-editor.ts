@@ -8,7 +8,7 @@
  * Light DOM only — BaseCoat and Tailwind classes apply directly.
  */
 
-import { LitElement, html, nothing } from "lit";
+import { LitElement, html, svg, nothing } from "lit";
 import type { TemplateResult } from "lit";
 import { classMap } from "lit/directives/class-map.js";
 import { ifDefined } from "lit/directives/if-defined.js";
@@ -205,6 +205,7 @@ export class JantComposeEditor extends LitElement {
     _quoteText: { state: true },
     _quoteAuthor: { state: true },
     _rating: { state: true },
+    _hoverRating: { state: true },
     _showTitle: { state: true },
     _showRating: { state: true },
     _attachedTexts: { state: true },
@@ -254,6 +255,7 @@ export class JantComposeEditor extends LitElement {
   declare _quoteText: string;
   declare _quoteAuthor: string;
   declare _rating: number;
+  declare _hoverRating: number | null;
   declare _showTitle: boolean;
   declare _showRating: boolean;
   declare _attachedTexts: AttachedTextItem[];
@@ -268,6 +270,9 @@ export class JantComposeEditor extends LitElement {
 
   private _editor: Editor | null = null;
   private _fileInput: HTMLInputElement | null = null;
+  private _isDraggingRating = false;
+  private _draggedRating = false;
+  private _dragStartX = 0;
   private _lastFocusedField: HTMLTextAreaElement | HTMLInputElement | null =
     null;
   private _lastEditorSelection: ComposeEditorSelection | null = null;
@@ -327,6 +332,7 @@ export class JantComposeEditor extends LitElement {
     this._quoteText = "";
     this._quoteAuthor = "";
     this._rating = 0;
+    this._hoverRating = null;
     this._showTitle = true;
     this._showRating = false;
     this._attachedTexts = [];
@@ -924,6 +930,9 @@ export class JantComposeEditor extends LitElement {
     this._quoteText = "";
     this._quoteAuthor = "";
     this._rating = 0;
+    this._hoverRating = null;
+    this._isDraggingRating = false;
+    this._draggedRating = false;
     this._showRating = false;
     this._attachedTexts = [];
     // Revoke preview URLs before clearing
@@ -1885,8 +1894,135 @@ export class JantComposeEditor extends LitElement {
   };
 
   private _setRating(star: number) {
-    this._rating = this._rating === star ? 0 : star;
+    const next = this._rating === star ? 0 : star;
+    this._rating = next;
+    if (next === 0) {
+      this._hoverRating = null;
+    }
   }
+
+  private _ratingFromStarPointer(
+    star: number,
+    clientX: number,
+    el: HTMLElement,
+  ): number {
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0) return star;
+    return clientX - rect.left < rect.width / 2 ? star - 0.5 : star;
+  }
+
+  private _ratingFromTrackPointer(clientX: number, track: HTMLElement): number {
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return this._rating;
+    const ratio = (clientX - rect.left) / rect.width;
+    if (ratio <= 0.04) return 0;
+    return Math.min(5, Math.max(0.5, Math.ceil(ratio * 10) / 2));
+  }
+
+  private _onStarPointerMove(star: number, e: PointerEvent) {
+    if (this._isDraggingRating || e.pointerType !== "mouse") return;
+    this._hoverRating = this._ratingFromStarPointer(
+      star,
+      e.clientX,
+      e.currentTarget as HTMLElement,
+    );
+  }
+
+  private _onStarClick(star: number, e: MouseEvent) {
+    if (this._draggedRating) {
+      this._draggedRating = false;
+      return;
+    }
+    const el = e.currentTarget as HTMLElement;
+    const rect = el.getBoundingClientRect();
+    const value =
+      e.detail === 0 || rect.width <= 0
+        ? star
+        : this._ratingFromStarPointer(star, e.clientX, el);
+    this._setRating(value);
+  }
+
+  private _onRatingTrackPointerDown = (e: PointerEvent) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    this._isDraggingRating = true;
+    this._draggedRating = false;
+    this._dragStartX = e.clientX;
+  };
+
+  private _onRatingTrackPointerMove = (e: PointerEvent) => {
+    if (!this._isDraggingRating) return;
+    if (e.pointerType === "mouse" && e.buttons === 0) {
+      this._isDraggingRating = false;
+      this._draggedRating = false;
+      this._hoverRating = null;
+      return;
+    }
+    const track = e.currentTarget as HTMLElement;
+    if (!this._draggedRating) {
+      if (Math.abs(e.clientX - this._dragStartX) < 6) return;
+      this._draggedRating = true;
+      try {
+        track.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture errors in synthetic/test environments.
+      }
+    }
+    this._hoverRating = this._ratingFromTrackPointer(e.clientX, track);
+  };
+
+  private _onRatingTrackPointerUp = (e: PointerEvent) => {
+    if (!this._isDraggingRating) return;
+    const track = e.currentTarget as HTMLElement;
+    const wasDragged = this._draggedRating;
+    this._isDraggingRating = false;
+    if (wasDragged) {
+      try {
+        if (track.hasPointerCapture(e.pointerId)) {
+          track.releasePointerCapture(e.pointerId);
+        }
+      } catch {
+        // Ignore release errors.
+      }
+      if (this._hoverRating !== null) {
+        this._rating = this._hoverRating;
+      }
+      this._hoverRating = null;
+      // Clear after any trailing synthetic click following pointerup.
+      setTimeout(() => {
+        this._draggedRating = false;
+      }, 0);
+    }
+  };
+
+  private _onRatingTrackPointerCancel = () => {
+    this._isDraggingRating = false;
+    this._draggedRating = false;
+    this._hoverRating = null;
+  };
+
+  private _onRatingTrackPointerLeave = () => {
+    if (!this._draggedRating) {
+      this._isDraggingRating = false;
+      this._hoverRating = null;
+    }
+  };
+
+  private _onRatingTrackKeydown = (e: KeyboardEvent) => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault();
+      this._rating = Math.min(5, Math.round((this._rating + 0.5) * 2) / 2);
+      this._hoverRating = null;
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault();
+      this._rating = Math.max(0, Math.round((this._rating - 0.5) * 2) / 2);
+      this._hoverRating = null;
+    } else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") {
+      e.preventDefault();
+      this._rating = 0;
+      this._hoverRating = null;
+    }
+  };
 
   /**
    * Where a pasted or dropped image lands: inline in the body, or in the
@@ -2535,25 +2671,74 @@ export class JantComposeEditor extends LitElement {
   private _renderStarRating() {
     if (!this._showRating) return nothing;
     const stars = [1, 2, 3, 4, 5];
+    const displayRating =
+      this._hoverRating !== null ? this._hoverRating : this._rating;
+    const isPreview =
+      this._hoverRating !== null && this._hoverRating !== this._rating;
+    const starFullPath =
+      "M12 2.25l2.92 5.91 6.53.95-4.72 4.6 1.11 6.5L12 17.14l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.25z";
+    const starHalfPath =
+      "M12 2.25L9.08 8.16 2.55 9.11 7.27 13.71 6.16 20.21 12 17.14Z";
     return html`
       <div class="compose-star-rating">
-        ${stars.map(
-          (n) => html`
-            <button
-              type="button"
-              class=${classMap({
-                "compose-star": true,
-                "compose-star-filled": this._rating >= n,
-              })}
-              @click=${() => this._setRating(n)}
-            >
-              ★
-            </button>
-          `,
-        )}
+        <div
+          class="compose-star-track"
+          @pointerdown=${this._onRatingTrackPointerDown}
+          @pointermove=${this._onRatingTrackPointerMove}
+          @pointerup=${this._onRatingTrackPointerUp}
+          @pointercancel=${this._onRatingTrackPointerCancel}
+          @pointerleave=${this._onRatingTrackPointerLeave}
+          @keydown=${this._onRatingTrackKeydown}
+        >
+          ${stars.map((n) => {
+            const isFilled = displayRating >= n;
+            const isHalf = !isFilled && displayRating >= n - 0.5;
+            const isHoveredStar =
+              this._hoverRating !== null &&
+              this._hoverRating > n - 1 &&
+              this._hoverRating <= n;
+            return html`
+              <button
+                type="button"
+                class=${classMap({
+                  "compose-star": true,
+                  "compose-star-filled": isFilled,
+                  "compose-star-half": isHalf,
+                  "compose-star-hover": isHoveredStar,
+                  "compose-star-preview": isPreview && (isFilled || isHalf),
+                })}
+                aria-label=${`${n} / 5`}
+                @pointermove=${(e: PointerEvent) =>
+                  this._onStarPointerMove(n, e)}
+                @click=${(e: MouseEvent) => this._onStarClick(n, e)}
+              >
+                <svg
+                  class="compose-star-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  ${
+                    isHalf
+                      ? svg`
+                        <path class="compose-star-half-bg" d=${starFullPath} />
+                        <path class="compose-star-half-fg" d=${starHalfPath} />
+                      `
+                      : svg`<path d=${starFullPath} fill="currentColor" />`
+                  }
+                </svg>
+              </button>
+            `;
+          })}
+        </div>
         ${
-          this._rating > 0
-            ? html`<span class="compose-star-label">${this._rating}/5</span>`
+          displayRating > 0
+            ? html`<span
+                class=${classMap({
+                  "compose-star-label": true,
+                  "compose-star-label-preview": isPreview,
+                })}
+                >${displayRating}/5</span
+              >`
             : nothing
         }
       </div>

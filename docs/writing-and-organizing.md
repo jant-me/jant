@@ -1,6 +1,6 @@
 # Writing and organizing
 
-Jant has one content unit: the post. A post uses one of three formats (Note, Link, or Quote) and can include attachments and a 1–5 rating. Posts chained sequentially form a Thread; Threads grouped by topic form a Collection.
+Jant has one content unit: the post. A post uses one of three formats (Note, Link, or Quote) and can include attachments and a 0.5–5 rating. Posts chained sequentially form a Thread; Threads grouped by topic form a Collection.
 
 ## Post formats
 
@@ -31,7 +31,7 @@ Posts support attachments, which can be reordered by dragging:
 
 ## Ratings
 
-A post can carry an optional 1–5 rating for books, films, albums, or other rated items. Ratings appear on both post pages and list views.
+A post can carry an optional 0.5–5 rating (in half-star increments) for books, films, albums, or other rated items. Ratings appear on both post pages and list views.
 
 ## Publish settings
 

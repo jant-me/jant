@@ -10,7 +10,7 @@ Live demo: [demo.jant.me](https://demo.jant.me). Open [Sign in](https://demo.jan
 
 ## Content model
 
-Everything in Jant is a post. A post can be a Note (your own writing), a Link (a shared URL with optional commentary), or a Quote (cited text with optional author and source). Titles are optional. Posts can carry media or text attachments and a 1–5 rating.
+Everything in Jant is a post. A post can be a Note (your own writing), a Link (a shared URL with optional commentary), or a Quote (cited text with optional author and source). Titles are optional. Posts can carry media or text attachments and a 0.5–5 rating.
 
 Posts can be chained sequentially into a Thread or grouped by topic into Collections. Each Collection has its own page and feed. See [Writing and organizing](writing-and-organizing.md).
 

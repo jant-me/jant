@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   integer,
+  real,
   boolean,
   timestamp,
   primaryKey,
@@ -202,7 +203,7 @@ export const posts = pgTable(
           setweight(to_tsvector('simple', coalesce("quote_text", '')), 'B') ||
           setweight(to_tsvector('simple', coalesce("body_text", '')), 'C')`,
     ),
-    rating: integer("rating"),
+    rating: real("rating"),
     previewImageKey: text("preview_image_key"),
     previewKind: text("preview_kind"),
     previewProvider: text("preview_provider"),

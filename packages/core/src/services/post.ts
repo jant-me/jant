@@ -1079,11 +1079,16 @@ function ensurePostRating(
     return null;
   }
 
-  if (Number.isInteger(value) && value >= 1 && value <= 5) {
+  if (
+    Number.isFinite(value) &&
+    value >= 0.5 &&
+    value <= 5 &&
+    Number.isInteger(value * 2)
+  ) {
     return value;
   }
 
-  throw new ErrorCtor("Rating must be an integer between 1 and 5.");
+  throw new ErrorCtor("Rating must be between 0.5 and 5 in 0.5 increments.");
 }
 
 /**
@@ -1830,6 +1835,11 @@ export function createPostService(
       direction,
       kind: "number",
     });
+    const ratingKey = (expr: SQL, direction: "asc" | "desc"): ListSortKey => ({
+      expr: sql<number>`coalesce(${expr}, -1)`.mapWith(Number),
+      direction,
+      kind: "rating",
+    });
     const idKey = (direction: "asc" | "desc"): ListSortKey => ({
       expr: sql<string>`${posts.id}`,
       direction,
@@ -1846,10 +1856,10 @@ export function createPostService(
       case "oldest":
         return [...pinnedKeys, numberKey(time, "asc"), idKey("asc")];
       case "rating_desc":
-        // Ratings run 1 to 5, so -1 puts unrated Posts after every rated one.
+        // Ratings run 0.5 to 5, so -1 puts unrated Posts after every rated one.
         return [
           ...pinnedKeys,
-          numberKey(sql`${posts.rating}`, "desc"),
+          ratingKey(sql`${posts.rating}`, "desc"),
           numberKey(time, "desc"),
           idKey("desc"),
         ];
@@ -1882,6 +1892,15 @@ export function createPostService(
       const value = fields[`k${index}`];
       if (key.kind === "number") {
         if (typeof value === "number" && Number.isSafeInteger(value)) {
+          return value;
+        }
+      } else if (key.kind === "rating") {
+        if (
+          typeof value === "number" &&
+          Number.isFinite(value) &&
+          (value === -1 ||
+            (value >= 0.5 && value <= 5 && Number.isInteger(value * 2)))
+        ) {
           return value;
         }
       } else if (typeof value === "string") {
@@ -2254,7 +2273,11 @@ export function createPostService(
         case "rating_desc":
           return [
             pinned,
-            numberKey(sortedThreads.ratingValue, "desc"),
+            {
+              expr: sql<number>`${sortedThreads.ratingValue}`.mapWith(Number),
+              direction: "desc",
+              kind: "rating",
+            },
             activity,
             idKey("desc"),
           ];

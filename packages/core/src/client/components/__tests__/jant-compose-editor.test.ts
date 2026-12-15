@@ -915,6 +915,54 @@ describe("JantComposeEditor", () => {
     expect(el._rating).toBe(0);
   });
 
+  it("supports half-star pointer clicks and keyboard stepping", async () => {
+    const el = await createElement("note");
+    el._showRating = true;
+    await el.updateComplete;
+
+    const stars = el.querySelectorAll<HTMLButtonElement>(".compose-star");
+    const fifthStar = stars[4];
+    vi.spyOn(fifthStar, "getBoundingClientRect").mockReturnValue({
+      left: 100,
+      right: 126,
+      top: 0,
+      bottom: 26,
+      width: 26,
+      height: 26,
+      x: 100,
+      y: 0,
+      toJSON: () => ({}),
+    });
+
+    // Click left half of the 5th star -> 4.5
+    fifthStar.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, clientX: 104, detail: 1 }),
+    );
+    await el.updateComplete;
+    expect(el._rating).toBe(4.5);
+    expect(el.querySelector(".compose-star-label")?.textContent).toContain(
+      "4.5/5",
+    );
+    expect(fifthStar.classList.contains("compose-star-half")).toBe(true);
+
+    // ArrowRight increments by 0.5 to 5, ArrowLeft decrements back to 4.5
+    const track = requireElement(
+      el.querySelector<HTMLElement>(".compose-star-track"),
+      "expected star track",
+    );
+    track.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+    );
+    await el.updateComplete;
+    expect(el._rating).toBe(5);
+
+    track.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }),
+    );
+    await el.updateComplete;
+    expect(el._rating).toBe(4.5);
+  });
+
   it("dispatches attached panel open event and creates new item", async () => {
     const el = await createElement("note");
 

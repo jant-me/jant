@@ -264,9 +264,12 @@ function renderPlainTextHtml(text: string): string {
  * Render a star rating as HTML for feed content.
  */
 function renderRatingHtml(rating: number): string {
-  const filled = "★".repeat(rating);
-  const empty = "☆".repeat(5 - rating);
-  return `<p>${filled}${empty} ${rating}/5</p>`;
+  const full = Math.floor(rating);
+  const hasHalf = rating % 1 !== 0;
+  const empty = Math.max(0, 5 - full - (hasHalf ? 1 : 0));
+  const filled = "★".repeat(full) + (hasHalf ? "½" : "");
+  const rest = "☆".repeat(empty);
+  return `<p>${filled}${rest} ${rating}/5</p>`;
 }
 
 /**

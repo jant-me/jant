@@ -46,13 +46,14 @@
     {{- $first := $post.Date.Unix -}}
     {{- $rated := ne $params.rating nil -}}
     {{- $rating := 0 -}}
-    {{- if $rated -}}{{- $rating = int $params.rating -}}{{- end -}}
+    {{- if $rated -}}{{- $rating = int (math.Round (mul (float $params.rating) 2)) -}}{{- end -}}
     {{- range $post.Pages -}}
       {{- if eq (.Params.status | default "published") "published" -}}
         {{- if lt .Date.Unix $first -}}{{- $first = .Date.Unix -}}{{- end -}}
         {{- if ne .Params.rating nil -}}
           {{- $rated = true -}}
-          {{- if gt (int .Params.rating) $rating -}}{{- $rating = int .Params.rating -}}{{- end -}}
+          {{- $replyRating := int (math.Round (mul (float .Params.rating) 2)) -}}
+          {{- if gt $replyRating $rating -}}{{- $rating = $replyRating -}}{{- end -}}
         {{- end -}}
       {{- end -}}
     {{- end -}}

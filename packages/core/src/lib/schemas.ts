@@ -156,10 +156,25 @@ function sanitizeNullableUpdateUrl() {
     .optional();
 }
 
+/** Whether a number is a valid half-step rating (`0.5`–`5`, or `0` to clear). */
+function isValidRatingStep(value: number): boolean {
+  return (
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 5 &&
+    Number.isInteger(value * 2)
+  );
+}
+
 /** Preserve omitted ratings and normalize explicit clears to null on update. */
 function createNullableUpdateRatingSchema() {
   return z
-    .union([z.number().int().min(0).max(5), z.null()])
+    .union([
+      z.number().min(0).max(5).refine(isValidRatingStep, {
+        message: "Rating must be in 0.5 increments between 0.5 and 5",
+      }),
+      z.null(),
+    ])
     .optional()
     .transform((value) => (value === 0 ? null : value));
 }
@@ -268,13 +283,15 @@ export const CreatableCustomUrlTargetTypeSchema = z.enum([
 ]);
 
 /**
- * Rating schema (1-5 integer)
+ * Rating schema (0.5-5 in 0.5 increments, 0 clears)
  */
 export const RatingSchema = z
   .number()
-  .int()
   .min(0)
   .max(5)
+  .refine(isValidRatingStep, {
+    message: "Rating must be in 0.5 increments between 0.5 and 5",
+  })
   .optional()
   .transform((v) => (v === 0 ? undefined : v));
 
