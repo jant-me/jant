@@ -13,7 +13,7 @@ import { z } from "zod";
 import type { Bindings } from "../../types.js";
 import type { AppVariables } from "../../types/app-context.js";
 import { sse, dsRedirect, dsToast } from "../../lib/sse.js";
-import { getI18n, isLocale } from "../../i18n/index.js";
+import { getI18n, I18nProvider, isLocale } from "../../i18n/index.js";
 import { renderPublicPage } from "../../lib/render.js";
 import { getNavigationData } from "../../lib/navigation.js";
 import { buildPageTitle } from "../../lib/page-title.js";
@@ -76,6 +76,7 @@ import {
   statsReferrerName,
 } from "../../ui/dash/settings/StatsContent.js";
 import { PublishingContent } from "../../ui/dash/settings/PublishingContent.js";
+import { PublishingShareCard } from "../../ui/dash/settings/PublishingShareCard.js";
 import { WanderContent } from "../../ui/dash/settings/WanderContent.js";
 import {
   WANDER_ACCESS_MODES,
@@ -89,6 +90,7 @@ import {
 } from "../../services/stats.js";
 import { formatDayKey, formatHourKey } from "../../lib/view-counting.js";
 import { now } from "../../lib/time.js";
+import { buildPublishingShareCard } from "../../lib/publishing-share-card.js";
 import { toAbsoluteSiteUrl, toPublicPath } from "../../lib/url.js";
 import {
   ContentLanguageSchema,
@@ -527,6 +529,33 @@ settingsRoutes.get("/publishing", async (c) => {
       </>
     ),
   });
+});
+
+/**
+ * The card "Share as image" captures on the publishing stats page: the
+ * year the page shows, in the author's language. Behind the same sign-in as
+ * the page, since it counts private posts too.
+ */
+settingsRoutes.get("/publishing/card", async (c) => {
+  const { appConfig, services } = c.var;
+  const { year } = publishingQuery.parse(c.req.query());
+  const report = await services.publishing.getReport({
+    year,
+    timeZone: appConfig.timeZone,
+    at: now(),
+  });
+  const card = buildPublishingShareCard(report, {
+    siteName: appConfig.siteName,
+    siteAvatar: appConfig.siteAvatar,
+    siteOrigin: appConfig.siteOrigin || new URL(c.req.url).origin,
+    sitePathPrefix: appConfig.sitePathPrefix,
+  });
+  c.header("Cache-Control", "private, no-store");
+  return c.html(
+    <I18nProvider c={c}>
+      <PublishingShareCard card={card} />
+    </I18nProvider>,
+  );
 });
 
 settingsRoutes.get("/stats", async (c) => {

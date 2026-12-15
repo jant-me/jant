@@ -1,6 +1,6 @@
 /**
- * Opens the "Share as image" dialog from a post menu, the author's or a
- * reader's.
+ * Opens the "Share as image" dialog: from a post menu, the author's or a
+ * reader's, from the `/wander` trail, and from the publishing stats page.
  *
  * The dialog and snapdom ship in their own bundle, and their styles in their
  * own stylesheet. The menu starts loading both when it opens; picking the
@@ -140,7 +140,18 @@ export function warmShareImage(): void {
   }, 0);
 }
 
-async function openShareDialog(
+/**
+ * Show the share dialog for any card the server renders.
+ *
+ * @param fetchCard - Fetches the card's markup; asked again on "Try again"
+ * @param returnFocus - Element to focus again when the dialog closes
+ *
+ * @example
+ * ```ts
+ * void openShareDialog(() => fetch(url).then((r) => r.text()), button);
+ * ```
+ */
+export async function openShareDialog(
   fetchCard: () => Promise<string>,
   returnFocus?: HTMLElement | null,
 ): Promise<void> {

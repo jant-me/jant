@@ -72,6 +72,7 @@ const PAGE_ENTRIES: ReadonlyArray<{
       "jant-config-editor",
       "jant-repo-picker",
       "[data-wander-settings]",
+      "[data-publishing-share]",
     ].join(", "),
     load: ensureSettings,
   },

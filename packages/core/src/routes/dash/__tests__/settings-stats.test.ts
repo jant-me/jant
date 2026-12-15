@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { createTestApp } from "../../../__tests__/helpers/app.js";
+import { createI18n } from "../../../i18n/i18n.js";
 import { settingsRoutes } from "../settings.js";
 import type { ViewCountEntry } from "../../../lib/view-buffer.js";
 import {
@@ -27,11 +28,26 @@ function dayLabel(day: string): string {
   }).format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, date ?? 1)));
 }
 
-function createApp(options: { demoMode?: boolean } = {}) {
+function createApp(
+  options: {
+    demoMode?: boolean;
+    sitePathPrefix?: string;
+    locale?: "en" | "zh-Hans" | "zh-Hant";
+  } = {},
+) {
   const test = createTestApp({
     authenticated: true,
     demoMode: options.demoMode,
+    sitePathPrefix: options.sitePathPrefix,
   });
+  if (options.locale) {
+    const i18n = createI18n(options.locale);
+    test.app.use("/settings/*", async (c, next) => {
+      c.set("lang", options.locale!);
+      c.set("i18n", i18n);
+      await next();
+    });
+  }
   test.app.route("/settings", settingsRoutes);
   return test;
 }
@@ -359,14 +375,112 @@ describe("GET /settings/publishing", () => {
     // The first year has no earlier one to go back to.
     expect(html).not.toContain('aria-label="Previous year"');
     expect(html).toContain('href="/settings/publishing?year=2025"');
+    expect(html).toContain(
+      'data-publishing-share="/settings/publishing/card?year=2024"',
+    );
   });
 
-  it("falls back to the current year for a year it cannot read", async () => {
+  it("falls back to the current year for a year it cannot read and hides share with no posts", async () => {
     const { app } = createApp();
     const res = await app.request("/settings/publishing?year=soon");
     expect(res.status).toBe(200);
     const html = await res.text();
     expect(html).toContain(`<strong>${TODAY.slice(0, 4)}</strong>`);
     expect(html).toContain("Nothing published yet.");
+    expect(html).not.toContain("data-publishing-share");
+  });
+});
+
+describe("GET /settings/publishing/card", () => {
+  it("renders a full past year's card with totals, calendar, formats, footer, and private cache headers", async () => {
+    const { app, services } = createApp({ sitePathPrefix: "/blog" });
+    await services.settings.set("SITE_NAME", "Field Notes");
+    await services.posts.create({
+      format: "note",
+      title: "Secret Private Title",
+      bodyMarkdown: "世界",
+      visibility: "private",
+      publishedAt: Date.UTC(2024, 1, 29, 12) / 1000,
+      status: "published",
+    });
+    await services.posts.create({
+      format: "quote",
+      quoteText: "Quiet tools last.",
+      title: "Author",
+      publishedAt: Date.UTC(2024, 1, 29, 13) / 1000,
+      status: "published",
+    });
+    await services.posts.create({
+      format: "note",
+      title: "Unpublished Draft",
+      bodyMarkdown: "Should not count",
+      status: "draft",
+    });
+
+    const res = await app.request("/settings/publishing/card?year=2024");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+
+    const html = await res.text();
+    expect(html).toContain('class="share-card share-card-publishing"');
+    expect(html).toContain("data-share-card");
+    expect(html).toContain('data-file-name="publishing-stats-2024"');
+    expect(html).toContain('<h2 class="share-publishing-year">2024</h2>');
+    // Private post + quote: 2 posts, 8 words (Secret Private Title + 世界 = 5, Quiet tools last = 3), 1 active day.
+    expect(html).toContain("<dt>Posts</dt><dd>2</dd>");
+    expect(html).toContain("<dt>Words</dt><dd>8</dd>");
+    expect(html).toContain("<dt>Days published</dt><dd>1</dd>");
+    expect(html).toContain(
+      '<span>Titled notes</span><span class="share-publishing-count">1</span>',
+    );
+    expect(html).toContain(
+      '<span>Quotes</span><span class="share-publishing-count">1</span>',
+    );
+    // Counts private posts without leaking any post titles or bodies.
+    expect(html).not.toContain("Secret Private Title");
+    expect(html).not.toContain("Quiet tools last.");
+    expect(html).not.toContain("Unpublished Draft");
+    // Past leap year: all 366 days counted, none marked as future.
+    expect(html.match(/--intensity:/g)).toHaveLength(366);
+    expect(html).not.toContain("data-future");
+    // Footer carries site identity, prefixed address, and inline QR SVG.
+    expect(html).toContain('class="share-card-site">Field Notes<');
+    expect(html).toContain('class="share-card-address">localhost:3000/blog<');
+    expect(html).toMatch(/class="share-card-qr"><svg[^>]*viewBox=/);
+  });
+
+  it("marks days after today as future outlines in the current year and falls back on bad years", async () => {
+    const { app } = createApp();
+    const res = await app.request("/settings/publishing/card?year=soon");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    const currentYear = TODAY.slice(0, 4);
+    expect(html).toContain(
+      `<h2 class="share-publishing-year">${currentYear}</h2>`,
+    );
+    expect(html).toContain(`data-file-name="publishing-stats-${currentYear}"`);
+    // Unless today is December 31, at least one day in the year is still ahead.
+    if (!TODAY.endsWith("-12-31")) {
+      expect(html).toContain("data-future");
+    }
+  });
+
+  it("sets the card's language and month names from the author's locale", async () => {
+    const { app, services } = createApp({ locale: "zh-Hans" });
+    await services.posts.create({
+      format: "note",
+      title: "测试",
+      bodyMarkdown: "正文",
+      publishedAt: Date.UTC(2025, 5, 1, 12) / 1000,
+      status: "published",
+    });
+
+    const res = await app.request("/settings/publishing/card?year=2025");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('lang="zh-Hans"');
+    expect(html).toContain(">1月<");
+    expect(html).toContain(">7月<");
+    expect(html).toContain(">12月<");
   });
 });

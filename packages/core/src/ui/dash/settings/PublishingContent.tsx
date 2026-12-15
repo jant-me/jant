@@ -1,5 +1,8 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "../../../i18n/context.js";
+import { layoutPublishingCalendar } from "../../../lib/publishing-calendar.js";
+import { Icon } from "../../shared/Icon.js";
+import { getPublishingLabels } from "./publishing-labels.js";
 import type {
   PublishingCounts,
   PublishingFormat,
@@ -39,13 +42,9 @@ function utcDate(day: string): Date {
   return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, date ?? 1));
 }
 
-/** Monday-first weekday, 0 to 6. */
-function weekday(day: string): number {
-  return (utcDate(day).getUTCDay() + 6) % 7;
-}
-
 function CountsTable({ heading, rows }: { heading: string; rows: Row[] }) {
   const { i18n } = useLingui();
+  const labels = getPublishingLabels(i18n);
   const number = new Intl.NumberFormat(i18n.locale).format;
   const peakPosts = Math.max(0, ...rows.map((row) => row.posts));
   const peakWords = Math.max(0, ...rows.map((row) => row.words));
@@ -58,22 +57,8 @@ function CountsTable({ heading, rows }: { heading: string; rows: Row[] }) {
             <th scope="col">
               <span class="sr-only">{heading}</span>
             </th>
-            <th scope="col">
-              {i18n._(
-                msg({
-                  message: "Posts",
-                  comment: "@context: Number of published posts",
-                }),
-              )}
-            </th>
-            <th scope="col">
-              {i18n._(
-                msg({
-                  message: "Words",
-                  comment: "@context: Word count for published posts",
-                }),
-              )}
-            </th>
+            <th scope="col">{labels.posts}</th>
+            <th scope="col">{labels.words}</th>
           </tr>
         </thead>
         <tbody>
@@ -102,8 +87,6 @@ function CountsTable({ heading, rows }: { heading: string; rows: Row[] }) {
   );
 }
 
-const DAY_MS = 86400000;
-
 /**
  * A year of days, one column per week, Monday at the top. The year is drawn
  * as two halves, January to June and July to December, so a phone can stack
@@ -112,7 +95,7 @@ const DAY_MS = 86400000;
  */
 function Calendar({ report }: { report: PublishingReport }) {
   const { i18n } = useLingui();
-  const peak = Math.max(1, ...report.days.map((day) => day.posts));
+  const halves = layoutPublishingCalendar(report.year, report.days);
   const monthName = new Intl.DateTimeFormat(i18n.locale, {
     month: "short",
     timeZone: "UTC",
@@ -121,25 +104,6 @@ function Calendar({ report }: { report: PublishingReport }) {
     month: "short",
     day: "numeric",
     timeZone: "UTC",
-  });
-  const halves = [0, 6].map((firstMonth) => {
-    const start = Date.UTC(report.year, firstMonth, 1);
-    const length = (Date.UTC(report.year, firstMonth + 6, 1) - start) / DAY_MS;
-    const offset = weekday(
-      `${report.year}-${String(firstMonth + 1).padStart(2, "0")}-01`,
-    );
-    const columns = Math.ceil((offset + length) / 7);
-    // Each month's label starts over the week that holds its first day.
-    const monthStarts = Array.from({ length: 6 }, (_, month) => {
-      const index =
-        (Date.UTC(report.year, firstMonth + month, 1) - start) / DAY_MS;
-      return Math.floor((offset + index) / 7) + 1;
-    });
-    const days = report.days.filter((day) => {
-      const at = utcDate(day.date).getTime();
-      return at >= start && at < start + length * DAY_MS;
-    });
-    return { firstMonth, offset, columns, monthStarts, days };
   });
   return (
     <figure
@@ -150,35 +114,35 @@ function Calendar({ report }: { report: PublishingReport }) {
         {halves.map((half) => (
           <div style={`--columns:${half.columns}`}>
             <div class="publishing-months">
-              {half.monthStarts.map((start, month) => (
+              {half.months.map((month) => (
                 <span
-                  style={`grid-column:${start} / ${half.monthStarts[month + 1] ?? half.columns + 1}`}
+                  style={`grid-column:${month.columnStart} / ${month.columnEnd}`}
                 >
-                  {monthName.format(
-                    Date.UTC(report.year, half.firstMonth + month, 1),
-                  )}
+                  {monthName.format(month.date)}
                 </span>
               ))}
             </div>
             <div class="publishing-grid">
-              {half.days.map((day, index) => (
-                <span
-                  data-label={i18n._(
-                    msg({
-                      message:
-                        "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}",
-                      comment:
-                        "@context: Tooltip on one day of the publishing calendar; {date} is a date like Mar 14",
-                    }),
-                    {
-                      date: dayName.format(utcDate(day.date)),
-                      posts: day.posts,
-                      words: day.words,
-                    },
-                  )}
-                  style={`grid-row:${((index + half.offset) % 7) + 1};grid-column:${Math.floor((index + half.offset) / 7) + 1};--intensity:${day.posts ? 25 + (75 * day.posts) / peak : 0}%`}
-                />
-              ))}
+              {half.cells
+                .filter((cell) => cell.counted)
+                .map((cell) => (
+                  <span
+                    data-label={i18n._(
+                      msg({
+                        message:
+                          "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}",
+                        comment:
+                          "@context: Tooltip on one day of the publishing calendar; {date} is a date like Mar 14",
+                      }),
+                      {
+                        date: dayName.format(utcDate(cell.date)),
+                        posts: cell.posts,
+                        words: cell.words,
+                      },
+                    )}
+                    style={`grid-row:${cell.row};grid-column:${cell.column};--intensity:${cell.intensity}%`}
+                  />
+                ))}
             </div>
           </div>
         ))}
@@ -201,32 +165,7 @@ export function PublishingContent({ path, archivePath, report }: Props) {
   const yearHref = (year: number) => `${path}?year=${year}`;
   const archiveHref = (filters: Record<string, string>) =>
     `${archivePath}?${new URLSearchParams({ ...filters, year: String(report.year) })}`;
-  const formatLabels: Record<PublishingFormat, string> = {
-    titled: i18n._(
-      msg({
-        message: "Titled notes",
-        comment: "@context: Publishing stats row - notes that have a title",
-      }),
-    ),
-    untitled: i18n._(
-      msg({
-        message: "Untitled notes",
-        comment: "@context: Publishing stats row - notes without a title",
-      }),
-    ),
-    link: i18n._(
-      msg({
-        message: "Links",
-        comment: "@context: Publishing stats row - link posts",
-      }),
-    ),
-    quote: i18n._(
-      msg({
-        message: "Quotes",
-        comment: "@context: Publishing stats row - quote posts",
-      }),
-    ),
-  };
+  const labels = getPublishingLabels(i18n);
   const monthName = new Intl.DateTimeFormat(i18n.locale, {
     month: "short",
     timeZone: "UTC",
@@ -237,92 +176,79 @@ export function PublishingContent({ path, archivePath, report }: Props) {
   return (
     <div class="settings-stats">
       <header class="settings-stats-header">
-        <h1 class="settings-stats-title">
-          {i18n._(
-            msg({
-              message: "Publishing stats",
-              comment: "@context: Publishing stats page title",
-            }),
-          )}
-        </h1>
-        <nav
-          class="settings-stats-windows publishing-years"
-          aria-label={i18n._(
-            msg({
-              message: "Year",
-              comment:
-                "@context: Accessible name of the publishing stats year switcher",
-            }),
-          )}
-        >
-          {previous === null ? (
-            <span class="settings-stats-window" aria-hidden="true">
-              ‹
-            </span>
-          ) : (
-            <a
-              class="settings-stats-window"
-              href={yearHref(previous)}
-              aria-label={i18n._(
+        <h1 class="settings-stats-title">{labels.title}</h1>
+        <div class="publishing-controls">
+          <nav
+            class="settings-stats-windows publishing-years"
+            aria-label={i18n._(
+              msg({
+                message: "Year",
+                comment:
+                  "@context: Accessible name of the publishing stats year switcher",
+              }),
+            )}
+          >
+            {previous === null ? (
+              <span class="settings-stats-window" aria-hidden="true">
+                ‹
+              </span>
+            ) : (
+              <a
+                class="settings-stats-window"
+                href={yearHref(previous)}
+                aria-label={i18n._(
+                  msg({
+                    message: "Previous year",
+                    comment: "@context: Publishing stats year switcher button",
+                  }),
+                )}
+              >
+                ‹
+              </a>
+            )}
+            <strong>{report.year}</strong>
+            {next === null ? (
+              <span class="settings-stats-window" aria-hidden="true">
+                ›
+              </span>
+            ) : (
+              <a
+                class="settings-stats-window"
+                href={yearHref(next)}
+                aria-label={i18n._(
+                  msg({
+                    message: "Next year",
+                    comment: "@context: Publishing stats year switcher button",
+                  }),
+                )}
+              >
+                ›
+              </a>
+            )}
+          </nav>
+          {report.posts > 0 && (
+            <button
+              type="button"
+              class="btn-sm-ghost"
+              data-publishing-share={`${path}/card?year=${report.year}`}
+            >
+              <Icon name="image" />
+              {i18n._(
                 msg({
-                  message: "Previous year",
-                  comment: "@context: Publishing stats year switcher button",
+                  message: "Share as image",
+                  comment:
+                    "@context: Button on the publishing stats page that saves or shares the year's stats as a picture",
                 }),
               )}
-            >
-              ‹
-            </a>
+            </button>
           )}
-          <strong>{report.year}</strong>
-          {next === null ? (
-            <span class="settings-stats-window" aria-hidden="true">
-              ›
-            </span>
-          ) : (
-            <a
-              class="settings-stats-window"
-              href={yearHref(next)}
-              aria-label={i18n._(
-                msg({
-                  message: "Next year",
-                  comment: "@context: Publishing stats year switcher button",
-                }),
-              )}
-            >
-              ›
-            </a>
-          )}
-        </nav>
+        </div>
       </header>
       <dl class="publishing-totals">
         {[
-          [
-            i18n._(
-              msg({
-                message: "Posts",
-                comment: "@context: Number of published posts",
-              }),
-            ),
-            report.posts,
-          ] as const,
-          [
-            i18n._(
-              msg({
-                message: "Words",
-                comment: "@context: Word count for published posts",
-              }),
-            ),
-            report.words,
-          ] as const,
-          [
-            i18n._(
-              msg({
-                message: "Days published",
-                comment: "@context: Number of days with published posts",
-              }),
-            ),
-            report.activeDays,
-          ] as const,
+          [labels.posts, report.posts] as const,
+          [labels.words, report.words] as const,
+          [labels.activeDays, report.activeDays] as const,
         ].map(([name, value]) => (
           <div>
             <dt>{name}</dt>
@@ -343,7 +269,7 @@ export function PublishingContent({ path, archivePath, report }: Props) {
             )}
             rows={(["titled", "untitled", "link", "quote"] as const).map(
               (key) => ({
-                label: formatLabels[key],
+                label: labels.formats[key],
                 href: archiveHref(ARCHIVE_FILTERS[key]),
                 ...report.formats[key],
               }),

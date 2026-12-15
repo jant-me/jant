@@ -1807,6 +1807,9 @@
 }
 
 @layer components {
+  .publishing-controls {
+    @apply flex flex-wrap items-center gap-2;
+  }
   .publishing-years {
     @apply items-center;
   }

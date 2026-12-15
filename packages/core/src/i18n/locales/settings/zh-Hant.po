@@ -1098,7 +1098,7 @@ msgid "Data"
 msgstr "資料"
 
 #. @context: Number of days with published posts
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Days published"
 msgstr "發佈天數"
 
@@ -1756,7 +1756,7 @@ msgid "Link to your latest posts. Your homepage shows this feed."
 msgstr "連結到 Latest。首頁展示的就是這個列表。"
 
 #. @context: Publishing stats row - link posts
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Links"
 msgstr "連結"
 
@@ -2320,8 +2320,7 @@ msgid "Post notes by messaging a Telegram bot"
 msgstr "傳訊息給 Telegram 機器人即可發筆記"
 
 #. @context: Number of published posts
-#. @context: Number of published posts
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Posts"
 msgstr "篇數"
 
@@ -2379,7 +2378,7 @@ msgstr "已發佈"
 #. @context: Settings breadcrumb for publishing activity
 #. @context: Settings item for publishing activity
 #: src/routes/dash/settings.tsx
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 #: src/ui/dash/settings/SettingsRootContent.tsx
 msgid "Publishing stats"
 msgstr "發佈統計"
@@ -2410,7 +2409,7 @@ msgid "Quote"
 msgstr "引用"
 
 #. @context: Publishing stats row - quote posts
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Quotes"
 msgstr "引用"
 
@@ -2709,6 +2708,11 @@ msgstr "設定"
 #: src/routes/auth/setup.tsx
 msgid "Setup"
 msgstr "初始設定"
+
+#. @context: Button on the publishing stats page that saves or shares the year's stats as a picture
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Share as image"
+msgstr "分享為圖片"
 
 #. @context: Checkbox for showing the optional Jant credit link on the home page
 #: src/ui/dash/settings/GeneralContent.tsx
@@ -3150,7 +3154,7 @@ msgid "Title"
 msgstr "標題"
 
 #. @context: Publishing stats row - notes that have a title
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Titled notes"
 msgstr "有標題的筆記"
 
@@ -3285,7 +3289,7 @@ msgid "Unlisted"
 msgstr "Unlisted"
 
 #. @context: Publishing stats row - notes without a title
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Untitled notes"
 msgstr "無標題的筆記"
 
@@ -3519,8 +3523,7 @@ msgid "Window"
 msgstr "時間範圍"
 
 #. @context: Word count for published posts
-#. @context: Word count for published posts
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Words"
 msgstr "字數"
 
