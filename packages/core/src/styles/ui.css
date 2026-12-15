@@ -6233,7 +6233,9 @@
   .archive-chip-select.select [data-popover] [role="option"] {
     cursor: pointer;
     border-radius: 6px;
-    padding: 0.42rem 0.65rem;
+    /* Keep Basecoat's right padding for the selection checkmark. */
+    padding-block: 0.42rem;
+    padding-left: 0.65rem;
     font-size: var(--type-ui-hint);
     color: var(--site-text-secondary);
     transition:
