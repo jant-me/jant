@@ -2813,30 +2813,6 @@ msgstr "Something doesn't look right. Check the form and try again."
 msgid "Start writing"
 msgstr "Start writing"
 
-#. @context: Breadcrumb label
-#. @context: Settings item — view stats
-#. @context: Stats page title
-#: src/routes/dash/settings.tsx
-#: src/ui/dash/settings/SettingsRootContent.tsx
-#: src/ui/dash/settings/StatsContent.tsx
-msgid "Stats"
-msgstr "Stats"
-
-#. @context: Stats page body when counting is turned off
-#: src/ui/dash/settings/StatsContent.tsx
-msgid "Stats are off. Turn them on below to start counting."
-msgstr "Stats are off. Turn them on below to start counting."
-
-#. @context: Note under the stats checkbox when demo restrictions apply
-#: src/ui/dash/settings/StatsContent.tsx
-msgid "Stats settings are locked in demo mode."
-msgstr "Stats settings are locked in demo mode."
-
-#. @context: Error shown when changing the stats setting is blocked in demo mode
-#: src/routes/dash/settings.tsx
-msgid "Stats settings are locked in demo mode. Every visitor shares the demo site."
-msgstr "Stats settings are locked in demo mode. Every visitor shares the demo site."
-
 #. @context: How far along first-run setup is, shown beside the screen's name on a self-hosted install
 #: src/routes/auth/setup.tsx
 msgid "Step {current} of {total}"
@@ -3172,6 +3148,30 @@ msgstr "Tokens let you access the API from scripts, shortcuts, and other tools w
 msgid "Too many setup attempts. Wait a few minutes and try again."
 msgstr "Too many setup attempts. Wait a few minutes and try again."
 
+#. @context: Breadcrumb label
+#. @context: Settings item — view stats
+#. @context: Stats page title
+#: src/routes/dash/settings.tsx
+#: src/ui/dash/settings/SettingsRootContent.tsx
+#: src/ui/dash/settings/StatsContent.tsx
+msgid "Traffic stats"
+msgstr "Traffic stats"
+
+#. @context: Stats page body when counting is turned off
+#: src/ui/dash/settings/StatsContent.tsx
+msgid "Traffic stats are off. Turn them on below to start counting."
+msgstr "Traffic stats are off. Turn them on below to start counting."
+
+#. @context: Note under the stats checkbox when demo restrictions apply
+#: src/ui/dash/settings/StatsContent.tsx
+msgid "Traffic stats settings are locked in demo mode."
+msgstr "Traffic stats settings are locked in demo mode."
+
+#. @context: Error shown when changing the stats setting is blocked in demo mode
+#: src/routes/dash/settings.tsx
+msgid "Traffic stats settings are locked in demo mode. Every visitor shares the demo site."
+msgstr "Traffic stats settings are locked in demo mode. Every visitor shares the demo site."
+
 #. @context: GitHub sync picker — retry button
 #: src/routes/dash/settings.tsx
 msgid "Try again"
@@ -3200,8 +3200,8 @@ msgstr "Turn off multilingual content?"
 
 #. @context: Confirmation before turning off stats, which deletes the counts
 #: src/ui/dash/settings/StatsContent.tsx
-msgid "Turn off stats and delete every count? This can't be undone."
-msgstr "Turn off stats and delete every count? This can't be undone."
+msgid "Turn off traffic stats and delete all page view counts? This can't be undone."
+msgstr "Turn off traffic stats and delete all page view counts? This can't be undone."
 
 #. @context: Link in the multilingual section that opens the setup dialog
 #: src/ui/dash/settings/LanguageContent.tsx

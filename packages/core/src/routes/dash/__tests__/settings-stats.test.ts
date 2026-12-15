@@ -276,7 +276,7 @@ describe("GET /settings/stats", () => {
     await services.stats.setEnabled(false, { today: TODAY });
 
     const html = await (await app.request("/settings/stats")).text();
-    expect(html).toContain("Stats are off.");
+    expect(html).toContain("Traffic stats are off.");
     expect(html).not.toContain("views today");
   });
 });

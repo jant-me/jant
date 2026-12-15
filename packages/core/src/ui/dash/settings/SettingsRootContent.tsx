@@ -180,7 +180,7 @@ export function SettingsRootContent({
           tone="subtle"
           name={i18n._(
             msg({
-              message: "Stats",
+              message: "Traffic stats",
               comment: "@context: Settings item — view stats",
             }),
           )}

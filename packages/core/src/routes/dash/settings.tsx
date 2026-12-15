@@ -357,7 +357,10 @@ function breadcrumbLabel(
       );
     case "stats":
       return i18n._(
-        msg({ message: "Stats", comment: "@context: Breadcrumb label" }),
+        msg({
+          message: "Traffic stats",
+          comment: "@context: Breadcrumb label",
+        }),
       );
   }
 }
@@ -426,7 +429,7 @@ function getDemoRestrictionMessage(
       return i18n._(
         msg({
           message:
-            "Stats settings are locked in demo mode. Every visitor shares the demo site.",
+            "Traffic stats settings are locked in demo mode. Every visitor shares the demo site.",
           comment:
             "@context: Error shown when changing the stats setting is blocked in demo mode",
         }),

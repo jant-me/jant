@@ -905,7 +905,7 @@ msgstr "保存失败。请稍后再试。"
 #. @context: Checkbox label on the stats page
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Count page views"
-msgstr "启用页面浏览统计"
+msgstr "启用访问统计"
 
 #. @context: Help text under the stats checkbox; {days} is the retention window
 #: src/ui/dash/settings/StatsContent.tsx
@@ -2813,30 +2813,6 @@ msgstr "有内容填写不正确，检查后重试。"
 msgid "Start writing"
 msgstr "开始写作"
 
-#. @context: Breadcrumb label
-#. @context: Settings item — view stats
-#. @context: Stats page title
-#: src/routes/dash/settings.tsx
-#: src/ui/dash/settings/SettingsRootContent.tsx
-#: src/ui/dash/settings/StatsContent.tsx
-msgid "Stats"
-msgstr "统计"
-
-#. @context: Stats page body when counting is turned off
-#: src/ui/dash/settings/StatsContent.tsx
-msgid "Stats are off. Turn them on below to start counting."
-msgstr "统计已关闭。在下方打开后开始计数。"
-
-#. @context: Note under the stats checkbox when demo restrictions apply
-#: src/ui/dash/settings/StatsContent.tsx
-msgid "Stats settings are locked in demo mode."
-msgstr "演示模式下不能更改统计设置。"
-
-#. @context: Error shown when changing the stats setting is blocked in demo mode
-#: src/routes/dash/settings.tsx
-msgid "Stats settings are locked in demo mode. Every visitor shares the demo site."
-msgstr "演示模式下不能更改统计设置。演示站点由所有访客共用。"
-
 #. @context: How far along first-run setup is, shown beside the screen's name on a self-hosted install
 #: src/routes/auth/setup.tsx
 msgid "Step {current} of {total}"
@@ -3172,6 +3148,30 @@ msgstr "使用令牌即可在脚本、快捷指令等工具中调用 API，无�
 msgid "Too many setup attempts. Wait a few minutes and try again."
 msgstr "设置尝试次数过多。请等几分钟再试。"
 
+#. @context: Breadcrumb label
+#. @context: Settings item — view stats
+#. @context: Stats page title
+#: src/routes/dash/settings.tsx
+#: src/ui/dash/settings/SettingsRootContent.tsx
+#: src/ui/dash/settings/StatsContent.tsx
+msgid "Traffic stats"
+msgstr "访问统计"
+
+#. @context: Stats page body when counting is turned off
+#: src/ui/dash/settings/StatsContent.tsx
+msgid "Traffic stats are off. Turn them on below to start counting."
+msgstr "访问统计已关闭。在下方打开后开始计数。"
+
+#. @context: Note under the stats checkbox when demo restrictions apply
+#: src/ui/dash/settings/StatsContent.tsx
+msgid "Traffic stats settings are locked in demo mode."
+msgstr "演示模式下不能更改访问统计设置。"
+
+#. @context: Error shown when changing the stats setting is blocked in demo mode
+#: src/routes/dash/settings.tsx
+msgid "Traffic stats settings are locked in demo mode. Every visitor shares the demo site."
+msgstr "演示模式下不能更改访问统计设置。演示站点由所有访客共用。"
+
 #. @context: GitHub sync picker — retry button
 #: src/routes/dash/settings.tsx
 msgid "Try again"
@@ -3200,8 +3200,8 @@ msgstr "关闭多语言？"
 
 #. @context: Confirmation before turning off stats, which deletes the counts
 #: src/ui/dash/settings/StatsContent.tsx
-msgid "Turn off stats and delete every count? This can't be undone."
-msgstr "关闭统计并删除全部计数？此操作无法撤销。"
+msgid "Turn off traffic stats and delete all page view counts? This can't be undone."
+msgstr "关闭访问统计并删除所有浏览量记录？此操作无法撤销。"
 
 #. @context: Link in the multilingual section that opens the setup dialog
 #: src/ui/dash/settings/LanguageContent.tsx
