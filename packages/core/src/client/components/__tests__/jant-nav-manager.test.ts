@@ -194,7 +194,7 @@ function renderHeaderFragment(label: string): string {
     <header class="site-header" data-site-header-fragment="header">
       <div class="site-header-inner">
         <div class="site-header-top">
-          <a href="/" class="site-logo">Test Site</a>
+          <a href="/" class="site-logo"><span class="site-logo-text">Test Site</span></a>
           <nav class="site-header-nav" aria-label="Primary">
             <a href="/now" class="site-header-link">${label}</a>
           </nav>

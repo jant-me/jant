@@ -13,6 +13,7 @@ import { renderToString } from "hono/jsx/dom/server";
 import { describe, expect, it } from "vitest";
 import { I18nProvider } from "../../../i18n/context.js";
 import { createI18n } from "../../../i18n/i18n.js";
+import { getSiteTitleStyle } from "../../../lib/site-title.js";
 import type { SiteLayoutProps } from "../../../types.js";
 import { SiteHeader, SiteLayout } from "../SiteLayout.js";
 
@@ -89,6 +90,15 @@ describe("SiteHeader", () => {
 
     expect(html).toContain('href="/blog/ja" class="site-logo"');
     expect(html).toContain('href="/blog/ja/search"');
+  });
+
+  it("sets the name in the header and the drawer by the same narrow-screen rule", () => {
+    const name = "AuraStellaris · 星流靈";
+    const html = renderHeader({ siteName: name });
+    const text = `style="${getSiteTitleStyle(name)}">AuraStellaris\u00a0· 星流靈</span>`;
+
+    expect(html).toContain(`<span class="site-logo-text" ${text}`);
+    expect(html).toContain(`<span class="site-nav-drawer-brand-text" ${text}`);
   });
 });
 

@@ -34,6 +34,10 @@ import { FUNNEL_ICON_SVG } from "../icons.js";
 import { unsafeHTML } from "lit/directives/unsafe-html.js";
 import { getSlugValidationIssue } from "../../lib/slug-format.js";
 import {
+  bindSiteTitleSeparators,
+  getSiteTitleStyle,
+} from "../../lib/site-title.js";
+import {
   looksLikeAddress,
   normalizePath,
   toInternalPath,
@@ -1385,7 +1389,13 @@ export class JantNavManager extends LitElement {
         </div>
         <div class="nav-preview-content">
           <div class="site-header-top">
-            <a href=${publicPath("/")} class="site-logo">${this.siteName}</a>
+            <a href=${publicPath("/")} class="site-logo">
+              <span
+                class="site-logo-text"
+                style=${getSiteTitleStyle(this.siteName)}
+                >${bindSiteTitleSeparators(this.siteName)}</span
+              >
+            </a>
             <nav class="site-header-nav">
               ${repeat(
                 headerItems,

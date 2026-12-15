@@ -675,15 +675,114 @@
     font-weight: var(--fw-regular);
     font-family: var(--font-site-title);
     letter-spacing: -0.02em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
     color: var(--site-text-primary);
     text-decoration: none;
     line-height: var(--type-display-leading);
   }
 
+  /* Truncation lives on the text, not the link: a flex container is not a
+     block container, so text-overflow on .site-logo never drew an ellipsis
+     and a long name was cut mid-glyph. */
+  .site-logo-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* Hamburger widths: once the nav moves into the drawer (≤480px, Header
+     responsive below), the header is the site name and two icons, and a long
+     name, there and in the drawer, first steps its size down to stay on one
+     line, then, at the floor, wraps to two balanced lines; only a third line
+     is cut. Wider, the inline nav sits right after the name, so the name
+     keeps its natural width and its ellipsis. The link takes all the room
+     beside the controls and measures it as a container, and SiteLayout passes
+     the name's estimated width in em, so the size is the one that just fits a
+     line. No rule decides when to wrap: a name that fits at that size stays
+     on one line, and one held at the floor does not fit and wraps. The size
+     never grows back, so a longer name is never set larger than a shorter one.
+
+     Each row aligns to the top. --site-brand-band is the height the centred
+     row always had; the controls are centred in it, and so is the name's
+     first line whatever its size. A one-line name never moves the page, and a
+     second line grows downward with the controls beside the first. */
+  @media (max-width: 480px) {
+    .site-header-top {
+      --site-brand-band: calc(
+        var(--type-subtitle) * var(--type-display-leading) + 0.3rem
+      );
+      align-items: flex-start;
+    }
+
+    .site-nav-drawer-header {
+      --site-brand-band: 2.75rem;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .site-header-top > :not(.site-logo) {
+      min-height: var(--site-brand-band);
+    }
+
+    .site-nav-drawer-close {
+      flex: none;
+      margin-block: calc((var(--site-brand-band) - 2.25rem) / 2);
+    }
+
+    .site-logo,
+    .site-nav-drawer-brand {
+      --site-brand-avatar-room: 0px;
+      flex: 1 1 0;
+      min-width: 0;
+      align-items: flex-start;
+      padding-block: 0;
+      container-type: inline-size;
+    }
+
+    .site-logo:has(.site-logo-avatar) {
+      --site-brand-avatar-room: calc(var(--avatar-size) + 4px + 10px);
+    }
+
+    .site-nav-drawer-brand:has(.site-nav-drawer-brand-avatar) {
+      --site-brand-avatar-room: calc(var(--avatar-size) + 4px + 0.6rem);
+    }
+
+    .site-logo-avatar,
+    .site-nav-drawer-brand-avatar {
+      flex: none;
+      margin-block: calc(
+        (var(--site-brand-band) - var(--avatar-size) - 4px) / 2
+      );
+    }
+
+    .site-logo-text,
+    .site-nav-drawer-brand-text {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      overflow: hidden;
+      margin-block: calc((var(--site-brand-band) - 1lh) / 2);
+      /* Floor: three quarters of the full size, a step above body text. */
+      font-size: clamp(
+        calc(var(--type-subtitle) * 0.75),
+        calc(
+          (100cqi - var(--site-brand-avatar-room)) / var(--site-title-em, 1)
+        ),
+        var(--type-subtitle)
+      );
+      white-space: normal;
+      text-wrap: balance;
+      /* A single Latin word too long for a line breaks rather than
+         overflowing. CJK keeps its normal breaks between characters: holding
+         a CJK run together (keep-all) pushes a name that fits two lines into
+         three. SiteLayout binds spaced separators to the word before them. */
+      overflow-wrap: anywhere;
+    }
+  }
+
   .site-logo-avatar {
+    flex: none;
     box-sizing: border-box;
     width: calc(var(--avatar-size) + 4px);
     height: calc(var(--avatar-size) + 4px);

@@ -13,6 +13,10 @@ import type {
   NavItemView,
   SiteLayoutProps,
 } from "../../types.js";
+import {
+  bindSiteTitleSeparators,
+  getSiteTitleStyle,
+} from "../../lib/site-title.js";
 import { toPublicPath } from "../../lib/url.js";
 import { ComposeDialog } from "../compose/ComposeDialog.js";
 import { ComposePrompt } from "../compose/ComposePrompt.js";
@@ -251,6 +255,9 @@ export const SiteHeader: FC<SiteHeaderProps> = ({
     currentPath === homeHref ||
     currentPath === toPublicPath("/featured", basePath) ||
     currentPath === toPublicPath("/latest", basePath);
+  // The header and the drawer set the name by the same narrow-screen rule.
+  const siteTitle = bindSiteTitleSeparators(siteName);
+  const siteTitleStyle = getSiteTitleStyle(siteName);
 
   return (
     <>
@@ -263,7 +270,9 @@ export const SiteHeader: FC<SiteHeaderProps> = ({
               {showHeaderAvatar && siteAvatarThumbUrl && (
                 <img src={siteAvatarThumbUrl} class="site-logo-avatar" alt="" />
               )}
-              {siteName}
+              <span class="site-logo-text" style={siteTitleStyle}>
+                {siteTitle}
+              </span>
             </a>
             <nav class="site-header-nav" aria-label="Primary">
               {headerLinks.map((link, idx) => (
@@ -538,7 +547,9 @@ export const SiteHeader: FC<SiteHeaderProps> = ({
                 alt=""
               />
             )}
-            {siteName}
+            <span class="site-nav-drawer-brand-text" style={siteTitleStyle}>
+              {siteTitle}
+            </span>
           </a>
           <button
             type="button"

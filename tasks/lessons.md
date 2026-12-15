@@ -1310,3 +1310,14 @@ btn-outline"` compiles, passes every test, and only shows up as a button whose
   changes the post's DOM, run the shared enhancement in `prepareShareCard`
   before measuring the card. Download the PNG through the share dialog to
   verify the captured result.
+
+## Check a header change in every header layout, with a short name too
+
+- The site header has three layouts: inline nav (700px and up), inline nav in
+  a tighter row (481–699px), and the hamburger (480px and down, nav in the
+  drawer, which repeats the site name). A long-name rule scoped to
+  `max-width: 699px` and measured only at 390px let the name take all the
+  free space and pushed the inline nav against the search icon at 481–699px.
+  Spare space exists only when the name is short, so a long name hides that.
+  Before calling a header change done, measure each layout with both a short
+  and a long name, and open the drawer.

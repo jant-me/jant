@@ -20,6 +20,10 @@ import type {
   SystemNavConfig,
 } from "../../../client/components/nav-manager-types.js";
 import type { CollectionFormLabels } from "../../../client/components/collection-types.js";
+import {
+  bindSiteTitleSeparators,
+  getSiteTitleStyle,
+} from "../../../lib/site-title.js";
 import { toPublicHref, toPublicPath } from "../../../lib/url.js";
 import {
   getCollectionDialogLabels,
@@ -873,7 +877,12 @@ export function NavigationContent({
               <div class="nav-preview-content">
                 <div class="site-header-top">
                   <a href={toPublicPath("/", sitePathPrefix)} class="site-logo">
-                    {siteName}
+                    <span
+                      class="site-logo-text"
+                      style={getSiteTitleStyle(siteName)}
+                    >
+                      {bindSiteTitleSeparators(siteName)}
+                    </span>
                   </a>
                   <nav class="site-header-nav">
                     {headerNavItems.map((item, index) => (
