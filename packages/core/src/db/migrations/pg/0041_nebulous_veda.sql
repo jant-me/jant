@@ -1,0 +1,1 @@
+ALTER TABLE "post" ADD COLUMN "word_count" integer;

@@ -5,6 +5,7 @@ import type {
   PostFilterSelection,
 } from "../../lib/filter-dimensions.js";
 import {
+  getFormatLabelPlural,
   describeFilterSelection,
   hasFilterSelection,
 } from "../../lib/filter-dimensions.js";
@@ -16,6 +17,37 @@ export {
   getMediaKindLabel,
   getVisibilityLabel,
 } from "../../lib/filter-dimensions.js";
+
+/**
+ * @param i18n - Translator for the public archive
+ * @returns The format menu labels in display order
+ * @example getArchiveFormatLabels(i18n).note // "Notes"
+ */
+export function getArchiveFormatLabels(i18n: Translator) {
+  return {
+    all: i18n._(
+      msg({
+        message: "All formats",
+        comment: "@context: Archive filter - all formats select option",
+      }),
+    ),
+    note: getFormatLabelPlural("note", i18n),
+    titled: i18n._(
+      msg({
+        message: "Titled",
+        comment: "@context: Archive filter - notes that have a title",
+      }),
+    ),
+    untitled: i18n._(
+      msg({
+        message: "Untitled",
+        comment: "@context: Archive filter - notes without a title",
+      }),
+    ),
+    link: getFormatLabelPlural("link", i18n),
+    quote: getFormatLabelPlural("quote", i18n),
+  };
+}
 
 /**
  * The name of the unfiltered archive, shared by the page heading and the

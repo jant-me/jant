@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import type { PublishingReport } from "../../services/publishing.js";
+import { buildPublishingShareCard } from "../publishing-share-card.js";
+
+function sampleReport(
+  overrides: Partial<PublishingReport> = {},
+): PublishingReport {
+  return {
+    year: 2025,
+    firstYear: 2024,
+    currentYear: 2026,
+    posts: 12,
+    words: 4321,
+    activeDays: 9,
+    formats: {
+      titled: { posts: 3, words: 3000 },
+      untitled: { posts: 5, words: 900 },
+      link: { posts: 2, words: 221 },
+      quote: { posts: 2, words: 200 },
+    },
+    months: [
+      { month: "2025-01", posts: 4, words: 800 },
+      { month: "2025-07", posts: 4, words: 1200 },
+    ],
+    years: [],
+    days: [
+      { date: "2025-01-01", posts: 2, words: 120 },
+      { date: "2025-01-02", posts: 1, words: 80 },
+      { date: "2025-01-03", posts: 0, words: 0 },
+      { date: "2025-07-04", posts: 2, words: 500 },
+      { date: "2025-07-05", posts: 1, words: 100 },
+      { date: "2025-07-06", posts: 1, words: 100 },
+    ],
+    ...overrides,
+  };
+}
+
+describe("buildPublishingShareCard", () => {
+  it("assembles totals, highlights, formats, months, calendar, footer, and file name", () => {
+    const card = buildPublishingShareCard(sampleReport(), {
+      siteName: "Field Notes",
+      siteAvatar: "avatars/site/face.webp",
+      siteOrigin: "https://notes.example.com",
+      sitePathPrefix: "/blog",
+    });
+
+    expect(card).toMatchObject({
+      year: 2025,
+      asOfDate: null,
+      posts: 12,
+      words: 4321,
+      activeDays: 9,
+      formats: {
+        titled: { posts: 3, words: 3000 },
+        untitled: { posts: 5, words: 900 },
+        link: { posts: 2, words: 221 },
+        quote: { posts: 2, words: 200 },
+      },
+      months: [
+        { month: "2025-01", posts: 4, words: 800 },
+        { month: "2025-07", posts: 4, words: 1200 },
+      ],
+      highlights: {
+        longestStreakDays: 3,
+        // Tied at 4 posts; July wins on words.
+        busiestMonth: { month: "2025-07", posts: 4, words: 1200 },
+        // Tied at 2 posts; Jul 4 wins on words.
+        busiestDay: { date: "2025-07-04", posts: 2, words: 500 },
+        avgWordsPerPost: 360,
+      },
+      siteName: "Field Notes",
+      avatarUrl: "/blog/avatars/site/face.webp",
+      siteAddress: "notes.example.com/blog",
+      fileName: "publishing-stats-2025",
+    });
+    expect(card.calendar).toHaveLength(2);
+    expect(card.calendar[0]?.cells).toHaveLength(181);
+    expect(card.calendar[1]?.cells).toHaveLength(184);
+    expect(card.qrSvg).toMatch(/^<svg[^>]*viewBox=/);
+  });
+
+  it("carries asOfDate for a year in progress and omits it on December 31", () => {
+    const midYear = buildPublishingShareCard(
+      sampleReport({
+        year: 2026,
+        currentYear: 2026,
+        days: [{ date: "2026-06-15", posts: 1, words: 50 }],
+      }),
+      {
+        siteName: "Example.com",
+        siteAvatar: "",
+        siteOrigin: "https://www.example.com",
+        sitePathPrefix: "",
+      },
+    );
+    expect(midYear.asOfDate).toBe("2026-06-15");
+    expect(midYear.avatarUrl).toBeNull();
+    expect(midYear.siteAddress).toBeNull();
+    expect(midYear.fileName).toBe("publishing-stats-2026");
+
+    const yearEnd = buildPublishingShareCard(
+      sampleReport({
+        year: 2026,
+        currentYear: 2026,
+        days: [{ date: "2026-12-31", posts: 1, words: 50 }],
+      }),
+      {
+        siteName: "Example.com",
+        siteAvatar: "",
+        siteOrigin: "https://www.example.com",
+        sitePathPrefix: "",
+      },
+    );
+    expect(yearEnd.asOfDate).toBeNull();
+  });
+
+  it("returns empty highlights for a year with no posts", () => {
+    const empty = buildPublishingShareCard(
+      sampleReport({
+        posts: 0,
+        words: 0,
+        activeDays: 0,
+        months: [{ month: "2025-01", posts: 0, words: 0 }],
+        days: [{ date: "2025-01-01", posts: 0, words: 0 }],
+      }),
+      {
+        siteName: "Field Notes",
+        siteAvatar: "",
+        siteOrigin: "https://notes.example.com",
+        sitePathPrefix: "",
+      },
+    );
+
+    expect(empty.highlights).toEqual({
+      longestStreakDays: 0,
+      busiestMonth: null,
+      busiestDay: null,
+      avgWordsPerPost: 0,
+    });
+  });
+});

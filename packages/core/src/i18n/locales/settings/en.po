@@ -18,6 +18,11 @@ msgstr ""
 msgid "{about} A post you mark Featured appears on the Discover home page {hours} hours later, and link and quote posts appear on the {links} and {quotes} lists {hours} hours after they are published. You can keep editing them in the meantime. See the {rules}."
 msgstr "{about} A post you mark Featured appears on the Discover home page {hours} hours later, and link and quote posts appear on the {links} and {quotes} lists {hours} hours after they are published. You can keep editing them in the meantime. See the {rules}."
 
+#. @context: Length of the longest publishing streak on the publishing stats share card
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "{count, plural, one {# day} other {# days}}"
+msgstr "{count, plural, one {# day} other {# days}}"
+
 #. @context: Warning in the multilingual dialog about stamping posts that have no language
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "{count, plural, one {# existing post} other {# existing posts}} with no language yet will be marked as {language}."
@@ -32,6 +37,11 @@ msgstr "{count, plural, one {# post is} other {# posts are}} still written in {l
 #: src/routes/dash/settings.tsx
 msgid "{count, plural, one {# post is} other {# posts are}} written in {language}, which is not on this list. Add it back, or change their language first."
 msgstr "{count, plural, one {# post is} other {# posts are}} written in {language}, which is not on this list. Add it back, or change their language first."
+
+#. @context: Short post count paired with a peak month or day on the publishing stats share card
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "{count, plural, one {# post} other {# posts}}"
+msgstr "{count, plural, one {# post} other {# posts}}"
 
 #. @context: Total line on the stats page; {days} is 7 or 30
 #: src/ui/dash/settings/StatsContent.tsx
@@ -48,10 +58,20 @@ msgstr "{count, plural, one {# view} other {# views}} since {date}"
 msgid "{count, plural, one {# view} other {# views}} today"
 msgstr "{count, plural, one {# view} other {# views}} today"
 
+#. @context: Mean word count per post on the publishing stats share card
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "{count, plural, one {# word} other {# words}}"
+msgstr "{count, plural, one {# word} other {# words}}"
+
 #. @context: Config Editor live search result count
 #: src/ui/dash/settings/ConfigEditorContent.tsx
 msgid "{count} settings shown"
 msgstr "{count} settings shown"
+
+#. @context: Tooltip on one day of the publishing calendar; {date} is a date like Mar 14
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}"
+msgstr "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}"
 
 #. @context: Tooltip on one bar of the stats chart; {day} is a date like Nov 8 or an hour like 14:00
 #: src/ui/dash/settings/StatsContent.tsx
@@ -450,6 +470,11 @@ msgstr "Avatar"
 msgid "Avatar display updated."
 msgstr "Avatar display updated."
 
+#. @context: Highlight label on the publishing stats share card for mean words per post
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Average per post"
+msgstr "Average per post"
+
 #. @context: Button returning from page creation to page search
 #: src/ui/dash/appearance/NavigationContent.tsx
 msgid "Back"
@@ -504,6 +529,36 @@ msgstr "Browse connected posts on /wander and show related posts below single po
 #: src/ui/dash/appearance/NavigationContent.tsx
 msgid "Built-in links"
 msgstr "Built-in links"
+
+#. @context: Highlight label on the publishing stats share card for the day with the most posts
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Busiest day"
+msgstr "Busiest day"
+
+#. @context: Highlight label on the publishing stats share card for the month with the most posts
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Busiest month"
+msgstr "Busiest month"
+
+#. @context: Publishing stats table of counts per post format
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "By format"
+msgstr "By format"
+
+#. @context: Publishing stats table of counts per month
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "By month"
+msgstr "By month"
+
+#. @context: Publishing stats table of counts per year
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "By year"
+msgstr "By year"
+
+#. @context: Section heading above the year activity calendar on the publishing stats share card
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Calendar"
+msgstr "Calendar"
 
 #. @context: Sage color theme preview help line
 #: src/ui/dash/appearance/ColorThemeContent.tsx
@@ -1057,6 +1112,11 @@ msgstr "Danger Zone"
 msgid "Dark"
 msgstr "Dark"
 
+#. @context: Publishing calendar legend
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Darker squares show more posts."
+msgstr "Darker squares show more posts."
+
 #. @context: Language settings section for author-facing settings
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "Dashboard"
@@ -1071,6 +1131,11 @@ msgstr "Dashboard language"
 #: src/ui/dash/settings/AccountMenuContent.tsx
 msgid "Data"
 msgstr "Data"
+
+#. @context: Number of days with published posts
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Days published"
+msgstr "Days published"
 
 #. @context: Config Editor setting description
 #: src/ui/dash/settings/ConfigEditorContent.tsx
@@ -1499,6 +1564,11 @@ msgstr "Hosted account"
 msgid "I want to delete {siteName}"
 msgstr "I want to delete {siteName}"
 
+#. @context: Publishing stats counting rules
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Includes replies and private posts. Words include titles, body text, and quoted text, not URLs or quote authors."
+msgstr "Includes replies and private posts. Words include titles, body text, and quoted text, not URLs or quote authors."
+
 #. @context: Button to index unindexed historical threads
 #: src/ui/dash/settings/WanderContent.tsx
 msgid "Index remaining ({count})"
@@ -1720,6 +1790,11 @@ msgstr "Link to your collections page"
 msgid "Link to your latest posts. Your homepage shows this feed."
 msgstr "Link to your latest posts. Your homepage shows this feed."
 
+#. @context: Publishing stats row - link posts
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Links"
+msgstr "Links"
+
 #. @context: Description for the RSS system navigation toggle. {feed} is either Latest or Featured. Pairs with the Subscribe toggle's description.
 #: src/ui/dash/appearance/system-nav-descriptions.ts
 msgid "Links straight to /feed — the raw Atom file, currently your {feed} feed. Best for readers who already use a feed reader."
@@ -1749,6 +1824,11 @@ msgstr "Loading…"
 #: src/ui/dash/settings/ConfigEditorContent.tsx
 msgid "Locked"
 msgstr "Locked"
+
+#. @context: Highlight label on the publishing stats share card for the longest run of consecutive publishing days
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Longest streak"
+msgstr "Longest streak"
 
 #. @context: Label for the canonical /feed URL
 #. @context: Subscribe page name for the site's main feed
@@ -1953,6 +2033,11 @@ msgstr "New Custom URL"
 msgid "New Password"
 msgstr "New Password"
 
+#. @context: Publishing stats year switcher button
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Next year"
+msgstr "Next year"
+
 #. @context: GitHub sync picker — shown when the owner list is empty
 #: src/routes/dash/settings.tsx
 msgid "No accounts authorized yet"
@@ -2037,6 +2122,16 @@ msgstr "Nothing at {address}. Check it, or search by title."
 #: src/ui/dash/settings/ConfigEditorContent.tsx
 msgid "Nothing matches this search. Try a different name or description."
 msgstr "Nothing matches this search. Try a different name or description."
+
+#. @context: Publishing stats for a year without posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Nothing published in {year}. Pick another year above."
+msgstr "Nothing published in {year}. Pick another year above."
+
+#. @context: Publishing stats before the first post
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Nothing published yet. Counts appear here after your first post."
+msgstr "Nothing published yet. Counts appear here after your first post."
 
 #. @context: Discover status line when the site does not meet the directory's threshold yet. Stated as jant.me's rule, because a directory of your own may decide differently.
 #: src/ui/dash/settings/GeneralContent.tsx
@@ -2264,6 +2359,21 @@ msgstr "Post index"
 msgid "Post notes by messaging a Telegram bot"
 msgstr "Post notes by messaging a Telegram bot"
 
+#. @context: Number of published posts
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Posts"
+msgstr "Posts"
+
+#. @context: Publishing stats directory description
+#: src/ui/dash/settings/SettingsRootContent.tsx
+msgid "Posts and words by format, month, and year"
+msgstr "Posts and words by format, month, and year"
+
+#. @context: Publishing stats year switcher button
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Previous year"
+msgstr "Previous year"
+
 #. @context: Badge on the language served at the root address
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "Primary"
@@ -2304,6 +2414,15 @@ msgstr "Publish Atom feeds for the site, archive, and collections."
 msgid "Published"
 msgstr "Published"
 
+#. @context: Publishing stats page title
+#. @context: Settings breadcrumb for publishing activity
+#. @context: Settings item for publishing activity
+#: src/routes/dash/settings.tsx
+#: src/ui/dash/settings/publishing-labels.ts
+#: src/ui/dash/settings/SettingsRootContent.tsx
+msgid "Publishing stats"
+msgstr "Publishing stats"
+
 #. @context: Snow color theme preview title
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 msgid "Pure white"
@@ -2328,6 +2447,11 @@ msgstr "QR code linking to the Telegram bot"
 #: src/ui/dash/FormatBadge.tsx
 msgid "Quote"
 msgstr "Quote"
+
+#. @context: Publishing stats row - quote posts
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Quotes"
+msgstr "Quotes"
 
 #. @context: Secondary button to rebuild all thread embeddings and neighbors
 #: src/ui/dash/settings/WanderContent.tsx
@@ -2625,6 +2749,11 @@ msgstr "Settings"
 msgid "Setup"
 msgstr "Setup"
 
+#. @context: Button on the publishing stats page that saves or shares the year's stats as a picture
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Share as image"
+msgstr "Share as image"
+
 #. @context: Checkbox for showing the optional Jant credit link on the home page
 #: src/ui/dash/settings/GeneralContent.tsx
 msgid "Show \"Build with Jant\" at the bottom of the home page"
@@ -2753,30 +2882,6 @@ msgstr "Something doesn't look right. Check the form and try again."
 #: src/routes/auth/setup.tsx
 msgid "Start writing"
 msgstr "Start writing"
-
-#. @context: Breadcrumb label
-#. @context: Settings item — view stats
-#. @context: Stats page title
-#: src/routes/dash/settings.tsx
-#: src/ui/dash/settings/SettingsRootContent.tsx
-#: src/ui/dash/settings/StatsContent.tsx
-msgid "Stats"
-msgstr "Stats"
-
-#. @context: Stats page body when counting is turned off
-#: src/ui/dash/settings/StatsContent.tsx
-msgid "Stats are off. Turn them on below to start counting."
-msgstr "Stats are off. Turn them on below to start counting."
-
-#. @context: Note under the stats checkbox when demo restrictions apply
-#: src/ui/dash/settings/StatsContent.tsx
-msgid "Stats settings are locked in demo mode."
-msgstr "Stats settings are locked in demo mode."
-
-#. @context: Error shown when changing the stats setting is blocked in demo mode
-#: src/routes/dash/settings.tsx
-msgid "Stats settings are locked in demo mode. Every visitor shares the demo site."
-msgstr "Stats settings are locked in demo mode. Every visitor shares the demo site."
 
 #. @context: How far along first-run setup is, shown beside the screen's name on a self-hosted install
 #: src/routes/auth/setup.tsx
@@ -3062,6 +3167,11 @@ msgstr "This site publishes Atom feeds. Copy one of these addresses into a feed 
 msgid "This will permanently delete all your data — posts, media, collections, settings, and your account. Your blog will be reset to its initial setup state. This cannot be undone."
 msgstr "This will permanently delete all your data — posts, media, collections, settings, and your account. Your blog will be reset to its initial setup state. This cannot be undone."
 
+#. @context: Snapshot cutoff date on the publishing stats share card for a year in progress; {date} is a date like Dec 15
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "Through {date}"
+msgstr "Through {date}"
+
 #. @context: Config Editor archive layout enum option
 #: src/ui/dash/settings/ConfigEditorContent.tsx
 msgid "Tile grid"
@@ -3088,6 +3198,11 @@ msgstr "Time zone updated."
 msgid "Title"
 msgstr "Title"
 
+#. @context: Publishing stats row - notes that have a title
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Titled notes"
+msgstr "Titled notes"
+
 #. @context: The one-day option of the window switch on the stats page
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Today"
@@ -3112,6 +3227,30 @@ msgstr "Tokens let you access the API from scripts, shortcuts, and other tools w
 #: src/routes/auth/setup.tsx
 msgid "Too many setup attempts. Wait a few minutes and try again."
 msgstr "Too many setup attempts. Wait a few minutes and try again."
+
+#. @context: Breadcrumb label
+#. @context: Settings item — view stats
+#. @context: Stats page title
+#: src/routes/dash/settings.tsx
+#: src/ui/dash/settings/SettingsRootContent.tsx
+#: src/ui/dash/settings/StatsContent.tsx
+msgid "Traffic stats"
+msgstr "Traffic stats"
+
+#. @context: Stats page body when counting is turned off
+#: src/ui/dash/settings/StatsContent.tsx
+msgid "Traffic stats are off. Turn them on below to start counting."
+msgstr "Traffic stats are off. Turn them on below to start counting."
+
+#. @context: Note under the stats checkbox when demo restrictions apply
+#: src/ui/dash/settings/StatsContent.tsx
+msgid "Traffic stats settings are locked in demo mode."
+msgstr "Traffic stats settings are locked in demo mode."
+
+#. @context: Error shown when changing the stats setting is blocked in demo mode
+#: src/routes/dash/settings.tsx
+msgid "Traffic stats settings are locked in demo mode. Every visitor shares the demo site."
+msgstr "Traffic stats settings are locked in demo mode. Every visitor shares the demo site."
 
 #. @context: GitHub sync picker — retry button
 #: src/routes/dash/settings.tsx
@@ -3141,8 +3280,8 @@ msgstr "Turn off multilingual content?"
 
 #. @context: Confirmation before turning off stats, which deletes the counts
 #: src/ui/dash/settings/StatsContent.tsx
-msgid "Turn off stats and delete every count? This can't be undone."
-msgstr "Turn off stats and delete every count? This can't be undone."
+msgid "Turn off traffic stats and delete all page view counts? This can't be undone."
+msgstr "Turn off traffic stats and delete all page view counts? This can't be undone."
 
 #. @context: Link in the multilingual section that opens the setup dialog
 #: src/ui/dash/settings/LanguageContent.tsx
@@ -3193,6 +3332,11 @@ msgstr "Unknown device"
 #: src/ui/dash/StatusBadge.tsx
 msgid "Unlisted"
 msgstr "Unlisted"
+
+#. @context: Publishing stats row - notes without a title
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Untitled notes"
+msgstr "Untitled notes"
 
 #. @context: Settings item description for password change
 #: src/ui/dash/settings/AccountMenuContent.tsx
@@ -3422,6 +3566,16 @@ msgstr "Which post stream the canonical /feed URL returns."
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Window"
 msgstr "Window"
+
+#. @context: Word count for published posts
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Words"
+msgstr "Words"
+
+#. @context: Accessible name of the publishing stats year switcher
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Year"
+msgstr "Year"
 
 #. @context: Parchment color theme preview body
 #: src/ui/dash/appearance/ColorThemeContent.tsx

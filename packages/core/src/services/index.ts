@@ -57,6 +57,10 @@ import {
 } from "./github-app-installations.js";
 import { createTelegramService, type TelegramService } from "./telegram.js";
 import { createStatsService, type StatsService } from "./stats.js";
+import {
+  createPublishingService,
+  type PublishingService,
+} from "./publishing.js";
 import { createWanderService, type WanderService } from "./wander.js";
 import type { HostedControlPlaneClient } from "../lib/hosted-control-plane.js";
 import type { EnsureSingleSiteOptions } from "./site.js";
@@ -87,6 +91,7 @@ export interface Services {
   telegram: TelegramService;
   textAttachments: TextAttachmentService;
   stats: StatsService;
+  publishing: PublishingService;
   wander: WanderService;
 }
 
@@ -212,6 +217,7 @@ export function createServices(
     stats: createStatsService(db, siteId, databaseSchema, dialect, {
       settings,
     }),
+    publishing: createPublishingService(db, siteId, databaseSchema, dialect),
     wander: createWanderService(db, siteId, settings, databaseSchema),
   };
 }

@@ -595,7 +595,8 @@ function Toggle({
   const confirmOptions = JSON.stringify({
     message: i18n._(
       msg({
-        message: "Turn off stats and delete every count? This can't be undone.",
+        message:
+          "Turn off traffic stats and delete all page view counts? This can't be undone.",
         comment:
           "@context: Confirmation before turning off stats, which deletes the counts",
       }),
@@ -645,7 +646,7 @@ function Toggle({
         {demoMode
           ? i18n._(
               msg({
-                message: "Stats settings are locked in demo mode.",
+                message: "Traffic stats settings are locked in demo mode.",
                 comment:
                   "@context: Note under the stats checkbox when demo restrictions apply",
               }),
@@ -787,7 +788,7 @@ export function StatsContent({
           <h1 class="settings-stats-title">
             {i18n._(
               msg({
-                message: "Stats",
+                message: "Traffic stats",
                 comment: "@context: Stats page title",
               }),
             )}
@@ -806,7 +807,8 @@ export function StatsContent({
         <p class="text-sm text-muted-foreground">
           {i18n._(
             msg({
-              message: "Stats are off. Turn them on below to start counting.",
+              message:
+                "Traffic stats are off. Turn them on below to start counting.",
               comment: "@context: Stats page body when counting is turned off",
             }),
           )}

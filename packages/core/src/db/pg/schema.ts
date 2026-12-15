@@ -184,6 +184,13 @@ export const posts = pgTable(
     bodyHtml: text("body_html"),
     bodyHtmlVersion: integer("body_html_version").notNull().default(1),
     bodyText: text("body_text"),
+    /**
+     * Words the post publishes, as Publishing stats counts them
+     * (`lib/word-count.ts`). Written with every create and update; NULL until
+     * a row written another way (an older version, a snapshot import) is
+     * counted, which Publishing stats does the first time it reads the row.
+     */
+    wordCount: integer("word_count"),
     quoteText: text("quote_text"),
     summary: text("summary"),
     searchText: text("search_text").generatedAlwaysAs(

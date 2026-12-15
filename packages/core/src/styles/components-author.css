@@ -1805,3 +1805,121 @@
     color: var(--site-text-secondary);
   }
 }
+
+@layer components {
+  .publishing-footer {
+    @apply flex flex-wrap items-start justify-between gap-x-6 gap-y-4 pt-5;
+    border-top: 0.5px solid var(--site-hairline);
+  }
+  .publishing-footer p {
+    @apply m-0 flex-1;
+    min-width: 14rem;
+  }
+  .publishing-years {
+    @apply items-center;
+  }
+  .publishing-years strong {
+    @apply px-1 font-semibold text-foreground tabular-nums;
+  }
+  /* The arrow past the first or the current year, kept so the year does not
+     shift sideways. */
+  .publishing-years span.settings-stats-window {
+    @apply opacity-30;
+  }
+
+  .publishing-totals {
+    @apply grid grid-cols-3 gap-2 m-0 text-sm text-muted-foreground;
+  }
+  .publishing-totals dd {
+    @apply m-0 mt-1 font-semibold text-foreground tabular-nums;
+    font-size: var(--type-subtitle);
+  }
+  @media (min-width: 700px) {
+    .publishing-totals dd {
+      font-size: var(--type-title);
+    }
+  }
+
+  /* A year of days in two halves: stacked on a phone, side by side from
+     700px up, each as wide as its share of the year's weeks (`--halves`).
+     Within a half, one column per week, Monday on top; the half sets
+     `--columns`, and the month labels share its grid so each sits over the
+     week its first day falls in. */
+  .publishing-calendar {
+    @apply relative m-0 text-xs text-muted-foreground;
+  }
+  .publishing-halves {
+    @apply grid gap-x-3 gap-y-4;
+  }
+  @media (min-width: 700px) {
+    .publishing-halves {
+      grid-template-columns: var(--halves);
+    }
+  }
+  .publishing-months,
+  .publishing-grid {
+    @apply grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    column-gap: 2px;
+  }
+  .publishing-months {
+    @apply mb-1;
+  }
+  .publishing-months span {
+    @apply overflow-hidden whitespace-nowrap;
+  }
+  .publishing-grid {
+    grid-template-rows: repeat(7, 1fr);
+    row-gap: 2px;
+    aspect-ratio: var(--columns) / 7;
+  }
+  .publishing-grid span {
+    @apply rounded-xs;
+    background: color-mix(
+      in oklab,
+      var(--primary) var(--intensity),
+      var(--muted)
+    );
+  }
+  .publishing-grid span:hover {
+    outline: 1px solid var(--foreground);
+  }
+  /* The hovered day replaces the legend under the grid. */
+  .publishing-calendar:has(.publishing-grid span:hover) figcaption {
+    visibility: hidden;
+  }
+  .publishing-grid span:hover::after {
+    @apply absolute bottom-0 right-0 text-foreground tabular-nums pointer-events-none;
+    content: attr(data-label);
+  }
+  .publishing-calendar figcaption {
+    @apply mt-2 text-right;
+  }
+
+  /* Label, posts, words. Each count sits on a bar of its share of the
+     column's largest, growing from the right where the numbers align. */
+  .publishing-table {
+    @apply w-full table-fixed border-separate border-spacing-y-1 text-sm text-right tabular-nums;
+  }
+  .publishing-table th {
+    @apply px-2 py-1 font-normal;
+  }
+  .publishing-table thead th {
+    @apply text-xs text-muted-foreground;
+  }
+  .publishing-table th:first-child {
+    @apply w-2/5 pl-0 text-left;
+  }
+  .publishing-table td {
+    @apply px-2 py-1 rounded-sm border-x-4 border-transparent;
+    background: linear-gradient(
+        to left,
+        var(--muted) var(--share),
+        transparent var(--share)
+      )
+      padding-box;
+  }
+  .publishing-table tr[aria-current] th {
+    @apply font-semibold text-foreground;
+  }
+}

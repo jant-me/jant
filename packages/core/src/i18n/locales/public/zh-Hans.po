@@ -372,7 +372,7 @@ msgid "All collections"
 msgstr ""
 
 #. @context: Archive filter - all formats select option
-#: src/ui/pages/ArchivePage.tsx
+#: src/ui/shared/archive-labels.ts
 msgid "All formats"
 msgstr ""
 
@@ -2881,9 +2881,8 @@ msgstr ""
 
 #. @context: Archive filter - notes that have a title
 #. @context: Archive filter - notes that have a title
-#. @context: Archive filter - notes that have a title
 #: src/lib/filter-dimensions.ts
-#: src/ui/pages/ArchivePage.tsx
+#: src/ui/shared/archive-labels.ts
 msgid "Titled"
 msgstr ""
 
@@ -2953,11 +2952,10 @@ msgstr ""
 
 #. @context: Archive filter - notes without a title
 #. @context: Archive filter - notes without a title
-#. @context: Archive filter - notes without a title
 #. @context: Compose note title placeholder. States what the note is while the field is empty rather than asking for a title — untitled notes are a normal kind of note here, and Archive files them under this same word.
 #: src/lib/filter-dimensions.ts
 #: src/ui/compose/ComposeDialog.tsx
-#: src/ui/pages/ArchivePage.tsx
+#: src/ui/shared/archive-labels.ts
 msgid "Untitled"
 msgstr ""
 
