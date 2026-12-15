@@ -73,6 +73,11 @@ import {
   type DatabaseSchema,
 } from "../db/schema-bundle.js";
 import { getPostDisplayTitle } from "../lib/post-meta.js";
+import {
+  readPublishing,
+  type PublishingQuery,
+  type PublishingReport,
+} from "./publishing.js";
 import { now } from "../lib/time.js";
 import type { ViewCountEntry, ViewRecordResult } from "../lib/view-buffer.js";
 import {
@@ -290,6 +295,7 @@ export interface StatsReferrerDetail {
 }
 
 export interface StatsService {
+  getPublishing(query: PublishingQuery): Promise<PublishingReport>;
   /**
    * Write a batch of counted views, for any site: the day table by page and
    * referrer, the hour table as totals, applying the row cap and the sweep
@@ -1010,6 +1016,8 @@ export function createStatsService(
       await sweep(rows, opts.today);
       return { limitReached: await limitReached(rows, opts.dailyLimit) };
     },
+
+    getPublishing: (query) => readPublishing(db, posts, siteId, query),
 
     async getOverview({ days, today, hour }) {
       const since = shiftDayKey(today, -(days - 1));

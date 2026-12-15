@@ -75,6 +75,7 @@ import {
   statsPageName,
   statsReferrerName,
 } from "../../ui/dash/settings/StatsContent.js";
+import { PublishingContent } from "../../ui/dash/settings/PublishingContent.js";
 import { WanderContent } from "../../ui/dash/settings/WanderContent.js";
 import {
   WANDER_ACCESS_MODES,
@@ -482,6 +483,53 @@ settingsRoutes.get("/", async (c) => {
 // ===========================================================================
 // Stats
 // ===========================================================================
+
+const publishingFilters = z.object({
+  format: z
+    .enum(["all", "note", "titled", "untitled", "link", "quote"])
+    .catch("all"),
+  period: z.enum(["day", "week", "month", "year"]).catch("month"),
+  year: z.coerce.number().int().min(1000).max(9999).optional().catch(undefined),
+});
+
+settingsRoutes.get("/publishing", async (c) => {
+  const { appConfig, services } = c.var;
+  const filters = publishingFilters.parse(c.req.query());
+  const [navData, report] = await Promise.all([
+    getNavigationData(c),
+    services.stats.getPublishing({
+      ...filters,
+      timeZone: appConfig.timeZone,
+      at: now(),
+    }),
+  ]);
+  const label = getI18n(c)._(
+    msg({
+      message: "Publishing stats",
+      comment: "@context: Settings breadcrumb for publishing activity",
+    }),
+  );
+  return renderPublicPage(c, {
+    page: "settings",
+    title: buildPageTitle(label, navData.siteName),
+    navData,
+    content: (
+      <>
+        <AdminBreadcrumb
+          parent={breadcrumbLabel(c, "settings")}
+          parentHref={publicPath(c, "/settings")}
+          current={label}
+        />
+        <PublishingContent
+          report={report}
+          format={filters.format}
+          period={filters.period}
+          path={publicPath(c, "/settings/publishing")}
+        />
+      </>
+    ),
+  });
+});
 
 settingsRoutes.get("/stats", async (c) => {
   const { appConfig, services } = c.var;

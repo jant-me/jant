@@ -335,3 +335,32 @@ describe("POST /settings/stats", () => {
     expect((await services.stats.getOverview(window)).total).toBe(50);
   });
 });
+
+describe("GET /settings/publishing", () => {
+  it("keeps the note subtype when switching from all years to one year", async () => {
+    const { app, services } = createApp();
+    await services.posts.create({
+      format: "note",
+      title: "Hello",
+      bodyMarkdown: "世界",
+      publishedAt: Date.UTC(2024, 1, 29, 12) / 1000,
+      status: "published",
+    });
+    const res = await app.request(
+      "/settings/publishing?period=year&format=titled",
+    );
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain("<dt>Words</dt><dd>3</dd>");
+    expect(html).toContain(
+      "/settings/publishing?format=titled&amp;period=month&amp;year=2024",
+    );
+    const daily = await (
+      await app.request(
+        "/settings/publishing?format=titled&period=day&year=2024",
+      )
+    ).text();
+    expect(daily).toContain('data-label="2024-02-29 · Posts 1 · Words 3"');
+    expect(daily.match(/<th scope="row">/g)).toHaveLength(366);
+  });
+});

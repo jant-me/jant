@@ -75,6 +75,68 @@ describe("StatsService", () => {
     stats = createStats();
   });
 
+  it("counts visible text by local publication day, note subtype and year", async () => {
+    const at = Date.parse("2026-01-05T00:00:00Z") / 1000;
+    const publishedAt = Date.parse("2025-12-31T16:00:00Z") / 1000;
+    await posts.create({
+      format: "note",
+      title: "新年",
+      bodyMarkdown: "Hello 世界 [read](https://example.org)",
+      publishedAt,
+      visibility: "private",
+      status: "published",
+    });
+    await posts.create({
+      format: "note",
+      bodyMarkdown: "Last year",
+      publishedAt: publishedAt - 1,
+      status: "published",
+    });
+    await posts.create({
+      format: "quote",
+      quoteText: "山水",
+      bodyMarkdown: "one",
+      publishedAt: at,
+      status: "published",
+    });
+    await posts.create({
+      format: "note",
+      bodyMarkdown: "Draft",
+      status: "draft",
+    });
+    await posts.create({
+      format: "note",
+      bodyMarkdown: "Later",
+      publishedAt: at + 1,
+      status: "published",
+    });
+    const query = {
+      at,
+      timeZone: "Asia/Shanghai",
+      period: "week",
+      format: "all",
+    } as const;
+    const report = await stats.getPublishing(query);
+    expect(report).toMatchObject({
+      posts: 2,
+      words: 9,
+      activeDays: 2,
+      rows: [
+        { start: "2026-01-05", end: "2026-01-05", posts: 1, words: 3 },
+        { start: "2026-01-01", end: "2026-01-04", posts: 1, words: 6 },
+      ],
+    });
+    expect(
+      await stats.getPublishing({ ...query, format: "titled" }),
+    ).toMatchObject({ posts: 1, words: 6 });
+    expect(
+      await stats.getPublishing({ ...query, format: "untitled" }),
+    ).toMatchObject({ posts: 0, words: 0 });
+    expect(
+      await stats.getPublishing({ ...query, format: "note", period: "year" }),
+    ).toMatchObject({ posts: 2, words: 8, activeDays: 2 });
+  });
+
   describe("record", () => {
     it("adds a batch onto the counters it already has", async () => {
       await stats.record([entry({ page: "/", count: 2 })], {

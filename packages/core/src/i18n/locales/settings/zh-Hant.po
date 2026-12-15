@@ -314,6 +314,16 @@ msgstr "所有選集已經在你的導覽中。"
 msgid "All feed addresses"
 msgstr "全部 feed 網址"
 
+#. @context: Publishing stats format filter
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "All formats"
+msgstr "所有格式"
+
+#. @context: Yearly stats cover all published posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "All time"
+msgstr "所有時間"
+
 #. @context: Checkbox for joining the Jant Discover directory, on the settings page and once on the first-run setup screen. {name} is the directory's name, kept as one run of text.
 #: src/ui/dash/settings/discover-copy.ts
 msgid "Allow {name} to list my site"
@@ -1045,6 +1055,11 @@ msgstr "自訂 CSS 已更新。"
 msgid "Custom URLs"
 msgstr "自訂 URL"
 
+#. @context: Group published posts by day
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Daily"
+msgstr "按日"
+
 #. @context: Section heading for dangerous/destructive actions
 #. @context: Settings group label for destructive account actions
 #: src/ui/dash/DangerZone.tsx
@@ -1056,6 +1071,11 @@ msgstr "危險區域"
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 msgid "Dark"
 msgstr "深色"
+
+#. @context: Publishing calendar legend
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Darker squares show more posts."
+msgstr "顏色越深，當天發佈的貼文越多。"
 
 #. @context: Language settings section for author-facing settings
 #: src/ui/dash/settings/LanguageContent.tsx
@@ -1071,6 +1091,11 @@ msgstr "後台語言"
 #: src/ui/dash/settings/AccountMenuContent.tsx
 msgid "Data"
 msgstr "資料"
+
+#. @context: Number of days with published posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Days published"
+msgstr "發佈天數"
 
 #. @context: Config Editor setting description
 #: src/ui/dash/settings/ConfigEditorContent.tsx
@@ -1499,6 +1524,11 @@ msgstr "託管帳號"
 msgid "I want to delete {siteName}"
 msgstr "我想刪除 {siteName}"
 
+#. @context: Publishing stats counting rules
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Includes replies and private posts. Words include titles, body text and quotes."
+msgstr "包含回覆和私人貼文。字數包含標題、內文和引用原文。"
+
 #. @context: Button to index unindexed historical threads
 #: src/ui/dash/settings/WanderContent.tsx
 msgid "Index remaining ({count})"
@@ -1720,6 +1750,11 @@ msgstr "連結到選集頁。"
 msgid "Link to your latest posts. Your homepage shows this feed."
 msgstr "連結到 Latest。首頁展示的就是這個列表。"
 
+#. @context: Publishing stats format filter
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Links"
+msgstr "連結"
+
 #. @context: Description for the RSS system navigation toggle. {feed} is either Latest or Featured. Pairs with the Subscribe toggle's description.
 #: src/ui/dash/appearance/system-nav-descriptions.ts
 msgid "Links straight to /feed — the raw Atom file, currently your {feed} feed. Best for readers who already use a feed reader."
@@ -1826,6 +1861,11 @@ msgstr "已修改"
 #: src/ui/dash/appearance/CodeThemePicker.tsx
 msgid "Monochrome"
 msgstr "單色"
+
+#. @context: Group published posts by month
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Monthly"
+msgstr "按月"
 
 #. @context: Section label for nav items hidden under More dropdown
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -2000,6 +2040,11 @@ msgstr "目前尚無導覽項目。請新增連結或在下方啟用系統項目
 msgid "No pages available. Create one to add it to navigation."
 msgstr "沒有可加入的頁面。建立頁面後即可加入導覽。"
 
+#. @context: Empty publishing stats
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "No posts for this selection. Try another format or year."
+msgstr "沒有符合條件的貼文。試試其他格式或年份。"
+
 #. @context: GitHub sync picker — empty state when search returns nothing
 #: src/routes/dash/settings.tsx
 msgid "No repositories match."
@@ -2026,6 +2071,11 @@ msgstr "尚未同步"
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 #: src/ui/dash/FormatBadge.tsx
 msgid "Note"
+msgstr "筆記"
+
+#. @context: Publishing stats format filter
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Notes"
 msgstr "筆記"
 
 #. @context: Shown when a pasted address matches no page on the site
@@ -2208,6 +2258,11 @@ msgstr "密碼不符。請確認兩個欄位相同。"
 msgid "Path"
 msgstr "路徑"
 
+#. @context: Publishing stats date column
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Period"
+msgstr "時間"
+
 #. @context: Settings item description for account deletion
 #: src/ui/dash/settings/AccountMenuContent.tsx
 msgid "Permanently delete all data and reset the blog"
@@ -2264,6 +2319,16 @@ msgstr "貼文索引"
 msgid "Post notes by messaging a Telegram bot"
 msgstr "傳訊息給 Telegram 機器人即可發筆記"
 
+#. @context: Number of published posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Posts"
+msgstr "篇數"
+
+#. @context: Publishing stats directory description
+#: src/ui/dash/settings/SettingsRootContent.tsx
+msgid "Posts and words by date and format"
+msgstr "依時間和格式查看發佈篇數和字數"
+
 #. @context: Badge on the language served at the root address
 #: src/ui/dash/settings/LanguageContent.tsx
 msgid "Primary"
@@ -2304,6 +2369,15 @@ msgstr "發佈網站、封存與選集的 Atom feeds。"
 msgid "Published"
 msgstr "已發佈"
 
+#. @context: Publishing stats page title
+#. @context: Settings breadcrumb for publishing activity
+#. @context: Settings item for publishing activity
+#: src/routes/dash/settings.tsx
+#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/SettingsRootContent.tsx
+msgid "Publishing stats"
+msgstr "發佈統計"
+
 #. @context: Snow color theme preview title
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 msgid "Pure white"
@@ -2327,6 +2401,11 @@ msgstr "連結至 Telegram 機器人的 QR 碼"
 #. @context: Post format badge - quote
 #: src/ui/dash/FormatBadge.tsx
 msgid "Quote"
+msgstr "引用"
+
+#. @context: Publishing stats format filter
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Quotes"
 msgstr "引用"
 
 #. @context: Secondary button to rebuild all thread embeddings and neighbors
@@ -3088,6 +3167,11 @@ msgstr "時區已更新。"
 msgid "Title"
 msgstr "標題"
 
+#. @context: Publishing stats filter for notes with a title
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Titled"
+msgstr "有標題"
+
 #. @context: The one-day option of the window switch on the stats page
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Today"
@@ -3193,6 +3277,11 @@ msgstr "未知裝置"
 #: src/ui/dash/StatusBadge.tsx
 msgid "Unlisted"
 msgstr "Unlisted"
+
+#. @context: Publishing stats filter for notes without a title
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Untitled"
+msgstr "無標題"
 
 #. @context: Settings item description for password change
 #: src/ui/dash/settings/AccountMenuContent.tsx
@@ -3378,6 +3467,11 @@ msgstr "暖陶土色"
 msgid "Warm-neutral and easy for long reading."
 msgstr "暖中性，適合長讀。"
 
+#. @context: Group published posts by week
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Weekly"
+msgstr "按週"
+
 #. @context: Setup page welcome heading
 #: src/routes/auth/setup.tsx
 msgid "Welcome to Jant"
@@ -3422,6 +3516,16 @@ msgstr "主網址 /feed 回傳哪組貼文。"
 #: src/ui/dash/settings/StatsContent.tsx
 msgid "Window"
 msgstr "時間範圍"
+
+#. @context: Word count for published posts
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Words"
+msgstr "字數"
+
+#. @context: Group all published posts by year
+#: src/ui/dash/settings/PublishingContent.tsx
+msgid "Yearly"
+msgstr "按年"
 
 #. @context: Parchment color theme preview body
 #: src/ui/dash/appearance/ColorThemeContent.tsx

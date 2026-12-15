@@ -1805,3 +1805,68 @@
     color: var(--site-text-secondary);
   }
 }
+
+@layer components {
+  .publishing-totals {
+    @apply grid grid-cols-3 gap-2 text-sm text-muted-foreground;
+  }
+  .publishing-totals dd {
+    @apply mt-1 font-semibold text-foreground tabular-nums;
+    font-size: var(--type-title);
+  }
+  .publishing-grid {
+    @apply grid gap-0.5;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    grid-template-rows: repeat(7, 1fr);
+    aspect-ratio: var(--columns) / 7;
+  }
+  .publishing-grid span {
+    @apply rounded-xs;
+    background: color-mix(
+      in oklab,
+      var(--primary) var(--intensity),
+      var(--muted)
+    );
+  }
+  .publishing-grid span:is(:hover, :focus) {
+    outline: 1px solid var(--foreground);
+  }
+  .publishing-months {
+    @apply grid grid-cols-12 mb-2;
+  }
+  .publishing-calendar {
+    @apply relative text-xs text-muted-foreground;
+  }
+  .publishing-calendar:has(span:is(:hover, :focus)) figcaption {
+    visibility: hidden;
+  }
+  .publishing-grid span:hover::after,
+  .publishing-grid:not(:hover) span:focus::after {
+    @apply absolute bottom-0 right-0 text-foreground tabular-nums pointer-events-none;
+    content: attr(data-label);
+  }
+  .publishing-calendar figcaption {
+    @apply text-right mt-2;
+  }
+  .publishing-table {
+    @apply text-sm tabular-nums w-full table-fixed border-separate border-spacing-y-1 text-right;
+  }
+  .publishing-table th {
+    @apply px-1 py-2 font-normal;
+  }
+  .publishing-table th:first-child {
+    @apply w-2/5 text-left;
+  }
+  .publishing-table thead {
+    @apply text-muted-foreground;
+  }
+  .publishing-table td {
+    @apply px-2 rounded-sm border-x-4 border-transparent;
+    background: linear-gradient(
+        to left,
+        var(--muted) var(--share),
+        transparent var(--share)
+      )
+      padding-box;
+  }
+}
