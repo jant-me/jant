@@ -346,6 +346,26 @@ describe("GET /settings/publishing", () => {
       publishedAt: Date.UTC(2024, 1, 29, 12) / 1000,
       status: "published",
     });
+    const all = await (
+      await app.request("/settings/publishing?period=month&year=2024")
+    ).text();
+    expect(all).toContain(
+      'format=note&amp;period=month&amp;year=2024">Notes</a>',
+    );
+    expect(all).toContain('name="metric" value="posts" checked');
+    expect(all).toContain('name="metric" value="words"');
+    expect(all).toContain('class="publishing-words" aria-label="Words 3"');
+    const notes = await (
+      await app.request(
+        "/settings/publishing?format=note&period=week&year=2024",
+      )
+    ).text();
+    expect(notes).toContain(
+      'format=titled&amp;period=week&amp;year=2024">Titled</a>',
+    );
+    expect(notes).toContain(
+      'format=untitled&amp;period=week&amp;year=2024">Untitled</a>',
+    );
     const res = await app.request(
       "/settings/publishing?period=year&format=titled",
     );
@@ -360,6 +380,7 @@ describe("GET /settings/publishing", () => {
         "/settings/publishing?format=titled&period=day&year=2024",
       )
     ).text();
+    expect(daily).not.toContain('name="metric"');
     expect(daily).toContain('data-label="2024-02-29 · Posts 1 · Words 3"');
     expect(daily.match(/<th scope="row">/g)).toHaveLength(366);
   });

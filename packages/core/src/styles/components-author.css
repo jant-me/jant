@@ -1869,4 +1869,52 @@
       )
       padding-box;
   }
+
+  .publishing-controls {
+    @apply flex flex-wrap items-center justify-between gap-2 mb-2;
+  }
+  .publishing-metric {
+    @apply inline-flex rounded-lg bg-muted p-0.5 text-sm text-muted-foreground;
+  }
+  .publishing-metric label {
+    @apply relative rounded-md px-3 py-1 cursor-pointer hover:text-foreground;
+  }
+  .publishing-metric label:has(:checked) {
+    @apply bg-background text-foreground shadow-sm;
+  }
+  .publishing-metric label:has(:focus-visible) {
+    @apply outline-2 outline-ring;
+  }
+  .publishing-results:has([value="posts"]:checked) .publishing-words,
+  .publishing-results:has([value="words"]:checked) .publishing-posts {
+    display: none;
+  }
+  .publishing-scroll {
+    @apply overflow-auto;
+    max-height: 70vh;
+  }
+  .publishing-compare {
+    @apply table-auto whitespace-nowrap border-spacing-0;
+  }
+  .publishing-compare thead {
+    @apply sticky top-0 z-10 bg-background;
+  }
+  .publishing-compare th:first-child {
+    @apply w-auto sticky left-0 bg-background;
+  }
+  .publishing-compare td {
+    @apply border-0 px-1 py-3 bg-none text-muted-foreground rounded-none;
+  }
+  .publishing-compare tbody tr > * {
+    @apply border-t border-border;
+  }
+  .publishing-compare td:nth-child(2) {
+    @apply text-foreground font-medium;
+  }
+  .publishing-compare tbody tr:hover > * {
+    @apply bg-muted;
+  }
+  .publishing-compare .settings-stats-link:hover {
+    @apply text-foreground;
+  }
 }

@@ -5,8 +5,11 @@ import { extractBodyText } from "../lib/summary.js";
 import { startOfMonthIn } from "../lib/time.js";
 import { formatDayKey, shiftDayKey } from "../lib/view-counting.js";
 
+const breakdownKeys = ["note", "link", "quote", "titled", "untitled"] as const;
+type BreakdownKey = (typeof breakdownKeys)[number];
+
 export interface PublishingQuery {
-  format: "all" | "note" | "titled" | "untitled" | "link" | "quote";
+  format: "all" | BreakdownKey;
   period: "day" | "week" | "month" | "year";
   year?: number;
   timeZone: string;
@@ -17,7 +20,36 @@ interface Counts {
   posts: number;
   words: number;
 }
-interface Period extends Counts {
+interface Breakdown extends Counts {
+  formats: Record<BreakdownKey, Counts>;
+}
+
+function emptyBreakdown(): Breakdown {
+  return {
+    posts: 0,
+    words: 0,
+    formats: {
+      note: { posts: 0, words: 0 },
+      link: { posts: 0, words: 0 },
+      quote: { posts: 0, words: 0 },
+      titled: { posts: 0, words: 0 },
+      untitled: { posts: 0, words: 0 },
+    },
+  };
+}
+
+function add(target: Counts, source: Counts) {
+  target.posts += source.posts;
+  target.words += source.words;
+}
+
+function merge(target: Breakdown, source: Breakdown) {
+  add(target, source);
+  for (const key of breakdownKeys)
+    add(target.formats[key], source.formats[key]);
+}
+
+interface Period extends Breakdown {
   start: string;
   end: string;
 }
@@ -93,7 +125,7 @@ export async function readPublishing(
     format === "titled" ? sql`coalesce(${posts.title}, '') <> ''` : undefined,
     format === "untitled" ? sql`coalesce(${posts.title}, '') = ''` : undefined,
   );
-  const days = new Map<string, Counts>();
+  const days = new Map<string, Breakdown>();
   const total = { posts: 0, words: 0 };
   // Bound memory when an author opens the entire archive.
   const batchSize = 250;
@@ -101,6 +133,7 @@ export async function readPublishing(
     const batch = await db
       .select({
         at: posts.publishedAt,
+        format: posts.format,
         title: posts.title,
         body: posts.body,
         quote: posts.quoteText,
@@ -113,17 +146,20 @@ export async function readPublishing(
     for (const post of batch) {
       if (post.at === null) continue;
       const day = formatDayKey(post.at, timeZone);
-      const counts = days.get(day) ?? { posts: 0, words: 0 };
+      const counts = days.get(day) ?? emptyBreakdown();
       const words = wordCount(
         [post.title, post.body && extractBodyText(post.body), post.quote].join(
           " ",
         ),
       );
-      counts.posts++;
-      counts.words += words;
+      const contribution = { posts: 1, words };
+      add(total, contribution);
+      add(counts, contribution);
+      add(counts.formats[post.format], contribution);
+      // Note subtypes partition the Notes column without increasing the total.
+      if (post.format === "note")
+        add(counts.formats[post.title ? "titled" : "untitled"], contribution);
       days.set(day, counts);
-      total.posts++;
-      total.words += words;
     }
     if (batch.length < batchSize) break;
   }
@@ -131,18 +167,15 @@ export async function readPublishing(
   const rows: Period[] = [];
   if (byYear) {
     for (let y = firstYear; y <= currentYear; y++)
-      rows.push({ start: String(y), end: String(y), posts: 0, words: 0 });
+      rows.push({ start: String(y), end: String(y), ...emptyBreakdown() });
     for (const [day, counts] of days) {
       const row = rows[Number(day.slice(0, 4)) - firstYear];
-      if (row) {
-        row.posts += counts.posts;
-        row.words += counts.words;
-      }
+      if (row) merge(row, counts);
     }
   } else {
     const last = year === currentYear ? today : `${year}-12-31`;
     for (let day = `${year}-01-01`; day <= last; day = shiftDayKey(day, 1)) {
-      const counts = days.get(day) ?? { posts: 0, words: 0 };
+      const counts = days.get(day) ?? emptyBreakdown();
       calendar.push({ start: day, end: day, ...counts });
       const previous = rows.at(-1);
       const begins =
@@ -150,12 +183,13 @@ export async function readPublishing(
         (period === "week"
           ? new Date(day).getUTCDay() === 1
           : day.endsWith("-01"));
-      if (!previous || begins) rows.push({ start: day, end: day, ...counts });
-      else {
-        previous.end = day;
-        previous.posts += counts.posts;
-        previous.words += counts.words;
-      }
+      const row =
+        !previous || begins
+          ? { start: day, end: day, ...emptyBreakdown() }
+          : previous;
+      if (row !== previous) rows.push(row);
+      row.end = day;
+      merge(row, counts);
     }
   }
   return {

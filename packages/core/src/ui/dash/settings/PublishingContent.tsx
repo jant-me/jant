@@ -18,6 +18,13 @@ export function PublishingContent({ path, report, period, format }: Props) {
   const number = new Intl.NumberFormat(i18n.locale).format;
   // Keep the public archive's vocabulary even on a localized dashboard.
   const formats = getArchiveFormatLabels(createI18n(baseLocale));
+  const columns =
+    format === "all"
+      ? (["note", "link", "quote"] as const)
+      : format === "note"
+        ? (["titled", "untitled"] as const)
+        : [];
+  const compare = columns.length > 0;
   const periods = {
     day: i18n._(
       msg({
@@ -134,17 +141,6 @@ export function PublishingContent({ path, report, period, format }: Props) {
           </a>
         ))}
       </nav>
-      <nav class="settings-stats-windows">
-        {Object.entries(periods).map(([key, label]) => (
-          <a
-            class="settings-stats-window"
-            href={href({ period: key })}
-            aria-current={period === key ? "page" : undefined}
-          >
-            {label}
-          </a>
-        ))}
-      </nav>
       <dl class="publishing-totals">
         {[
           [posts, number(report.posts)],
@@ -189,7 +185,43 @@ export function PublishingContent({ path, report, period, format }: Props) {
           </figcaption>
         </figure>
       )}
-      <section class="settings-stats-section">
+      <section class="settings-stats-section publishing-results">
+        <div class="publishing-controls">
+          <nav class="settings-stats-windows">
+            {Object.entries(periods).map(([key, label]) => (
+              <a
+                class="settings-stats-window"
+                href={href({ period: key })}
+                aria-current={period === key ? "page" : undefined}
+              >
+                {label}
+              </a>
+            ))}
+          </nav>
+          {compare && report.posts > 0 && (
+            <div class="publishing-metric">
+              <label>
+                <input
+                  class="sr-only"
+                  type="radio"
+                  name="metric"
+                  value="posts"
+                  checked
+                />
+                {posts}
+              </label>
+              <label>
+                <input
+                  class="sr-only"
+                  type="radio"
+                  name="metric"
+                  value="words"
+                />
+                {words}
+              </label>
+            </div>
+          )}
+        </div>
         {report.posts === 0 ? (
           <p class="text-muted-foreground">
             {i18n._(
@@ -201,46 +233,97 @@ export function PublishingContent({ path, report, period, format }: Props) {
             )}
           </p>
         ) : (
-          <table class="publishing-table">
-            <thead>
-              <tr>
-                <th>
-                  {i18n._(
-                    msg({
-                      message: "Period",
-                      comment: "@context: Publishing stats date column",
-                    }),
-                  )}
-                </th>
-                <th>{posts}</th>
-                <th>{words}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.rows.map((row) => (
+          <div class={compare ? "publishing-scroll" : undefined}>
+            <table
+              class={
+                compare
+                  ? "publishing-table publishing-compare"
+                  : "publishing-table"
+              }
+            >
+              <thead>
                 <tr>
-                  <th scope="row">
-                    {yearly ? (
-                      <a
-                        class="settings-stats-link"
-                        href={href({ period: "month", year: row.start })}
-                      >
-                        {row.start} →
-                      </a>
-                    ) : (
-                      dateLabel(row.start, row.end)
+                  <th>
+                    {i18n._(
+                      msg({
+                        message: "Period",
+                        comment: "@context: Publishing stats date column",
+                      }),
                     )}
                   </th>
-                  <td style={`--share:${(100 * row.posts) / maxPosts}%`}>
-                    {number(row.posts)}
-                  </td>
-                  <td style={`--share:${(100 * row.words) / maxWords}%`}>
-                    {number(row.words)}
-                  </td>
+                  {compare ? (
+                    <>
+                      <th scope="col">{formats[format]}</th>
+                      {columns.map((key) => (
+                        <th scope="col">
+                          <a
+                            class="settings-stats-link"
+                            href={href({ format: key })}
+                          >
+                            {formats[key]}
+                          </a>
+                        </th>
+                      ))}
+                    </>
+                  ) : (
+                    <>
+                      <th>{posts}</th>
+                      <th>{words}</th>
+                    </>
+                  )}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {report.rows.map((row) => (
+                  <tr>
+                    <th scope="row">
+                      {yearly ? (
+                        <a
+                          class="settings-stats-link"
+                          href={href({ period: "month", year: row.start })}
+                        >
+                          {row.start} →
+                        </a>
+                      ) : (
+                        dateLabel(row.start, row.end)
+                      )}
+                    </th>
+                    {compare ? (
+                      <>
+                        {[row, ...columns.map((key) => row.formats[key])].map(
+                          (counts) => (
+                            <td>
+                              <span
+                                class="publishing-posts"
+                                aria-label={posts + " " + number(counts.posts)}
+                              >
+                                {number(counts.posts)}
+                              </span>
+                              <span
+                                class="publishing-words"
+                                aria-label={words + " " + number(counts.words)}
+                              >
+                                {number(counts.words)}
+                              </span>
+                            </td>
+                          ),
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        <td style={`--share:${(100 * row.posts) / maxPosts}%`}>
+                          {number(row.posts)}
+                        </td>
+                        <td style={`--share:${(100 * row.words) / maxWords}%`}>
+                          {number(row.words)}
+                        </td>
+                      </>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
       <p class="text-sm text-muted-foreground">

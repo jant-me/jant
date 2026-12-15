@@ -137,6 +137,54 @@ describe("StatsService", () => {
     ).toMatchObject({ posts: 2, words: 8, activeDays: 2 });
   });
 
+  it("partitions each period by format without double-counting note subtypes", async () => {
+    const at = Date.UTC(2026, 1, 2, 12) / 1000;
+    const shared = { publishedAt: at, status: "published" } as const;
+    await posts.create({
+      ...shared,
+      format: "note",
+      title: "Title",
+      bodyMarkdown: "中文",
+    });
+    await posts.create({ ...shared, format: "note", bodyMarkdown: "one" });
+    await posts.create({
+      ...shared,
+      format: "link",
+      title: "A link",
+      url: "https://example.org",
+    });
+    await posts.create({ ...shared, format: "quote", quoteText: "山水" });
+    // The previous Sunday falls in the same month but a different week.
+    await posts.create({
+      ...shared,
+      format: "note",
+      bodyMarkdown: "two words",
+      publishedAt: at - 86400,
+    });
+    for (const period of ["day", "week", "month", "year"] as const) {
+      const report = await stats.getPublishing({
+        at,
+        period,
+        timeZone: "UTC",
+        format: "all",
+      });
+      const combined = period === "month" || period === "year";
+      expect(report.rows[0]).toMatchObject({
+        posts: combined ? 5 : 4,
+        words: combined ? 10 : 8,
+        formats: {
+          note: { posts: combined ? 3 : 2, words: combined ? 6 : 4 },
+          titled: { posts: 1, words: 3 },
+          untitled: { posts: combined ? 2 : 1, words: combined ? 3 : 1 },
+          link: { posts: 1, words: 2 },
+          quote: { posts: 1, words: 2 },
+        },
+      });
+      if (!combined)
+        expect(report.rows[1]?.formats.link).toEqual({ posts: 0, words: 0 });
+    }
+  });
+
   describe("record", () => {
     it("adds a batch onto the counters it already has", async () => {
       await stats.record([entry({ page: "/", count: 2 })], {
