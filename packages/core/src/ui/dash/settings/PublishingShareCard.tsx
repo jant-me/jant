@@ -11,7 +11,7 @@
  *   site address and as-of date, hero word count, and posts/days pill)
  * - rounded calendar card with 5-step green legend + 2×2 highlight tiles
  * - posts and words by format and by month
- * - colophon footer (site name, address, home QR) and quiet Jant mark on the mat
+ * - colophon footer (site name, address, home QR)
  *
  * All-time card (`year === null`):
  * - centered tinted cover (optional avatar, "My Blog Stats" title, site
@@ -19,7 +19,7 @@
  * - 2×2 lifetime highlight tiles (longest streak, busiest year, busiest day
  *   with year, average per post)
  * - posts and words by year and by format
- * - colophon footer and quiet Jant mark on the mat
+ * - colophon footer
  *
  * In the author's language, like the page: it lives under `ui/dash/` so its
  * labels come from the translated catalog. 540 px wide, captured at 3x.
@@ -28,10 +28,6 @@
 import { msg } from "@lingui/core/macro";
 import type { FC } from "hono/jsx";
 import { useLingui } from "../../../i18n/context.js";
-import {
-  JANT_LOGO_PATH_DATA,
-  JANT_LOGO_VIEW_BOX,
-} from "../../../lib/jant-branding.js";
 import type { PublishingShareCardView } from "../../../lib/publishing-share-card.js";
 import {
   PUBLISHING_FORMATS,
@@ -392,22 +388,6 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
             />
           </footer>
         </div>
-      </div>
-
-      <div class="share-publishing-brand">
-        <svg
-          class="share-publishing-brand-mark"
-          viewBox={JANT_LOGO_VIEW_BOX}
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path fill="currentColor" d={JANT_LOGO_PATH_DATA} />
-        </svg>
-        <span>Built with Jant</span>
-        <span class="share-publishing-brand-dot" aria-hidden="true">
-          ·
-        </span>
-        <span>jant.me</span>
       </div>
     </div>
   );

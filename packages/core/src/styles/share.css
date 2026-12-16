@@ -888,7 +888,6 @@
      ========================================================================== */
 
   .share-card-publishing {
-    padding: 36px 32px 24px;
     --share-publishing-cover-glow: color-mix(
       in oklch,
       var(--site-accent) 7.5%,
@@ -1360,32 +1359,6 @@
 
   .share-card-publishing .share-card-foot {
     margin-top: 28px;
-  }
-
-  /* Quiet Jant signature on the outer mat below the paper sheet. */
-  .share-publishing-brand {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 16px;
-    font-family: var(--font-ui);
-    font-size: 11.5px;
-    font-weight: var(--fw-medium);
-    line-height: 1;
-    letter-spacing: 0.01em;
-    color: var(--site-text-secondary);
-    opacity: 0.8;
-  }
-
-  .share-publishing-brand-mark {
-    flex: none;
-    width: 13px;
-    height: 13px;
-  }
-
-  .share-publishing-brand-dot {
-    opacity: 0.5;
   }
 
   /* ==========================================================================

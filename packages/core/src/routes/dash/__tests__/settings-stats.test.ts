@@ -519,14 +519,14 @@ describe("GET /settings/publishing/card", () => {
     // No avatar configured: neither masthead nor footer renders an avatar.
     expect(html).not.toContain("share-publishing-avatar");
     expect(html).not.toContain("share-card-avatar");
-    // Footer carries site identity, prefixed address, and inline QR SVG;
-    // quiet Jant signature sits on the outer mat.
+    // Footer carries site identity, prefixed address, and inline QR SVG,
+    // with no platform watermark on the card or mat.
     expect(html).toContain('class="share-card-site">Field Notes<');
     expect(html).toContain('class="share-card-address">localhost:3000/blog<');
     expect(html).toMatch(/class="share-card-qr"><svg[^>]*viewBox=/);
-    expect(html).toContain('class="share-publishing-brand"');
-    expect(html).toContain("Built with Jant");
-    expect(html).toContain("jant.me");
+    expect(html).not.toContain("share-publishing-brand");
+    expect(html).not.toContain("Built with Jant");
+    expect(html).not.toContain("jant.me");
   });
 
   it("places the configured site avatar in the masthead rather than the footer", async () => {
