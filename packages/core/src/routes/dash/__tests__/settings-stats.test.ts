@@ -368,7 +368,10 @@ describe("GET /settings/publishing", () => {
     expect(html).toContain("<strong>2024</strong>");
     expect(html).toContain("<dt>Words</dt><dd>3</dd>");
     expect(html).toContain(
-      'href="/archive?format=note&amp;title=any&amp;year=2024">Titled notes</a>',
+      'href="/archive?format=note&amp;title=any&amp;year=2024"',
+    );
+    expect(html).toContain(
+      '<span class="publishing-format-name">Titled notes</span>',
     );
     expect(html).toContain('data-label="Feb 29: 1 post, 3 words"');
     expect(html).toContain('class="publishing-calendar-legend"');
@@ -379,7 +382,8 @@ describe("GET /settings/publishing", () => {
     expect(html).toContain('class="publishing-rhythm"');
     expect(html).toContain("Afternoon writer · 100% from 12–6 PM");
     expect(html).toContain("data-peak");
-    expect(html).toContain('<th scope="row">Dec</th>');
+    expect(html).toContain('class="publishing-monthly"');
+    expect(html).toContain('<span class="publishing-monthly-label">Dec</span>');
     // The first year has no earlier one to go back to; multi-year site shows All tab.
     expect(html).not.toContain('aria-label="Previous year"');
     expect(html).toContain('href="/settings/publishing?year=2025"');
@@ -427,10 +431,16 @@ describe("GET /settings/publishing", () => {
     expect(html).toContain('class="publishing-highlights"');
     expect(html).toContain("<dt>Busiest year</dt>");
     expect(html).toContain("<dt>Average per post</dt><dd>2 words</dd>");
-    // By year comes before By format; format links open unfiltered-by-year Archive.
-    expect(html.indexOf("By year")).toBeLessThan(html.indexOf("By format"));
+    // By format and curated top lists come before By year; format links open unfiltered-by-year Archive.
+    expect(html.indexOf("By format")).toBeLessThan(
+      html.indexOf("Top shared sites"),
+    );
+    expect(html.indexOf("Top shared sites")).toBeLessThan(
+      html.indexOf("By year"),
+    );
+    expect(html).toContain('href="/archive?format=note&amp;title=any"');
     expect(html).toContain(
-      'href="/archive?format=note&amp;title=any">Titled notes</a>',
+      '<span class="publishing-format-name">Titled notes</span>',
     );
     expect(html).toContain(
       'data-publishing-share="/settings/publishing/card?year=all"',
@@ -520,17 +530,33 @@ describe("GET /settings/publishing/card", () => {
     expect(html).toContain("<dt>Average per post</dt><dd>3 words</dd>");
     expect(html).toContain('class="share-publishing-rhythm"');
     expect(html).toContain("Afternoon writer · 100% from 12–6 PM");
-    // Reader-listed quote author appears; private link domain never leaks.
-    expect(html).toContain('<th scope="col">Most quoted</th>');
-    expect(html).toContain('<th scope="row">Author</th>');
+    // Reader-listed quote author appears before By month; private link domain never leaks.
+    expect(html).toContain(
+      '<span class="share-publishing-section-title">Most quoted</span>',
+    );
+    expect(html).toContain(
+      '<span class="share-publishing-ranked-label">Author</span>',
+    );
     expect(html).not.toContain("Top shared sites");
     expect(html).not.toContain("secret.internal.example");
-    // By format and By month tables show both posts and words.
-    expect(html).toContain('<th scope="col">By format</th>');
-    expect(html).toContain('<th scope="row">Titled notes</th>');
-    expect(html).toContain('<th scope="row">Quotes</th>');
-    expect(html).toContain('<th scope="col">By month</th>');
-    expect(html).toContain('<th scope="row">Dec</th>');
+    // By format strip, curated top lists, and By month mirror chart in narrative order.
+    expect(html).toContain(
+      '<span class="share-publishing-section-title">By format</span>',
+    );
+    expect(html).toContain(
+      '<span class="share-publishing-format-name">Titled notes</span>',
+    );
+    expect(html).toContain(
+      '<span class="share-publishing-format-name">Quotes</span>',
+    );
+    expect(html).toContain(
+      '<span class="share-publishing-section-title">By month</span>',
+    );
+    expect(html).toContain(
+      '<span class="share-publishing-monthly-label">Dec</span>',
+    );
+    expect(html.indexOf("By format")).toBeLessThan(html.indexOf("Most quoted"));
+    expect(html.indexOf("Most quoted")).toBeLessThan(html.indexOf("By month"));
     // Counts private posts without leaking any post titles or bodies.
     expect(html).not.toContain("Secret Private Title");
     expect(html).not.toContain("Quiet tools last.");
@@ -590,9 +616,10 @@ describe("GET /settings/publishing/card", () => {
       expect(html).toContain("data-future");
       expect(html).toContain("Through ");
     }
-    // Empty year omits highlights and breakdown tables.
+    // Empty year omits highlights, format strip, and monthly chart.
     expect(html).not.toContain("share-publishing-highlights");
-    expect(html).not.toContain("share-publishing-table");
+    expect(html).not.toContain("share-publishing-format-strip");
+    expect(html).not.toContain("share-publishing-monthly-card");
   });
 
   it("renders an all-time card with year range, busiest year, by-year and by-format tables", async () => {
@@ -631,10 +658,15 @@ describe("GET /settings/publishing/card", () => {
     expect(html).toContain("<dt>Busiest year</dt>");
     expect(html).toContain("<span>2025</span>");
     expect(html).toContain("<span>Mar 10, 2025</span>");
-    expect(html).toContain('<th scope="col">By year</th>');
-    expect(html).toContain('<th scope="col">By format</th>');
+    expect(html).toContain(
+      '<span class="share-publishing-section-title">By format</span>',
+    );
+    expect(html).toContain(
+      '<span class="share-publishing-section-title">By year</span>',
+    );
+    expect(html.indexOf("By format")).toBeLessThan(html.indexOf("By year"));
     expect(html).not.toContain("share-publishing-calendar");
-    expect(html).not.toContain('<th scope="col">By month</th>');
+    expect(html).not.toContain("share-publishing-monthly-card");
   });
 
   it("sets the card's language and month names from the author's locale", async () => {

@@ -93,6 +93,11 @@ msgstr "已索引 {indexed} / {total} 篇帖子。"
 msgid "{language} is the only other language on this site, so removing it turns multilingual content off. The root address goes back to showing every language, {prefix} stops working, and each post keeps the language it is written in."
 msgstr "移除 {language} 后就只剩主语言了，多语言会一并关闭。根地址将恢复显示所有语言，{prefix} 不再可用，每篇帖子的语言保持不变。"
 
+#. @context: Hover readout for one month on the monthly publishing chart; {month} is a short month name like Apr
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "{month}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}"
+msgstr "{month}：{posts, plural, other {# 篇}}，{words, plural, other {# 字}}"
+
 #. @context: What the Jant Discover directory is, in one sentence. The whole help line under the Discover checkbox on the first-run setup screen, and the opening of the settings page's longer one. {name} is the directory's name and is rendered as the link to it, so keep it as one run of text.
 #: src/ui/dash/settings/discover-copy.ts
 msgid "{name} is a directory of Jant blogs, curated by hand by the Jant community to help people find new Jant blogs and posts."
@@ -2179,7 +2184,6 @@ msgstr "没有匹配此搜索的结果。试试其他名称或描述。"
 msgid "Nothing published in {year}. Pick another year above."
 msgstr "{year} 年没有发布帖子，可在上方切换年份。"
 
-#. @context: Publishing stats before the first post
 #. @context: Publishing stats before the first post
 #: src/ui/dash/settings/PublishingContent.tsx
 msgid "Nothing published yet. Counts appear here after your first post."

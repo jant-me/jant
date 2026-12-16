@@ -230,6 +230,51 @@ export function summarizeWritingRhythm(
 }
 
 /**
+ * Format a part-to-whole share as a whole percentage, showing `<1%` for small
+ * non-zero shares so active categories never appear as `0%`.
+ *
+ * @param count - Numerator count
+ * @param total - Total count across all categories
+ * @returns Percentage string such as `"49%"`, `"<1%"`, or `"0%"`
+ *
+ * @example
+ * ```ts
+ * formatSharePercent(17, 35); // "49%"
+ * formatSharePercent(1, 400); // "<1%"
+ * ```
+ */
+export function formatSharePercent(count: number, total: number): string {
+  if (count <= 0 || total <= 0) return "0%";
+  const pct = Math.round((count / total) * 100);
+  return pct === 0 ? "<1%" : `${pct}%`;
+}
+
+/**
+ * Abbreviate a count to at most four characters for direct annotations on
+ * dense charts (such as the 12-month mirror chart).
+ *
+ * @param value - Non-negative integer count
+ * @returns Compact string (`"485"`, `"4.1k"`, `"19k"`, `"1.2M"`), or `""` for 0
+ *
+ * @example
+ * ```ts
+ * formatCompactCount(4081); // "4.1k"
+ * formatCompactCount(19129); // "19k"
+ * ```
+ */
+export function formatCompactCount(value: number): string {
+  if (value <= 0) return "";
+  if (value < 1000) return String(Math.round(value));
+  if (value < 10_000) {
+    const thousands = Math.round(value / 100) / 10;
+    return thousands >= 10 ? "10k" : `${thousands}k`;
+  }
+  if (value < 1_000_000) return `${Math.round(value / 1000)}k`;
+  const millions = Math.round(value / 100_000) / 10;
+  return `${millions}M`;
+}
+
+/**
  * Build the share card for one year or all time of a publishing report.
  *
  * @param report - The publishing report the page shows

@@ -214,6 +214,16 @@ export function getPublishingLabels(i18n: Translator) {
         }),
         { hour: `${String(hour).padStart(2, "0")}:00`, count },
       ),
+    formatMonthSummary: (month: string, posts: number, words: number) =>
+      i18n._(
+        msg({
+          message:
+            "{month}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}",
+          comment:
+            "@context: Hover readout for one month on the monthly publishing chart; {month} is a short month name like Apr",
+        }),
+        { month, posts, words },
+      ),
     topCollections: i18n._(
       msg({
         message: "Top collections",

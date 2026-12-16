@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { PublishingReport } from "../../services/publishing.js";
 import {
   buildPublishingShareCard,
+  formatCompactCount,
+  formatSharePercent,
   summarizeWritingRhythm,
 } from "../publishing-share-card.js";
 
@@ -246,5 +248,21 @@ describe("buildPublishingShareCard", () => {
       },
     });
     expect(card.years).toHaveLength(3);
+  });
+
+  it("formats share percentages and compact chart counts cleanly", () => {
+    expect(formatSharePercent(0, 10)).toBe("0%");
+    expect(formatSharePercent(17, 35)).toBe("49%");
+    expect(formatSharePercent(1, 400)).toBe("<1%");
+    expect(formatSharePercent(10, 10)).toBe("100%");
+
+    expect(formatCompactCount(0)).toBe("");
+    expect(formatCompactCount(485)).toBe("485");
+    expect(formatCompactCount(1529)).toBe("1.5k");
+    expect(formatCompactCount(2000)).toBe("2k");
+    expect(formatCompactCount(4081)).toBe("4.1k");
+    expect(formatCompactCount(9960)).toBe("10k");
+    expect(formatCompactCount(19129)).toBe("19k");
+    expect(formatCompactCount(1_240_000)).toBe("1.2M");
   });
 });

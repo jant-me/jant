@@ -1808,7 +1808,70 @@
 
 @layer components {
   .publishing-stats {
-    gap: 1.5rem;
+    /* Semantic editorial chart palette: ink, botanical sage, slate-blue, and
+       warm ochre. Stays calm on monochrome Snow and tinted themes alike. */
+    --publishing-ink: color-mix(
+      in oklab,
+      var(--site-accent) 76%,
+      var(--foreground)
+    );
+    --publishing-ink-soft: color-mix(
+      in oklab,
+      var(--site-accent) 28%,
+      transparent
+    );
+    --publishing-sage: oklch(0.56 0.115 150);
+    --publishing-sage-soft: oklch(0.56 0.115 150 / 0.34);
+    --publishing-slate: oklch(0.56 0.085 240);
+    --publishing-slate-soft: oklch(0.56 0.085 240 / 0.34);
+    --publishing-ochre: oklch(0.66 0.115 68);
+    --publishing-ochre-soft: oklch(0.66 0.115 68 / 0.36);
+    --publishing-track: color-mix(in oklab, var(--foreground) 7%, transparent);
+    gap: 1.75rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme-mode="light"]) .publishing-stats {
+      --publishing-ink: color-mix(
+        in oklab,
+        var(--site-accent) 70%,
+        var(--foreground)
+      );
+      --publishing-ink-soft: color-mix(
+        in oklab,
+        var(--site-accent) 34%,
+        transparent
+      );
+      --publishing-sage: oklch(0.69 0.125 149);
+      --publishing-sage-soft: oklch(0.69 0.125 149 / 0.36);
+      --publishing-slate: oklch(0.69 0.095 238);
+      --publishing-slate-soft: oklch(0.69 0.095 238 / 0.36);
+      --publishing-ochre: oklch(0.75 0.115 72);
+      --publishing-ochre-soft: oklch(0.75 0.115 72 / 0.36);
+      --publishing-track: color-mix(
+        in oklab,
+        var(--foreground) 9%,
+        transparent
+      );
+    }
+  }
+  :root[data-theme-mode="dark"] .publishing-stats {
+    --publishing-ink: color-mix(
+      in oklab,
+      var(--site-accent) 70%,
+      var(--foreground)
+    );
+    --publishing-ink-soft: color-mix(
+      in oklab,
+      var(--site-accent) 34%,
+      transparent
+    );
+    --publishing-sage: oklch(0.69 0.125 149);
+    --publishing-sage-soft: oklch(0.69 0.125 149 / 0.36);
+    --publishing-slate: oklch(0.69 0.095 238);
+    --publishing-slate-soft: oklch(0.69 0.095 238 / 0.36);
+    --publishing-ochre: oklch(0.75 0.115 72);
+    --publishing-ochre-soft: oklch(0.75 0.115 72 / 0.36);
+    --publishing-track: color-mix(in oklab, var(--foreground) 9%, transparent);
   }
   .publishing-toolbar {
     @apply flex flex-wrap items-center justify-between gap-3;
@@ -2098,55 +2161,382 @@
     font-size: 11px;
   }
 
-  /* Label, posts, words. Each count sits on a bar of its share of the
-     column's largest, growing from the right where the numbers align. */
-  .publishing-table {
-    --publishing-bar: color-mix(in oklab, var(--site-accent) 12%, transparent);
-    --publishing-bar-peak: color-mix(
-      in oklab,
-      var(--site-accent) 22%,
-      transparent
-    );
-    @apply w-full table-fixed border-separate border-spacing-y-1 text-sm text-right tabular-nums;
+  .publishing-section-head {
+    @apply flex items-baseline justify-between gap-3;
   }
-  .publishing-table th {
-    @apply px-2 py-1 font-normal;
+  .publishing-section-head .settings-stats-heading {
+    @apply m-0;
   }
-  .publishing-table thead th {
+  .publishing-section-unit {
     @apply text-xs text-muted-foreground;
   }
-  .publishing-table th:first-child {
-    @apply w-2/5 pl-0 text-left;
+
+  /* By format: 100% segmented proportion strip + 2x2 clickable legend. */
+  .publishing-format-strip {
+    @apply flex w-full overflow-hidden;
+    height: 12px;
+    gap: 2px;
+    border-radius: 6px;
   }
-  .publishing-ranked-table th:first-child {
-    width: 68%;
-    @apply overflow-hidden text-ellipsis whitespace-nowrap;
+  .publishing-format-seg {
+    min-width: 4px;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--publishing-ink);
   }
-  .publishing-table tbody tr[data-zero] th {
+  .publishing-format-seg[data-format="untitled"],
+  .publishing-format-dot[data-format="untitled"] {
+    background: var(--publishing-sage);
+  }
+  .publishing-format-seg[data-format="link"],
+  .publishing-format-dot[data-format="link"] {
+    background: var(--publishing-slate);
+  }
+  .publishing-format-seg[data-format="quote"],
+  .publishing-format-dot[data-format="quote"] {
+    background: var(--publishing-ochre);
+  }
+  .publishing-format-seg[data-format="titled"],
+  .publishing-format-dot[data-format="titled"] {
+    background: var(--publishing-ink);
+  }
+  .publishing-format-legend {
+    @apply grid grid-cols-2 gap-x-4 gap-y-2 mt-1;
+  }
+  .publishing-format-item {
+    @apply flex flex-col gap-0.5 -mx-2 px-2 py-1.5 rounded-md no-underline transition-colors;
+    color: inherit;
+  }
+  .publishing-format-item:hover {
+    background: var(--site-subtle-bg);
+  }
+  .publishing-format-item:hover .publishing-format-name {
+    text-decoration: underline;
+  }
+  .publishing-format-item[data-zero] {
+    opacity: 0.5;
+  }
+  .publishing-format-row {
+    @apply flex items-center gap-2 min-w-0 text-sm;
+  }
+  .publishing-format-dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 999px;
+  }
+  .publishing-format-name {
+    @apply min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-foreground;
+  }
+  .publishing-format-pct {
+    @apply ml-auto font-semibold text-foreground tabular-nums shrink-0;
+  }
+  .publishing-format-item[data-zero] .publishing-format-pct {
+    @apply font-normal text-muted-foreground;
+  }
+  .publishing-format-detail {
+    @apply text-xs text-muted-foreground tabular-nums;
+    padding-left: 1rem;
+  }
+  @media (max-width: 480px) {
+    .publishing-format-legend {
+      @apply gap-x-3;
+    }
+    .publishing-format-row {
+      @apply text-xs gap-1.5;
+    }
+    .publishing-format-detail {
+      padding-left: 0.875rem;
+    }
+  }
+
+  /* Curated top lists: numbered left-to-right editorial ranked bars tied
+     semantically to the format palette (collections=ink, domains=slate,
+     quotes=ochre). */
+  .publishing-ranked-list {
+    --publishing-rank-bar: var(--publishing-ink-soft);
+    --publishing-rank-peak: var(--publishing-ink);
+    @apply flex flex-col gap-3 m-0 p-0 list-none;
+  }
+  .publishing-ranked-list[data-tone="domains"] {
+    --publishing-rank-bar: var(--publishing-slate-soft);
+    --publishing-rank-peak: var(--publishing-slate);
+  }
+  .publishing-ranked-list[data-tone="quotes"] {
+    --publishing-rank-bar: var(--publishing-ochre-soft);
+    --publishing-rank-peak: var(--publishing-ochre);
+  }
+  .publishing-ranked-item {
+    @apply grid items-start gap-2.5;
+    grid-template-columns: 1.5rem minmax(0, 1fr);
+  }
+  .publishing-ranked-index {
+    @apply text-xs text-muted-foreground tabular-nums;
+    font-family: var(--font-mono);
+    line-height: 1.55;
+    opacity: 0.7;
+  }
+  .publishing-ranked-item[data-peak] .publishing-ranked-index {
+    @apply text-foreground;
+    opacity: 0.9;
+  }
+  .publishing-ranked-body {
+    @apply flex flex-col gap-1.5 min-w-0;
+  }
+  .publishing-ranked-meta {
+    @apply flex items-baseline justify-between gap-3 min-w-0 text-sm;
+  }
+  .publishing-ranked-label {
+    @apply min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-foreground;
+  }
+  .publishing-ranked-list[data-tone="domains"] .publishing-ranked-label {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+  }
+  .publishing-ranked-item[data-peak] .publishing-ranked-label,
+  .publishing-ranked-item[data-peak] .publishing-ranked-count {
+    @apply font-semibold text-foreground;
+  }
+  .publishing-ranked-count {
+    @apply shrink-0 text-muted-foreground tabular-nums;
+  }
+  .publishing-ranked-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--publishing-track);
+    overflow: hidden;
+  }
+  .publishing-ranked-fill {
+    display: block;
+    min-width: 4px;
+    height: 100%;
+    border-radius: 999px;
+    background: var(--publishing-rank-bar);
+  }
+  .publishing-ranked-item[data-peak] .publishing-ranked-fill {
+    background: var(--publishing-rank-peak);
+  }
+
+  /* Shared Posts / Words swatch legend for Monthly and Yearly charts. */
+  .publishing-monthly-legend {
+    @apply flex items-center gap-3 text-xs text-muted-foreground;
+  }
+  .publishing-monthly-legend > span {
+    @apply inline-flex items-center gap-1.5;
+  }
+  .publishing-key-swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--publishing-ink);
+  }
+  .publishing-key-swatch[data-metric="words"] {
+    background: var(--publishing-sage);
+  }
+
+  /* By month: 12-column mirror dual-bar chart (posts up in ink, words down in
+     botanical sage). Hovering any counted month replaces the legend with its
+     exact posts + words readout. */
+  .publishing-monthly {
+    @apply relative m-0 px-4 py-3.5 text-xs text-muted-foreground;
+    border-radius: var(--dash-card-radius);
+    background: var(--site-subtle-bg);
+    border: 1px solid var(--site-hairline);
+  }
+  .publishing-monthly-head {
+    @apply flex items-center justify-between gap-3 mb-3;
+  }
+  .publishing-monthly-title {
+    @apply m-0 text-xs font-medium text-muted-foreground uppercase tracking-wider;
+  }
+  .publishing-monthly-grid {
+    @apply grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+  .publishing-monthly-col {
+    @apply flex flex-col items-center py-1 rounded-md transition-colors;
+    padding-inline: 2px;
+  }
+  .publishing-monthly-col[data-label]:hover {
+    background: color-mix(in oklab, var(--foreground) 4.5%, transparent);
+  }
+  .publishing-monthly-col[data-future] {
+    opacity: 0.35;
+  }
+  .publishing-monthly-upper,
+  .publishing-monthly-lower {
+    @apply flex flex-col items-center w-full;
+    height: 70px;
+    gap: 3px;
+  }
+  .publishing-monthly-upper {
+    justify-content: flex-end;
+  }
+  .publishing-monthly-lower {
+    justify-content: flex-start;
+  }
+  .publishing-monthly-bar {
+    flex: none;
+    width: 100%;
+    max-width: 24px;
+    height: max(4px, calc(var(--bar) * 0.72));
+    transition: background-color 120ms ease;
+  }
+  .publishing-monthly-bar[data-metric="posts"] {
+    border-radius: 4px 4px 1px 1px;
+    background: var(--publishing-ink-soft);
+  }
+  .publishing-monthly-bar[data-metric="posts"][data-peak] {
+    background: var(--publishing-ink);
+  }
+  .publishing-monthly-bar[data-metric="words"] {
+    border-radius: 1px 1px 4px 4px;
+    background: var(--publishing-sage-soft);
+  }
+  .publishing-monthly-bar[data-metric="words"][data-peak] {
+    background: var(--publishing-sage);
+  }
+  .publishing-monthly-bar[data-zero] {
+    height: 0;
+    background: transparent;
+  }
+  .publishing-monthly-col[data-label]:hover
+    .publishing-monthly-bar[data-metric="posts"]:not([data-zero]) {
+    background: var(--foreground);
+  }
+  .publishing-monthly-col[data-label]:hover
+    .publishing-monthly-bar[data-metric="words"]:not([data-zero]) {
+    background: var(--publishing-sage);
+  }
+  .publishing-monthly-label {
+    @apply w-full py-1.5 text-center tabular-nums text-muted-foreground overflow-hidden whitespace-nowrap;
+    width: calc(100% + 4px);
+    font-size: 11px;
+    line-height: 1.2;
+    border-top: 1px solid var(--site-hairline);
+    border-bottom: 1px solid var(--site-hairline);
+  }
+  .publishing-monthly-col[data-zero] .publishing-monthly-label {
+    opacity: 0.6;
+  }
+  .publishing-monthly-val {
+    @apply tabular-nums text-muted-foreground whitespace-nowrap;
+    font-size: 10px;
+    line-height: 1.15;
+  }
+  .publishing-monthly-val[data-peak] {
+    @apply font-semibold text-foreground;
+  }
+  .publishing-monthly:has(.publishing-monthly-col[data-label]:hover)
+    .publishing-monthly-legend {
+    visibility: hidden;
+  }
+  .publishing-monthly-col[data-label]:hover::after {
+    @apply absolute text-xs font-medium text-foreground tabular-nums pointer-events-none;
+    top: 0.875rem;
+    right: 1rem;
+    content: attr(data-label);
+  }
+  @media (max-width: 480px) {
+    .publishing-monthly {
+      @apply px-3 py-3;
+    }
+    .publishing-monthly-col {
+      padding-inline: 1px;
+    }
+    .publishing-monthly-label {
+      width: calc(100% + 2px);
+      font-size: 9.5px;
+    }
+    .publishing-monthly-col[data-label]:hover::after {
+      top: 0.75rem;
+      right: 0.75rem;
+    }
+    .publishing-monthly-upper,
+    .publishing-monthly-lower {
+      height: 58px;
+    }
+    .publishing-monthly-val:not([data-peak]) {
+      display: none;
+    }
+  }
+
+  /* By year: direct-labeled paired micro-bars (posts + words growing left to
+     right with exact values right at each bar tip). */
+  .publishing-yearly-list {
+    @apply flex flex-col gap-1 m-0 p-0 list-none;
+  }
+  .publishing-yearly-row {
+    @apply grid items-center gap-3 -mx-2 px-2 py-2 rounded-md no-underline transition-colors;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    color: inherit;
+  }
+  a.publishing-yearly-row:hover {
+    background: var(--site-subtle-bg);
+  }
+  a.publishing-yearly-row:hover .publishing-yearly-year {
+    text-decoration: underline;
+  }
+  .publishing-yearly-item[aria-current="page"] .publishing-yearly-row {
+    background: var(--site-subtle-bg);
+  }
+  .publishing-yearly-year {
+    @apply text-sm font-medium text-foreground tabular-nums;
+  }
+  .publishing-yearly-item[aria-current="page"] .publishing-yearly-year {
+    @apply font-semibold;
+  }
+  .publishing-yearly-item[data-zero] .publishing-yearly-year {
     @apply text-muted-foreground;
   }
-  .publishing-table td {
-    @apply px-2 py-1 rounded-sm border-x-4 border-transparent;
-    background: linear-gradient(
-        to left,
-        var(--publishing-bar) var(--share),
-        transparent var(--share)
-      )
-      padding-box;
+  .publishing-yearly-bars {
+    @apply flex flex-col gap-1.5 min-w-0;
   }
-  .publishing-table td[data-peak] {
+  .publishing-yearly-track {
+    @apply flex items-center gap-2 min-w-0;
+  }
+  .publishing-yearly-bar {
+    height: 7px;
+    min-width: 4px;
+    width: max(4px, calc(var(--ratio) * (100% - 6.75rem)));
+    border-radius: 999px;
+    flex: 0 1 auto;
+  }
+  .publishing-yearly-bar[data-metric="posts"] {
+    background: var(--publishing-ink-soft);
+  }
+  .publishing-yearly-bar[data-metric="posts"][data-peak] {
+    background: var(--publishing-ink);
+  }
+  .publishing-yearly-bar[data-metric="words"] {
+    background: var(--publishing-sage-soft);
+  }
+  .publishing-yearly-bar[data-metric="words"][data-peak] {
+    background: var(--publishing-sage);
+  }
+  .publishing-yearly-bar[data-zero] {
+    width: 4px;
+    height: 4px;
+    background: var(--publishing-track);
+  }
+  .publishing-yearly-val {
+    @apply shrink-0 whitespace-nowrap text-xs text-muted-foreground tabular-nums;
+  }
+  .publishing-yearly-val[data-peak] {
     @apply font-semibold text-foreground;
-    background: linear-gradient(
-        to left,
-        var(--publishing-bar-peak) var(--share),
-        transparent var(--share)
-      )
-      padding-box;
   }
-  .publishing-table td[data-zero] {
-    color: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
+  .publishing-yearly-val[data-zero] {
+    opacity: 0.6;
   }
-  .publishing-table tr[aria-current] th {
-    @apply font-semibold text-foreground;
+  @media (max-width: 480px) {
+    .publishing-yearly-row {
+      grid-template-columns: 2.75rem minmax(0, 1fr);
+      @apply gap-2;
+    }
+    .publishing-yearly-bar {
+      width: max(4px, calc(var(--ratio) * (100% - 5.5rem)));
+    }
   }
 }

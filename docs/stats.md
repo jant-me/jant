@@ -8,10 +8,10 @@ Settings has two stats pages: **Publishing stats** counts the posts you publish 
 
 - **Calendar**: one square per day, darker on days with more posts. Hover a day for its counts.
 - **Writing rhythm**: a 24-hour bar chart of when you publish in the site's time zone, with your busiest part of the day.
-- **By format**: titled Notes, untitled Notes, Links, and Quotes. Each row opens the Archive filtered to that format and year.
-- **By month**: posts and words in each month of the year.
-- **By year**: totals for every year since your first post. Select a year to open it.
+- **By format**: a proportional strip of titled Notes, untitled Notes, Links, and Quotes. Select any format to open the Archive filtered to that format and year.
 - **Top collections, shared sites, and most quoted**: ranked lists from public and hidden-from-Latest posts, shown whenever the period has entries for them.
+- **By month**: a 12-month mirror chart comparing monthly posts above the axis and words below. Hover any month for its exact counts.
+- **By year**: paired post and word bars for every year since your first post. Select a year to open it.
 
 Published replies and private posts count toward totals, the calendar, highlights, and the 24-hour rhythm; drafts and scheduled posts do not. Private and unlisted posts never appear in top collections, shared sites, or most quoted. Days, hours, months, and years follow the site's time zone.
 

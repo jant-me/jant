@@ -3,19 +3,37 @@ import { useLingui } from "../../../i18n/context.js";
 import { layoutPublishingCalendar } from "../../../lib/publishing-calendar.js";
 import {
   buildPublishingHighlights,
+  formatCompactCount,
+  formatSharePercent,
   summarizeWritingRhythm,
 } from "../../../lib/publishing-share-card.js";
 import { toPublicPath } from "../../../lib/url.js";
 import { Icon } from "../../shared/Icon.js";
 import { getPublishingLabels } from "./publishing-labels.js";
-import type {
-  PublishingCounts,
-  PublishingFormat,
-  PublishingReport,
+import {
+  PUBLISHING_FORMATS,
+  type PublishingCounts,
+  type PublishingFormat,
+  type PublishingMonth,
+  type PublishingReport,
 } from "../../../services/publishing.js";
 
 const LEGEND_LEVELS = [0, 1, 2, 3, 4] as const;
 const RHYTHM_TICKS = ["00", "06", "12", "18", "24"] as const;
+const MONTH_NUMBERS = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+] as const;
 
 interface Props {
   /** This page, for the year links. */
@@ -27,12 +45,6 @@ interface Props {
   report: PublishingReport;
 }
 
-interface Row extends PublishingCounts {
-  label: string;
-  href?: string;
-  current?: boolean;
-}
-
 /** Archive filters that list the posts one format row counts. */
 const ARCHIVE_FILTERS: Record<PublishingFormat, Record<string, string>> = {
   titled: { format: "note", title: "any" },
@@ -41,75 +53,21 @@ const ARCHIVE_FILTERS: Record<PublishingFormat, Record<string, string>> = {
   quote: { format: "quote" },
 };
 
-/** A count as a share of the column's largest, as a CSS width. */
+/** A count as a share of the column's largest, as a CSS percentage. */
 function shareOf(value: number, peak: number): string {
-  if (peak <= 0) return "0%";
+  if (peak <= 0 || value <= 0) return "0%";
   return `${Math.round((value / peak) * 1000) / 10}%`;
+}
+
+/** A count as a unitless 0–1 ratio for CSS `calc()` bar widths. */
+function ratioOf(value: number, peak: number): string {
+  if (peak <= 0 || value <= 0) return "0";
+  return String(Math.round((value / peak) * 1000) / 1000);
 }
 
 function utcDate(day: string): Date {
   const [year, month, date] = day.split("-").map(Number);
   return new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, date ?? 1));
-}
-
-function CountsTable({ heading, rows }: { heading: string; rows: Row[] }) {
-  const { i18n } = useLingui();
-  const labels = getPublishingLabels(i18n);
-  const number = new Intl.NumberFormat(i18n.locale).format;
-  const peakPosts = Math.max(0, ...rows.map((row) => row.posts));
-  const peakWords = Math.max(0, ...rows.map((row) => row.words));
-  return (
-    <section class="settings-stats-section">
-      <h2 class="settings-stats-heading">{heading}</h2>
-      <table class="publishing-table">
-        <thead>
-          <tr>
-            <th scope="col">
-              <span class="sr-only">{heading}</span>
-            </th>
-            <th scope="col">{labels.posts}</th>
-            <th scope="col">{labels.words}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr
-              aria-current={row.current ? "true" : undefined}
-              data-zero={row.posts === 0 ? "" : undefined}
-            >
-              <th scope="row">
-                {row.href ? (
-                  <a class="settings-stats-link" href={row.href}>
-                    {row.label}
-                  </a>
-                ) : (
-                  row.label
-                )}
-              </th>
-              <td
-                data-peak={
-                  peakPosts > 0 && row.posts === peakPosts ? "" : undefined
-                }
-                data-zero={row.posts === 0 ? "" : undefined}
-                style={`--share:${shareOf(row.posts, peakPosts)}`}
-              >
-                {number(row.posts)}
-              </td>
-              <td
-                data-peak={
-                  peakWords > 0 && row.words === peakWords ? "" : undefined
-                }
-                data-zero={row.words === 0 ? "" : undefined}
-                style={`--share:${shareOf(row.words, peakWords)}`}
-              >
-                {number(row.words)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
 }
 
 /**
@@ -316,17 +274,82 @@ function WritingRhythm({ hours }: { hours: number[] }) {
   );
 }
 
+interface FormatItem extends PublishingCounts {
+  key: PublishingFormat;
+  label: string;
+  href: string;
+}
+
+function FormatBreakdown({
+  heading,
+  totalPosts,
+  items,
+}: {
+  heading: string;
+  totalPosts: number;
+  items: FormatItem[];
+}) {
+  const { i18n } = useLingui();
+  const labels = getPublishingLabels(i18n);
+  return (
+    <section class="settings-stats-section publishing-formats">
+      <h2 class="settings-stats-heading">{heading}</h2>
+      <div class="publishing-format-strip" aria-hidden="true">
+        {items
+          .filter((item) => item.posts > 0)
+          .map((item) => (
+            <span
+              class="publishing-format-seg"
+              data-format={item.key}
+              style={`flex-grow:${item.posts}`}
+            />
+          ))}
+      </div>
+      <div class="publishing-format-legend">
+        {items.map((item) => (
+          <a
+            class="publishing-format-item"
+            href={item.href}
+            data-zero={item.posts === 0 ? "" : undefined}
+          >
+            <span class="publishing-format-row">
+              <span
+                class="publishing-format-dot"
+                data-format={item.key}
+                aria-hidden="true"
+              />
+              <span class="publishing-format-name">{item.label}</span>
+              <span class="publishing-format-pct">
+                {formatSharePercent(item.posts, totalPosts)}
+              </span>
+            </span>
+            <span class="publishing-format-detail">
+              {labels.formatPosts(item.posts)}
+              {" · "}
+              {labels.formatWords(item.words)}
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+type RankedTone = "collections" | "domains" | "quotes";
+
 interface RankedRow {
   label: string;
   posts: number;
   href?: string;
 }
 
-function RankedTable({
+function RankedSection({
   heading,
+  tone,
   rows,
 }: {
   heading: string;
+  tone: RankedTone;
   rows: RankedRow[];
 }) {
   const { i18n } = useLingui();
@@ -337,40 +360,271 @@ function RankedTable({
     peak > 0 && rows.length > 1 && rows.some((row) => row.posts < peak);
   return (
     <section class="settings-stats-section">
-      <h2 class="settings-stats-heading">{heading}</h2>
-      <table class="publishing-table publishing-ranked-table">
-        <thead>
-          <tr>
-            <th scope="col">
-              <span class="sr-only">{heading}</span>
-            </th>
-            <th scope="col">{labels.posts}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr>
-              <th scope="row">
-                {row.href ? (
-                  <a class="settings-stats-link" href={row.href}>
-                    {row.label}
-                  </a>
-                ) : (
-                  row.label
-                )}
-              </th>
-              <td
-                data-peak={
-                  hasDistinctPeak && row.posts === peak ? "" : undefined
+      <div class="publishing-section-head">
+        <h2 class="settings-stats-heading">{heading}</h2>
+        <span class="publishing-section-unit">{labels.posts}</span>
+      </div>
+      <ol class="publishing-ranked-list" data-tone={tone}>
+        {rows.map((row, index) => {
+          const isPeak = hasDistinctPeak && row.posts === peak;
+          return (
+            <li
+              class="publishing-ranked-item"
+              data-peak={isPeak ? "" : undefined}
+            >
+              <span class="publishing-ranked-index" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div class="publishing-ranked-body">
+                <div class="publishing-ranked-meta">
+                  <span class="publishing-ranked-label">
+                    {row.href ? (
+                      <a class="settings-stats-link" href={row.href}>
+                        {row.label}
+                      </a>
+                    ) : (
+                      row.label
+                    )}
+                  </span>
+                  <span class="publishing-ranked-count">
+                    {number(row.posts)}
+                  </span>
+                </div>
+                <div class="publishing-ranked-track" aria-hidden="true">
+                  <span
+                    class="publishing-ranked-fill"
+                    style={`width:${shareOf(row.posts, peak)}`}
+                  />
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+/**
+ * Twelve-month mirror dual-bar chart: posts rise above the month axis in ink,
+ * while words extend below in botanical sage so high-frequency months and
+ * long-form months contrast at a glance.
+ */
+function MonthlyMirrorChart({
+  year,
+  months,
+}: {
+  year: number;
+  months: PublishingMonth[];
+}) {
+  const { i18n } = useLingui();
+  const labels = getPublishingLabels(i18n);
+  const monthName = new Intl.DateTimeFormat(i18n.locale, {
+    month: "short",
+    timeZone: "UTC",
+  });
+  const byMonth = new Map(months.map((m) => [m.month, m]));
+  const peakPosts = Math.max(0, ...months.map((m) => m.posts));
+  const peakWords = Math.max(0, ...months.map((m) => m.words));
+  const hasDistinctPostPeak =
+    peakPosts > 0 && months.some((m) => m.posts > 0 && m.posts < peakPosts);
+  const hasDistinctWordPeak =
+    peakWords > 0 && months.some((m) => m.words > 0 && m.words < peakWords);
+
+  return (
+    <section class="settings-stats-section">
+      <figure class="publishing-monthly">
+        <div class="publishing-monthly-head">
+          <h2 class="publishing-monthly-title">{labels.byMonth}</h2>
+          <div class="publishing-monthly-legend" aria-hidden="true">
+            <span>
+              <i class="publishing-key-swatch" data-metric="posts" />
+              {labels.posts}
+            </span>
+            <span>
+              <i class="publishing-key-swatch" data-metric="words" />
+              {labels.words}
+            </span>
+          </div>
+        </div>
+        <div class="publishing-monthly-grid">
+          {MONTH_NUMBERS.map((mm) => {
+            const key = `${year}-${mm}`;
+            const entry = byMonth.get(key);
+            const monthLabel = monthName.format(utcDate(`${key}-01`));
+            const future = !entry;
+            const posts = entry?.posts ?? 0;
+            const words = entry?.words ?? 0;
+            const postPeak =
+              !future &&
+              peakPosts > 0 &&
+              posts === peakPosts &&
+              (hasDistinctPostPeak || posts > 0);
+            const wordPeak =
+              !future &&
+              peakWords > 0 &&
+              words === peakWords &&
+              (hasDistinctWordPeak || words > 0);
+
+            return (
+              <div
+                class="publishing-monthly-col"
+                data-future={future ? "" : undefined}
+                data-zero={!future && posts === 0 ? "" : undefined}
+                data-label={
+                  future
+                    ? undefined
+                    : labels.formatMonthSummary(monthLabel, posts, words)
                 }
-                style={`--share:${shareOf(row.posts, peak)}`}
               >
-                {number(row.posts)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                <div class="publishing-monthly-upper" aria-hidden="true">
+                  {!future && posts > 0 && (
+                    <span
+                      class="publishing-monthly-val"
+                      data-peak={postPeak ? "" : undefined}
+                    >
+                      {formatCompactCount(posts)}
+                    </span>
+                  )}
+                  <span
+                    class="publishing-monthly-bar"
+                    data-metric="posts"
+                    data-peak={postPeak ? "" : undefined}
+                    data-zero={posts === 0 ? "" : undefined}
+                    style={`--bar:${shareOf(posts, peakPosts)}`}
+                  />
+                </div>
+                <span class="publishing-monthly-label">{monthLabel}</span>
+                <div class="publishing-monthly-lower" aria-hidden="true">
+                  <span
+                    class="publishing-monthly-bar"
+                    data-metric="words"
+                    data-peak={wordPeak ? "" : undefined}
+                    data-zero={words === 0 ? "" : undefined}
+                    style={`--bar:${shareOf(words, peakWords)}`}
+                  />
+                  {!future && words > 0 && (
+                    <span
+                      class="publishing-monthly-val"
+                      data-peak={wordPeak ? "" : undefined}
+                    >
+                      {formatCompactCount(words)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </figure>
+    </section>
+  );
+}
+
+interface YearRow extends PublishingCounts {
+  year: number;
+  href?: string;
+  current?: boolean;
+}
+
+function YearlyBreakdown({
+  heading,
+  rows,
+}: {
+  heading: string;
+  rows: YearRow[];
+}) {
+  const { i18n } = useLingui();
+  const labels = getPublishingLabels(i18n);
+  const peakPosts = Math.max(0, ...rows.map((row) => row.posts));
+  const peakWords = Math.max(0, ...rows.map((row) => row.words));
+  const hasDistinctPostPeak =
+    peakPosts > 0 &&
+    rows.length > 1 &&
+    rows.some((row) => row.posts < peakPosts);
+  const hasDistinctWordPeak =
+    peakWords > 0 &&
+    rows.length > 1 &&
+    rows.some((row) => row.words < peakWords);
+
+  return (
+    <section class="settings-stats-section">
+      <div class="publishing-section-head">
+        <h2 class="settings-stats-heading">{heading}</h2>
+        <div class="publishing-monthly-legend" aria-hidden="true">
+          <span>
+            <i class="publishing-key-swatch" data-metric="posts" />
+            {labels.posts}
+          </span>
+          <span>
+            <i class="publishing-key-swatch" data-metric="words" />
+            {labels.words}
+          </span>
+        </div>
+      </div>
+      <ol class="publishing-yearly-list">
+        {rows.map((row) => {
+          const postPeak = hasDistinctPostPeak && row.posts === peakPosts;
+          const wordPeak = hasDistinctWordPeak && row.words === peakWords;
+          const inner = (
+            <>
+              <span class="publishing-yearly-year">{row.year}</span>
+              <div class="publishing-yearly-bars">
+                <div class="publishing-yearly-track">
+                  <span
+                    class="publishing-yearly-bar"
+                    data-metric="posts"
+                    data-peak={postPeak ? "" : undefined}
+                    data-zero={row.posts === 0 ? "" : undefined}
+                    style={`--ratio:${ratioOf(row.posts, peakPosts)}`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    class="publishing-yearly-val"
+                    data-peak={postPeak ? "" : undefined}
+                    data-zero={row.posts === 0 ? "" : undefined}
+                  >
+                    {labels.formatPosts(row.posts)}
+                  </span>
+                </div>
+                <div class="publishing-yearly-track">
+                  <span
+                    class="publishing-yearly-bar"
+                    data-metric="words"
+                    data-peak={wordPeak ? "" : undefined}
+                    data-zero={row.words === 0 ? "" : undefined}
+                    style={`--ratio:${ratioOf(row.words, peakWords)}`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    class="publishing-yearly-val"
+                    data-peak={wordPeak ? "" : undefined}
+                    data-zero={row.words === 0 ? "" : undefined}
+                  >
+                    {labels.formatWords(row.words)}
+                  </span>
+                </div>
+              </div>
+            </>
+          );
+
+          return (
+            <li
+              class="publishing-yearly-item"
+              aria-current={row.current ? "page" : undefined}
+              data-zero={row.posts === 0 ? "" : undefined}
+            >
+              {row.href ? (
+                <a class="publishing-yearly-row" href={row.href}>
+                  {inner}
+                </a>
+              ) : (
+                <div class="publishing-yearly-row">{inner}</div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 }
@@ -393,10 +647,6 @@ export function PublishingContent({
         : { ...filters, year: String(report.year) },
     )}`;
   const labels = getPublishingLabels(i18n);
-  const monthName = new Intl.DateTimeFormat(i18n.locale, {
-    month: "short",
-    timeZone: "UTC",
-  });
   const hasArchive = report.years.some((year) => year.posts > 0);
   const previous =
     report.year !== null && report.year > report.firstYear
@@ -406,20 +656,20 @@ export function PublishingContent({
     report.year !== null && report.year < report.currentYear
       ? report.year + 1
       : null;
-  const byFormatRows = (["titled", "untitled", "link", "quote"] as const).map(
-    (key) => ({
-      label: labels.formats[key],
-      href: archiveHref(ARCHIVE_FILTERS[key]),
-      ...report.formats[key],
-    }),
-  );
-  const byYearRows = report.years.map((year) => ({
-    label: String(year.year),
+  const formatItems: FormatItem[] = PUBLISHING_FORMATS.map((key) => ({
+    key,
+    label: labels.formats[key],
+    href: archiveHref(ARCHIVE_FILTERS[key]),
+    ...report.formats[key],
+  }));
+  const byYearRows: YearRow[] = report.years.map((year) => ({
+    year: year.year,
     href: year.year === report.year ? undefined : yearHref(year.year),
     current: year.year === report.year,
     posts: year.posts,
     words: year.words,
   }));
+
   return (
     <div class="settings-stats publishing-stats">
       <header class="settings-stats-header">
@@ -543,93 +793,78 @@ export function PublishingContent({
           </>
         )}
       </div>
-      {isAll ? (
-        report.posts > 0 ? (
-          <>
-            <CountsTable heading={labels.byYear} rows={byYearRows} />
-            <CountsTable heading={labels.byFormat} rows={byFormatRows} />
-          </>
-        ) : (
-          <p class="text-sm text-muted-foreground">
-            {i18n._(
-              msg({
-                message:
-                  "Nothing published yet. Counts appear here after your first post.",
-                comment: "@context: Publishing stats before the first post",
-              }),
-            )}
-          </p>
-        )
-      ) : (
+      {report.posts > 0 ? (
         <>
-          {report.posts > 0 ? (
-            <>
-              <CountsTable heading={labels.byFormat} rows={byFormatRows} />
-              <CountsTable
-                heading={labels.byMonth}
-                rows={report.months.map((month) => ({
-                  label: monthName.format(utcDate(`${month.month}-01`)),
-                  posts: month.posts,
-                  words: month.words,
-                }))}
-              />
-            </>
-          ) : (
-            <p class="text-sm text-muted-foreground">
-              {hasArchive
-                ? i18n._(
-                    msg({
-                      message:
-                        "Nothing published in {year}. Pick another year above.",
-                      comment:
-                        "@context: Publishing stats for a year without posts",
-                    }),
-                    { year: String(report.year) },
-                  )
-                : i18n._(
-                    msg({
-                      message:
-                        "Nothing published yet. Counts appear here after your first post.",
-                      comment:
-                        "@context: Publishing stats before the first post",
-                    }),
-                  )}
-            </p>
+          <FormatBreakdown
+            heading={labels.byFormat}
+            totalPosts={report.posts}
+            items={formatItems}
+          />
+          {report.topCollections.length > 0 && (
+            <RankedSection
+              heading={labels.topCollections}
+              tone="collections"
+              rows={report.topCollections.map((col) => ({
+                label: col.title,
+                posts: col.posts,
+                href: col.slug
+                  ? toPublicPath(`/${col.slug}`, sitePathPrefix)
+                  : undefined,
+              }))}
+            />
           )}
-          {hasMultipleYears && (
-            <CountsTable heading={labels.byYear} rows={byYearRows} />
+          {report.topDomains.length > 0 && (
+            <RankedSection
+              heading={labels.topDomains}
+              tone="domains"
+              rows={report.topDomains.map((domain) => ({
+                label: domain.label,
+                posts: domain.posts,
+              }))}
+            />
+          )}
+          {report.topQuoteAuthors.length > 0 && (
+            <RankedSection
+              heading={labels.topQuoteAuthors}
+              tone="quotes"
+              rows={report.topQuoteAuthors.map((author) => ({
+                label: author.label,
+                posts: author.posts,
+              }))}
+            />
+          )}
+          {report.year !== null && (
+            <MonthlyMirrorChart year={report.year} months={report.months} />
+          )}
+          {(isAll || hasMultipleYears) && (
+            <YearlyBreakdown heading={labels.byYear} rows={byYearRows} />
           )}
         </>
-      )}
-      {report.topCollections.length > 0 && (
-        <RankedTable
-          heading={labels.topCollections}
-          rows={report.topCollections.map((col) => ({
-            label: col.title,
-            posts: col.posts,
-            href: col.slug
-              ? toPublicPath(`/${col.slug}`, sitePathPrefix)
-              : undefined,
-          }))}
-        />
-      )}
-      {report.topDomains.length > 0 && (
-        <RankedTable
-          heading={labels.topDomains}
-          rows={report.topDomains.map((domain) => ({
-            label: domain.label,
-            posts: domain.posts,
-          }))}
-        />
-      )}
-      {report.topQuoteAuthors.length > 0 && (
-        <RankedTable
-          heading={labels.topQuoteAuthors}
-          rows={report.topQuoteAuthors.map((author) => ({
-            label: author.label,
-            posts: author.posts,
-          }))}
-        />
+      ) : (
+        <>
+          <p class="text-sm text-muted-foreground">
+            {!isAll && hasArchive
+              ? i18n._(
+                  msg({
+                    message:
+                      "Nothing published in {year}. Pick another year above.",
+                    comment:
+                      "@context: Publishing stats for a year without posts",
+                  }),
+                  { year: String(report.year) },
+                )
+              : i18n._(
+                  msg({
+                    message:
+                      "Nothing published yet. Counts appear here after your first post.",
+                    comment: "@context: Publishing stats before the first post",
+                  }),
+                )}
+          </p>
+          {!isAll && hasMultipleYears && (
+            <YearlyBreakdown heading={labels.byYear} rows={byYearRows} />
+          )}
+        </>
       )}
       <footer class="publishing-footer">
         <p class="text-sm text-muted-foreground">

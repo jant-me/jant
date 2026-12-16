@@ -6,19 +6,14 @@
  * as a post's card, marked `data-share-card-uncut` so the capture never crops
  * it.
  *
- * Single-year card:
- * - centered tinted cover (optional avatar, "My {year} Blog in Review" title,
- *   site address and as-of date, hero word count, and posts/days pill)
- * - rounded calendar card with 5-step green legend + 2×2 highlight tiles
- * - posts and words by format and by month
- * - colophon footer (avatar, site name, address, home QR)
- *
- * All-time card (`year === null`):
- * - centered tinted cover (optional avatar, "My Blog Stats" title, site
- *   address and year span such as `2024–2026`, hero word count, posts/days pill)
- * - 2×2 lifetime highlight tiles (longest streak, busiest year, busiest day
- *   with year, average per post)
- * - posts and words by year and by format
+ * Narrative flow:
+ * - centered tinted cover (optional avatar, "My {year} Blog in Review" or
+ *   "My Blog Stats" title, site address and period, hero word count, pill)
+ * - rounded calendar card (single year) + 2×2 highlight tiles + 24h rhythm
+ * - segmented format proportion bar + 2×2 legend
+ * - curated top lists (collections, shared sites, most quoted)
+ * - archival timeline: 12-month mirror dual-bar chart (single year) or
+ *   direct-labeled paired yearly bars (all time)
  * - colophon footer (avatar, site name, address, home QR)
  *
  * In the author's language, like the page: it lives under `ui/dash/` so its
@@ -28,19 +23,36 @@
 import { msg } from "@lingui/core/macro";
 import type { FC } from "hono/jsx";
 import { useLingui } from "../../../i18n/context.js";
-import type { PublishingShareCardView } from "../../../lib/publishing-share-card.js";
+import {
+  formatCompactCount,
+  formatSharePercent,
+  type PublishingShareCardView,
+} from "../../../lib/publishing-share-card.js";
 import {
   PUBLISHING_FORMATS,
   type PublishingCounts,
+  type PublishingFormat,
+  type PublishingMonth,
+  type PublishingYear,
 } from "../../../services/publishing.js";
 import { getPublishingLabels } from "./publishing-labels.js";
 
 const LEGEND_LEVELS = [0, 1, 2, 3, 4] as const;
 const RHYTHM_TICKS = ["00", "06", "12", "18", "24"] as const;
-
-interface TableRow extends PublishingCounts {
-  label: string;
-}
+const MONTH_NUMBERS = [
+  "01",
+  "02",
+  "03",
+  "04",
+  "05",
+  "06",
+  "07",
+  "08",
+  "09",
+  "10",
+  "11",
+  "12",
+] as const;
 
 function utcDate(day: string): Date {
   const [year, month, date] = day.split("-").map(Number);
@@ -50,6 +62,11 @@ function utcDate(day: string): Date {
 function shareOf(value: number, peak: number): string {
   if (peak <= 0 || value <= 0) return "0%";
   return `${Math.round((value / peak) * 1000) / 10}%`;
+}
+
+function ratioOf(value: number, peak: number): string {
+  if (peak <= 0 || value <= 0) return "0";
+  return String(Math.round((value / peak) * 1000) / 1000);
 }
 
 const FooterAvatar: FC<{ card: PublishingShareCardView }> = ({ card }) => {
@@ -64,103 +81,300 @@ const FooterAvatar: FC<{ card: PublishingShareCardView }> = ({ card }) => {
   ) : null;
 };
 
-const CountsTable: FC<{
+interface FormatItem extends PublishingCounts {
+  key: PublishingFormat;
+  label: string;
+}
+
+const FormatBreakdown: FC<{
   heading: string;
-  postsLabel: string;
-  wordsLabel: string;
-  rows: TableRow[];
-  formatNumber: (value: number) => string;
-}> = ({ heading, postsLabel, wordsLabel, rows, formatNumber }) => {
-  const peakPosts = Math.max(0, ...rows.map((row) => row.posts));
-  const peakWords = Math.max(0, ...rows.map((row) => row.words));
-  return (
-    <section class="share-publishing-section">
-      <table class="share-publishing-table">
-        <colgroup>
-          <col class="share-publishing-col-label" />
-          <col class="share-publishing-col-posts" />
-          <col class="share-publishing-col-words" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">{heading}</th>
-            <th scope="col">{postsLabel}</th>
-            <th scope="col">{wordsLabel}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr data-zero={row.posts === 0 ? "" : undefined}>
-              <th scope="row">{row.label}</th>
-              <td
-                data-peak={
-                  peakPosts > 0 && row.posts === peakPosts ? "" : undefined
-                }
-                data-zero={row.posts === 0 ? "" : undefined}
-                style={`--share:${shareOf(row.posts, peakPosts)}`}
-              >
-                {formatNumber(row.posts)}
-              </td>
-              <td
-                data-peak={
-                  peakWords > 0 && row.words === peakWords ? "" : undefined
-                }
-                data-zero={row.words === 0 ? "" : undefined}
-                style={`--share:${shareOf(row.words, peakWords)}`}
-              >
-                {formatNumber(row.words)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-};
+  totalPosts: number;
+  items: FormatItem[];
+  formatPosts: (count: number) => string;
+  formatWords: (count: number) => string;
+}> = ({ heading, totalPosts, items, formatPosts, formatWords }) => (
+  <section class="share-publishing-section">
+    <div class="share-publishing-section-head">
+      <span class="share-publishing-section-title">{heading}</span>
+    </div>
+    <div class="share-publishing-format-strip" aria-hidden="true">
+      {items
+        .filter((item) => item.posts > 0)
+        .map((item) => (
+          <span
+            class="share-publishing-format-seg"
+            data-format={item.key}
+            style={`flex-grow:${item.posts}`}
+          />
+        ))}
+    </div>
+    <div class="share-publishing-format-legend">
+      {items.map((item) => (
+        <div
+          class="share-publishing-format-item"
+          data-zero={item.posts === 0 ? "" : undefined}
+        >
+          <span class="share-publishing-format-row">
+            <span
+              class="share-publishing-format-dot"
+              data-format={item.key}
+              aria-hidden="true"
+            />
+            <span class="share-publishing-format-name">{item.label}</span>
+            <span class="share-publishing-format-pct">
+              {formatSharePercent(item.posts, totalPosts)}
+            </span>
+          </span>
+          <span class="share-publishing-format-detail">
+            {formatPosts(item.posts)}
+            {" · "}
+            {formatWords(item.words)}
+          </span>
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
+type RankedTone = "collections" | "domains" | "quotes";
 
 interface RankedRow {
   label: string;
   posts: number;
 }
 
-const RankedTable: FC<{
+const RankedSection: FC<{
   heading: string;
+  tone: RankedTone;
   postsLabel: string;
   rows: RankedRow[];
   formatNumber: (value: number) => string;
-}> = ({ heading, postsLabel, rows, formatNumber }) => {
+}> = ({ heading, tone, postsLabel, rows, formatNumber }) => {
   const peak = Math.max(0, ...rows.map((row) => row.posts));
   const hasDistinctPeak =
     peak > 0 && rows.length > 1 && rows.some((row) => row.posts < peak);
   return (
     <section class="share-publishing-section">
-      <table class="share-publishing-table share-publishing-ranked-table">
-        <colgroup>
-          <col class="share-publishing-ranked-label" />
-          <col class="share-publishing-ranked-posts" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col">{heading}</th>
-            <th scope="col">{postsLabel}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr>
-              <th scope="row">{row.label}</th>
-              <td
-                data-peak={
-                  hasDistinctPeak && row.posts === peak ? "" : undefined
-                }
-                style={`--share:${shareOf(row.posts, peak)}`}
-              >
-                {formatNumber(row.posts)}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <div class="share-publishing-section-head">
+        <span class="share-publishing-section-title">{heading}</span>
+        <span class="share-publishing-section-unit">{postsLabel}</span>
+      </div>
+      <ol class="share-publishing-ranked-list" data-tone={tone}>
+        {rows.map((row, index) => {
+          const isPeak = hasDistinctPeak && row.posts === peak;
+          return (
+            <li
+              class="share-publishing-ranked-item"
+              data-peak={isPeak ? "" : undefined}
+            >
+              <span class="share-publishing-ranked-index" aria-hidden="true">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div class="share-publishing-ranked-body">
+                <div class="share-publishing-ranked-meta">
+                  <span class="share-publishing-ranked-label">{row.label}</span>
+                  <span class="share-publishing-ranked-count">
+                    {formatNumber(row.posts)}
+                  </span>
+                </div>
+                <div class="share-publishing-ranked-track" aria-hidden="true">
+                  <span
+                    class="share-publishing-ranked-fill"
+                    style={`width:${shareOf(row.posts, peak)}`}
+                  />
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+};
+
+const MonthlyMirrorCard: FC<{
+  year: number;
+  heading: string;
+  postsLabel: string;
+  wordsLabel: string;
+  months: PublishingMonth[];
+  monthName: Intl.DateTimeFormat;
+}> = ({ year, heading, postsLabel, wordsLabel, months, monthName }) => {
+  const byMonth = new Map(months.map((m) => [m.month, m]));
+  const peakPosts = Math.max(0, ...months.map((m) => m.posts));
+  const peakWords = Math.max(0, ...months.map((m) => m.words));
+  const hasDistinctPostPeak =
+    peakPosts > 0 && months.some((m) => m.posts > 0 && m.posts < peakPosts);
+  const hasDistinctWordPeak =
+    peakWords > 0 && months.some((m) => m.words > 0 && m.words < peakWords);
+
+  return (
+    <section class="share-publishing-monthly-card">
+      <div class="share-publishing-section-head share-publishing-monthly-head">
+        <span class="share-publishing-section-title">{heading}</span>
+        <div class="share-publishing-metric-legend" aria-hidden="true">
+          <span>
+            <i class="share-publishing-key-swatch" data-metric="posts" />
+            {postsLabel}
+          </span>
+          <span>
+            <i class="share-publishing-key-swatch" data-metric="words" />
+            {wordsLabel}
+          </span>
+        </div>
+      </div>
+      <div class="share-publishing-monthly-grid">
+        {MONTH_NUMBERS.map((mm) => {
+          const key = `${year}-${mm}`;
+          const entry = byMonth.get(key);
+          const monthLabel = monthName.format(utcDate(`${key}-01`));
+          const future = !entry;
+          const posts = entry?.posts ?? 0;
+          const words = entry?.words ?? 0;
+          const postPeak =
+            !future &&
+            peakPosts > 0 &&
+            posts === peakPosts &&
+            (hasDistinctPostPeak || posts > 0);
+          const wordPeak =
+            !future &&
+            peakWords > 0 &&
+            words === peakWords &&
+            (hasDistinctWordPeak || words > 0);
+
+          return (
+            <div
+              class="share-publishing-monthly-col"
+              data-future={future ? "" : undefined}
+              data-zero={!future && posts === 0 ? "" : undefined}
+            >
+              <div class="share-publishing-monthly-upper" aria-hidden="true">
+                {!future && posts > 0 && (
+                  <span
+                    class="share-publishing-monthly-val"
+                    data-peak={postPeak ? "" : undefined}
+                  >
+                    {formatCompactCount(posts)}
+                  </span>
+                )}
+                <span
+                  class="share-publishing-monthly-bar"
+                  data-metric="posts"
+                  data-peak={postPeak ? "" : undefined}
+                  data-zero={posts === 0 ? "" : undefined}
+                  style={`--bar:${shareOf(posts, peakPosts)}`}
+                />
+              </div>
+              <span class="share-publishing-monthly-label">{monthLabel}</span>
+              <div class="share-publishing-monthly-lower" aria-hidden="true">
+                <span
+                  class="share-publishing-monthly-bar"
+                  data-metric="words"
+                  data-peak={wordPeak ? "" : undefined}
+                  data-zero={words === 0 ? "" : undefined}
+                  style={`--bar:${shareOf(words, peakWords)}`}
+                />
+                {!future && words > 0 && (
+                  <span
+                    class="share-publishing-monthly-val"
+                    data-peak={wordPeak ? "" : undefined}
+                  >
+                    {formatCompactCount(words)}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+};
+
+const YearlyBreakdown: FC<{
+  heading: string;
+  postsLabel: string;
+  wordsLabel: string;
+  years: PublishingYear[];
+  formatPosts: (count: number) => string;
+  formatWords: (count: number) => string;
+}> = ({ heading, postsLabel, wordsLabel, years, formatPosts, formatWords }) => {
+  const peakPosts = Math.max(0, ...years.map((row) => row.posts));
+  const peakWords = Math.max(0, ...years.map((row) => row.words));
+  const hasDistinctPostPeak =
+    peakPosts > 0 &&
+    years.length > 1 &&
+    years.some((row) => row.posts < peakPosts);
+  const hasDistinctWordPeak =
+    peakWords > 0 &&
+    years.length > 1 &&
+    years.some((row) => row.words < peakWords);
+
+  return (
+    <section class="share-publishing-section">
+      <div class="share-publishing-section-head">
+        <span class="share-publishing-section-title">{heading}</span>
+        <div class="share-publishing-metric-legend" aria-hidden="true">
+          <span>
+            <i class="share-publishing-key-swatch" data-metric="posts" />
+            {postsLabel}
+          </span>
+          <span>
+            <i class="share-publishing-key-swatch" data-metric="words" />
+            {wordsLabel}
+          </span>
+        </div>
+      </div>
+      <ol class="share-publishing-yearly-list">
+        {years.map((row) => {
+          const postPeak = hasDistinctPostPeak && row.posts === peakPosts;
+          const wordPeak = hasDistinctWordPeak && row.words === peakWords;
+          return (
+            <li
+              class="share-publishing-yearly-item"
+              data-zero={row.posts === 0 ? "" : undefined}
+            >
+              <span class="share-publishing-yearly-year">{row.year}</span>
+              <div class="share-publishing-yearly-bars">
+                <div class="share-publishing-yearly-track">
+                  <span
+                    class="share-publishing-yearly-bar"
+                    data-metric="posts"
+                    data-peak={postPeak ? "" : undefined}
+                    data-zero={row.posts === 0 ? "" : undefined}
+                    style={`--ratio:${ratioOf(row.posts, peakPosts)}`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    class="share-publishing-yearly-val"
+                    data-peak={postPeak ? "" : undefined}
+                    data-zero={row.posts === 0 ? "" : undefined}
+                  >
+                    {formatPosts(row.posts)}
+                  </span>
+                </div>
+                <div class="share-publishing-yearly-track">
+                  <span
+                    class="share-publishing-yearly-bar"
+                    data-metric="words"
+                    data-peak={wordPeak ? "" : undefined}
+                    data-zero={row.words === 0 ? "" : undefined}
+                    style={`--ratio:${ratioOf(row.words, peakWords)}`}
+                    aria-hidden="true"
+                  />
+                  <span
+                    class="share-publishing-yearly-val"
+                    data-peak={wordPeak ? "" : undefined}
+                    data-zero={row.words === 0 ? "" : undefined}
+                  >
+                    {formatWords(row.words)}
+                  </span>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
     </section>
   );
 };
@@ -211,6 +425,11 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
       ? Math.max(...card.calendar.map((half) => half.columns))
       : 0;
   const { highlights } = card;
+  const formatItems: FormatItem[] = PUBLISHING_FORMATS.map((key) => ({
+    key,
+    label: labels.formats[key],
+    ...card.formats[key],
+  }));
 
   const highlightsBlock = card.posts > 0 && (
     <dl
@@ -411,65 +630,20 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
             </section>
           )}
 
-          {card.posts > 0 &&
-            (isAll ? (
-              <>
-                {card.years.length > 0 && (
-                  <CountsTable
-                    heading={labels.byYear}
-                    postsLabel={labels.posts}
-                    wordsLabel={labels.words}
-                    formatNumber={number}
-                    rows={card.years.map((year) => ({
-                      label: String(year.year),
-                      posts: year.posts,
-                      words: year.words,
-                    }))}
-                  />
-                )}
-                <CountsTable
-                  heading={labels.byFormat}
-                  postsLabel={labels.posts}
-                  wordsLabel={labels.words}
-                  formatNumber={number}
-                  rows={PUBLISHING_FORMATS.map((format) => ({
-                    label: labels.formats[format],
-                    ...card.formats[format],
-                  }))}
-                />
-              </>
-            ) : (
-              <>
-                <CountsTable
-                  heading={labels.byFormat}
-                  postsLabel={labels.posts}
-                  wordsLabel={labels.words}
-                  formatNumber={number}
-                  rows={PUBLISHING_FORMATS.map((format) => ({
-                    label: labels.formats[format],
-                    ...card.formats[format],
-                  }))}
-                />
-
-                {card.months.length > 0 && (
-                  <CountsTable
-                    heading={labels.byMonth}
-                    postsLabel={labels.posts}
-                    wordsLabel={labels.words}
-                    formatNumber={number}
-                    rows={card.months.map((month) => ({
-                      label: monthName.format(utcDate(`${month.month}-01`)),
-                      posts: month.posts,
-                      words: month.words,
-                    }))}
-                  />
-                )}
-              </>
-            ))}
+          {card.posts > 0 && (
+            <FormatBreakdown
+              heading={labels.byFormat}
+              totalPosts={card.posts}
+              items={formatItems}
+              formatPosts={labels.formatPosts}
+              formatWords={labels.formatWords}
+            />
+          )}
 
           {card.topCollections.length > 0 && (
-            <RankedTable
+            <RankedSection
               heading={labels.topCollections}
+              tone="collections"
               postsLabel={labels.posts}
               formatNumber={number}
               rows={card.topCollections.map((col) => ({
@@ -479,8 +653,9 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
             />
           )}
           {card.topDomains.length > 0 && (
-            <RankedTable
+            <RankedSection
               heading={labels.topDomains}
+              tone="domains"
               postsLabel={labels.posts}
               formatNumber={number}
               rows={card.topDomains.map((domain) => ({
@@ -490,8 +665,9 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
             />
           )}
           {card.topQuoteAuthors.length > 0 && (
-            <RankedTable
+            <RankedSection
               heading={labels.topQuoteAuthors}
+              tone="quotes"
               postsLabel={labels.posts}
               formatNumber={number}
               rows={card.topQuoteAuthors.map((author) => ({
@@ -500,6 +676,30 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
               }))}
             />
           )}
+
+          {card.posts > 0 &&
+            (isAll
+              ? card.years.length > 0 && (
+                  <YearlyBreakdown
+                    heading={labels.byYear}
+                    postsLabel={labels.posts}
+                    wordsLabel={labels.words}
+                    years={card.years}
+                    formatPosts={labels.formatPosts}
+                    formatWords={labels.formatWords}
+                  />
+                )
+              : card.year !== null &&
+                card.months.length > 0 && (
+                  <MonthlyMirrorCard
+                    year={card.year}
+                    heading={labels.byMonth}
+                    postsLabel={labels.posts}
+                    wordsLabel={labels.words}
+                    months={card.months}
+                    monthName={monthName}
+                  />
+                ))}
 
           <footer class="share-card-foot">
             <FooterAvatar card={card} />
