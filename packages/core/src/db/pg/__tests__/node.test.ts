@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
+  configurePgMigrationSession,
   describePostgresTarget,
   formatNavItemConstraintSummary,
   formatPgMigrationJournalSummary,
   isMigrationDebugEnabled,
+  PG_MIGRATION_LOCK_TIMEOUT,
   wrapPostgresConnectionError,
 } from "../node.js";
 
@@ -92,5 +94,18 @@ describe("wrapPostgresConnectionError", () => {
       "Postgres database does not exist while attempting to connect",
     );
     expect(error.cause).toBe(cause);
+  });
+});
+
+describe("configurePgMigrationSession", () => {
+  it("disables statement_timeout and bounds lock_timeout on the migration session", async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [] });
+
+    await configurePgMigrationSession({ query } as never);
+
+    expect(query.mock.calls).toEqual([
+      ["SET statement_timeout = 0"],
+      [`SET lock_timeout = '${PG_MIGRATION_LOCK_TIMEOUT}'`],
+    ]);
   });
 });

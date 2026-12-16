@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate as drizzleMigrate } from "drizzle-orm/node-postgres/migrator";
-import { Pool } from "pg";
+import { Pool, type PoolClient } from "pg";
 import type { Database } from "../index.js";
 import type { RawQueryClient, RawQueryStatement } from "../raw-query.js";
 import { pgSchemaBundle } from "../schema-bundle.js";
@@ -289,6 +289,31 @@ export async function createNodePgDatabase(
   }
 }
 
+export const PG_MIGRATION_LOCK_TIMEOUT = "30s";
+
+/**
+ * Configure session timeouts on a dedicated Postgres migration connection.
+ *
+ * Production Postgres instances commonly enforce a short `statement_timeout`
+ * (such as 30s) for web queries, which cancels DDL table rewrites. Disabling
+ * `statement_timeout` on the migration session lets table rewrites finish,
+ * while `lock_timeout` avoids queueing live traffic behind an indefinite
+ * `ACCESS EXCLUSIVE` lock wait.
+ *
+ * @param client - Dedicated Postgres client used for `drizzleMigrate`
+ * @returns Resolves once session timeouts are applied
+ * @example
+ * ```ts
+ * await configurePgMigrationSession(client);
+ * ```
+ */
+export async function configurePgMigrationSession(
+  client: Pick<PoolClient, "query">,
+): Promise<void> {
+  await client.query("SET statement_timeout = 0");
+  await client.query(`SET lock_timeout = '${PG_MIGRATION_LOCK_TIMEOUT}'`);
+}
+
 export async function migrateNodePgDatabase(
   databaseUrl: string,
   migrationsFolder: string,
@@ -296,16 +321,26 @@ export async function migrateNodePgDatabase(
   const pool = new Pool({
     connectionString: databaseUrl,
   });
+  pool.on("error", () => undefined);
 
   try {
-    const db = drizzle(pool, { schema: pgSchemaBundle });
     await logPgMigrationDebugState(
       pool,
       databaseUrl,
       migrationsFolder,
       "before",
     );
-    await drizzleMigrate(db, { migrationsFolder });
+    const client = await pool.connect();
+    const onClientError = () => undefined;
+    client.on("error", onClientError);
+    try {
+      await configurePgMigrationSession(client);
+      const db = drizzle(client, { schema: pgSchemaBundle });
+      await drizzleMigrate(db, { migrationsFolder });
+    } finally {
+      client.off("error", onClientError);
+      client.release(true);
+    }
     await logPgMigrationDebugState(
       pool,
       databaseUrl,
