@@ -1,5 +1,6 @@
 import { msg } from "@lingui/core/macro";
 import type { I18n } from "../../../i18n/i18n.js";
+import type { WritingRhythmSummary } from "../../../lib/publishing-share-card.js";
 import type { PublishingFormat } from "../../../services/publishing.js";
 
 type Translator = Pick<I18n, "_">;
@@ -157,6 +158,83 @@ export function getPublishingLabels(i18n: Translator) {
         }),
         { count },
       ),
+    writingRhythm: i18n._(
+      msg({
+        message: "Writing rhythm",
+        comment:
+          "@context: Section heading above the 24-hour publishing distribution chart",
+      }),
+    ),
+    formatRhythmSummary: (summary: WritingRhythmSummary) => {
+      switch (summary.window) {
+        case "morning":
+          return i18n._(
+            msg({
+              message: "Morning writer · {percent}% before noon",
+              comment:
+                "@context: Summary label for a blogger who publishes mostly between 06:00 and 11:59",
+            }),
+            { percent: summary.percent },
+          );
+        case "afternoon":
+          return i18n._(
+            msg({
+              message: "Afternoon writer · {percent}% from 12–6 PM",
+              comment:
+                "@context: Summary label for a blogger who publishes mostly between 12:00 and 17:59",
+            }),
+            { percent: summary.percent },
+          );
+        case "evening":
+          return i18n._(
+            msg({
+              message: "Evening writer · {percent}% from 6–10 PM",
+              comment:
+                "@context: Summary label for a blogger who publishes mostly between 18:00 and 21:59",
+            }),
+            { percent: summary.percent },
+          );
+        case "late_night":
+          return i18n._(
+            msg({
+              message: "Late-night writer · {percent}% after 10 PM",
+              comment:
+                "@context: Summary label for a blogger who publishes mostly between 22:00 and 05:59",
+            }),
+            { percent: summary.percent },
+          );
+      }
+    },
+    formatHourPosts: (hour: number, count: number) =>
+      i18n._(
+        msg({
+          message: "{hour}: {count, plural, one {# post} other {# posts}}",
+          comment:
+            "@context: Tooltip for one hour bar on the 24-hour writing rhythm chart; {hour} is a 24-hour clock label like 22:00",
+        }),
+        { hour: `${String(hour).padStart(2, "0")}:00`, count },
+      ),
+    topCollections: i18n._(
+      msg({
+        message: "Top collections",
+        comment:
+          "@context: Heading for the ranked list of collections with the most published posts",
+      }),
+    ),
+    topDomains: i18n._(
+      msg({
+        message: "Top shared sites",
+        comment:
+          "@context: Heading for the ranked list of link hostnames shared most often",
+      }),
+    ),
+    topQuoteAuthors: i18n._(
+      msg({
+        message: "Most quoted",
+        comment:
+          "@context: Heading for the ranked list of people, books, or sources quoted most often",
+      }),
+    ),
     formats,
   };
 }

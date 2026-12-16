@@ -12,6 +12,7 @@ import {
 } from "../../__tests__/helpers/db.js";
 import type { Database } from "../../db/index.js";
 import { posts as postTable } from "../../db/schema.js";
+import { createCollectionService } from "../collection.js";
 import { createPostService } from "../post.js";
 import { createPublishingService } from "../publishing.js";
 
@@ -118,6 +119,13 @@ describe("PublishingService", () => {
         posts: 2,
         words: 7,
       });
+      // 1 post at 00:00 Shanghai (Jan 1), 2 posts at 08:00 Shanghai (Jan 5).
+      expect(report.hours).toHaveLength(24);
+      expect(report.hours[0]).toBe(1);
+      expect(report.hours[8]).toBe(2);
+      expect(report.hours.reduce((sum, n) => sum + n, 0)).toBe(3);
+      expect(report.topDomains).toEqual([{ label: "example.org", posts: 1 }]);
+      expect(report.topQuoteAuthors).toEqual([{ label: "Laozi", posts: 1 }]);
     });
 
     it("reports a past year in full", async () => {
@@ -172,6 +180,103 @@ describe("PublishingService", () => {
         { date: "2025-12-31", posts: 1, words: 2 },
         { date: "2026-01-01", posts: 1, words: 6 },
         { date: "2026-01-05", posts: 2, words: 7 },
+      ]);
+      // 2025 post was at 23:59:59 Shanghai (hour 23).
+      expect(report.hours[23]).toBe(1);
+      expect(report.hours[0]).toBe(1);
+      expect(report.hours[8]).toBe(2);
+    });
+
+    it("ranks top collections, link domains, and quote authors from reader-listed posts only", async () => {
+      const collections = createCollectionService(db, SITE);
+      const reading = await collections.create({
+        title: "Reading",
+        slug: "reading",
+      });
+      const secretCol = await collections.create({
+        title: "Secret Vault",
+        slug: "secret-vault",
+      });
+
+      const publicLink1 = await posts.create({
+        format: "link",
+        title: "GitHub 1",
+        url: "https://www.GitHub.com/jant-me/jant",
+        publishedAt: at - 3600,
+        status: "published",
+      });
+      const publicLink2 = await posts.create({
+        format: "link",
+        title: "GitHub 2",
+        url: "https://github.com/other/repo",
+        publishedAt: at - 1800,
+        status: "published",
+      });
+      await collections.addThread(reading.id, publicLink1.id);
+      await collections.addThread(reading.id, publicLink2.id);
+
+      // Quote author casing merges into the most common display form.
+      await posts.create({
+        format: "quote",
+        title: "  Paul   Graham ",
+        quoteText: "Make something people want.",
+        publishedAt: at - 1200,
+        status: "published",
+      });
+      await posts.create({
+        format: "quote",
+        title: "paul graham",
+        quoteText: "Do things that don't scale.",
+        publishedAt: at - 900,
+        status: "published",
+      });
+      await posts.create({
+        format: "quote",
+        title: "Paul Graham",
+        quoteText: "Write simply.",
+        publishedAt: at - 600,
+        status: "published",
+      });
+
+      // Private root + reply in a private thread must never leak domains, quote authors, or collections.
+      const privateLink = await posts.create({
+        format: "link",
+        title: "Internal doc",
+        url: "https://internal.secret.corp/roadmap",
+        visibility: "private",
+        publishedAt: at - 300,
+        status: "published",
+      });
+      await collections.addThread(secretCol.id, privateLink.id);
+      await posts.create({
+        format: "quote",
+        title: "Confidential Source",
+        quoteText: "Top secret",
+        replyToId: privateLink.id,
+        publishedAt: at - 200,
+        status: "published",
+      });
+      // Unlisted link is also excluded from top lists.
+      await posts.create({
+        format: "link",
+        title: "Unlisted link",
+        url: "https://unlisted.example.net/draft",
+        visibility: "unlisted",
+        publishedAt: at - 100,
+        status: "published",
+      });
+
+      const report = await publishing.getReport({ at, timeZone });
+      expect(report.topCollections).toEqual([
+        { id: reading.id, title: "Reading", slug: "reading", posts: 2 },
+      ]);
+      expect(report.topDomains).toEqual([
+        { label: "github.com", posts: 2 },
+        { label: "example.org", posts: 1 },
+      ]);
+      expect(report.topQuoteAuthors).toEqual([
+        { label: "Paul Graham", posts: 3 },
+        { label: "Laozi", posts: 1 },
       ]);
     });
   });

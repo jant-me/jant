@@ -4,14 +4,16 @@ Settings has two stats pages: **Publishing stats** counts the posts you publish 
 
 ## Publishing stats
 
-**Settings → Publishing stats** counts your published posts and their words one year at a time, or across all years via **All** beside the year switcher. The arrows switch years, and **Share as image** at the bottom saves or copies a card of the selected view.
+**Settings → Publishing stats** counts your published posts and their words one year at a time, or across all years via **All** beside the year switcher. The arrows switch years, and **Share as image** in the toolbar saves or copies a card of the selected view.
 
 - **Calendar**: one square per day, darker on days with more posts. Hover a day for its counts.
+- **Writing rhythm**: a 24-hour bar chart of when you publish in the site's time zone, with your busiest part of the day.
 - **By format**: titled Notes, untitled Notes, Links, and Quotes. Each row opens the Archive filtered to that format and year.
 - **By month**: posts and words in each month of the year.
 - **By year**: totals for every year since your first post. Select a year to open it.
+- **Top collections, shared sites, and most quoted**: ranked lists from public and hidden-from-Latest posts, shown whenever the period has entries for them.
 
-Published replies and private posts count; drafts and scheduled posts do not. Days, months, and years follow the site's time zone.
+Published replies and private posts count toward totals, the calendar, highlights, and the 24-hour rhythm; drafts and scheduled posts do not. Private and unlisted posts never appear in top collections, shared sites, or most quoted. Days, hours, months, and years follow the site's time zone.
 
 Words include a Note's or Link's title and body, and a Quote's quoted text and body. URLs, link destinations, and a Quote's author are not counted. Chinese and Japanese characters count one word each; other text counts words between spaces and punctuation.
 

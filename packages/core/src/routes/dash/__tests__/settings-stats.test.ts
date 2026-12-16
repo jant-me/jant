@@ -376,6 +376,8 @@ describe("GET /settings/publishing", () => {
     expect(html).toContain("<dt>Longest streak</dt><dd>1 day</dd>");
     expect(html).toContain("<dt>Busiest month</dt>");
     expect(html).toContain("<dt>Average per post</dt><dd>3 words</dd>");
+    expect(html).toContain('class="publishing-rhythm"');
+    expect(html).toContain("Afternoon writer · 100% from 12–6 PM");
     expect(html).toContain("data-peak");
     expect(html).toContain('<th scope="row">Dec</th>');
     // The first year has no earlier one to go back to; multi-year site shows All tab.
@@ -443,6 +445,10 @@ describe("GET /settings/publishing", () => {
     expect(html).toContain(`<strong>${TODAY.slice(0, 4)}</strong>`);
     expect(html).toContain("Nothing published yet.");
     expect(html).not.toContain("publishing-highlights");
+    expect(html).not.toContain("publishing-rhythm");
+    expect(html).not.toContain("Top collections");
+    expect(html).not.toContain("Top shared sites");
+    expect(html).not.toContain("Most quoted");
     expect(html).not.toContain("data-publishing-share");
     // Single-year site hides the All tab.
     expect(html).not.toContain('href="/settings/publishing?year=all"');
@@ -469,6 +475,14 @@ describe("GET /settings/publishing/card", () => {
       status: "published",
     });
     await services.posts.create({
+      format: "link",
+      title: "Private link",
+      url: "https://secret.internal.example/doc",
+      visibility: "private",
+      publishedAt: Date.UTC(2024, 1, 29, 14) / 1000,
+      status: "published",
+    });
+    await services.posts.create({
       format: "note",
       title: "Unpublished Draft",
       bodyMarkdown: "Should not count",
@@ -492,18 +506,25 @@ describe("GET /settings/publishing/card", () => {
       '<p class="share-publishing-meta">localhost:3000/blog</p>',
     );
     expect(html).not.toContain("Through ");
-    // Private post + quote: 2 posts, 8 words (Secret Private Title + 世界 = 5, Quiet tools last = 3), 1 active day.
-    expect(html).toContain("<dt>Posts</dt><dd>2</dd>");
-    expect(html).toContain("<dt>Words</dt><dd>8</dd>");
+    // Private note + quote + private link: 3 posts, 10 words, 1 active day.
+    expect(html).toContain("<dt>Posts</dt><dd>3</dd>");
+    expect(html).toContain("<dt>Words</dt><dd>10</dd>");
     expect(html).toContain("<dt>Days published</dt><dd>1</dd>");
-    // Calendar legend + four rhythm highlights.
+    // Calendar legend, four rhythm highlights, and 24-hour rhythm card.
     expect(html).toContain('class="share-publishing-legend"');
     expect(html).toContain("<dt>Longest streak</dt><dd>1 day</dd>");
     expect(html).toContain("<dt>Busiest month</dt>");
     expect(html).toContain("<span>Feb</span>");
     expect(html).toContain("<dt>Busiest day</dt>");
     expect(html).toContain("<span>Feb 29</span>");
-    expect(html).toContain("<dt>Average per post</dt><dd>4 words</dd>");
+    expect(html).toContain("<dt>Average per post</dt><dd>3 words</dd>");
+    expect(html).toContain('class="share-publishing-rhythm"');
+    expect(html).toContain("Afternoon writer · 100% from 12–6 PM");
+    // Reader-listed quote author appears; private link domain never leaks.
+    expect(html).toContain('<th scope="col">Most quoted</th>');
+    expect(html).toContain('<th scope="row">Author</th>');
+    expect(html).not.toContain("Top shared sites");
+    expect(html).not.toContain("secret.internal.example");
     // By format and By month tables show both posts and words.
     expect(html).toContain('<th scope="col">By format</th>');
     expect(html).toContain('<th scope="row">Titled notes</th>');

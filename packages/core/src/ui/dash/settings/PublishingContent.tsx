@@ -1,7 +1,11 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "../../../i18n/context.js";
 import { layoutPublishingCalendar } from "../../../lib/publishing-calendar.js";
-import { buildPublishingHighlights } from "../../../lib/publishing-share-card.js";
+import {
+  buildPublishingHighlights,
+  summarizeWritingRhythm,
+} from "../../../lib/publishing-share-card.js";
+import { toPublicPath } from "../../../lib/url.js";
 import { Icon } from "../../shared/Icon.js";
 import { getPublishingLabels } from "./publishing-labels.js";
 import type {
@@ -11,12 +15,15 @@ import type {
 } from "../../../services/publishing.js";
 
 const LEGEND_LEVELS = [0, 1, 2, 3, 4] as const;
+const RHYTHM_TICKS = ["00", "06", "12", "18", "24"] as const;
 
 interface Props {
   /** This page, for the year links. */
   path: string;
   /** The Archive, for the format links. */
   archivePath: string;
+  /** Optional site path prefix, for collection links. */
+  sitePathPrefix?: string;
   report: PublishingReport;
 }
 
@@ -270,7 +277,110 @@ function Highlights({ report }: { report: PublishingReport }) {
   );
 }
 
-export function PublishingContent({ path, archivePath, report }: Props) {
+function WritingRhythm({ hours }: { hours: number[] }) {
+  const { i18n } = useLingui();
+  const labels = getPublishingLabels(i18n);
+  const summary = summarizeWritingRhythm(hours);
+  if (!summary) return null;
+  const peak = summary.peakCount;
+
+  return (
+    <figure class="publishing-rhythm">
+      <div class="publishing-rhythm-head">
+        <span class="publishing-rhythm-title">{labels.writingRhythm}</span>
+        <span class="publishing-rhythm-summary">
+          {labels.formatRhythmSummary(summary)}
+        </span>
+      </div>
+      <div class="publishing-rhythm-bars" aria-hidden="true">
+        {hours.map((count, hour) => (
+          <div
+            class="publishing-rhythm-slot"
+            data-label={labels.formatHourPosts(hour, count)}
+          >
+            <span
+              class="publishing-rhythm-bar"
+              data-peak={peak > 0 && count === peak ? "" : undefined}
+              data-zero={count === 0 ? "" : undefined}
+              style={`--bar:${shareOf(count, peak)}`}
+            />
+          </div>
+        ))}
+      </div>
+      <div class="publishing-rhythm-axis" aria-hidden="true">
+        {RHYTHM_TICKS.map((tick) => (
+          <span>{tick}</span>
+        ))}
+      </div>
+    </figure>
+  );
+}
+
+interface RankedRow {
+  label: string;
+  posts: number;
+  href?: string;
+}
+
+function RankedTable({
+  heading,
+  rows,
+}: {
+  heading: string;
+  rows: RankedRow[];
+}) {
+  const { i18n } = useLingui();
+  const labels = getPublishingLabels(i18n);
+  const number = new Intl.NumberFormat(i18n.locale).format;
+  const peak = Math.max(0, ...rows.map((row) => row.posts));
+  const hasDistinctPeak =
+    peak > 0 && rows.length > 1 && rows.some((row) => row.posts < peak);
+  return (
+    <section class="settings-stats-section">
+      <h2 class="settings-stats-heading">{heading}</h2>
+      <table class="publishing-table publishing-ranked-table">
+        <thead>
+          <tr>
+            <th scope="col">
+              <span class="sr-only">{heading}</span>
+            </th>
+            <th scope="col">{labels.posts}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr>
+              <th scope="row">
+                {row.href ? (
+                  <a class="settings-stats-link" href={row.href}>
+                    {row.label}
+                  </a>
+                ) : (
+                  row.label
+                )}
+              </th>
+              <td
+                data-peak={
+                  hasDistinctPeak && row.posts === peak ? "" : undefined
+                }
+                style={`--share:${shareOf(row.posts, peak)}`}
+              >
+                {number(row.posts)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+export function PublishingContent({
+  path,
+  archivePath,
+  sitePathPrefix = "",
+  report,
+}: Props) {
   const { i18n } = useLingui();
   const number = new Intl.NumberFormat(i18n.locale).format;
   const isAll = report.year === null;
@@ -426,7 +536,12 @@ export function PublishingContent({ path, archivePath, report }: Props) {
         {report.year !== null && (
           <Calendar year={report.year} days={report.days} />
         )}
-        {report.posts > 0 && <Highlights report={report} />}
+        {report.posts > 0 && (
+          <>
+            <Highlights report={report} />
+            <WritingRhythm hours={report.hours} />
+          </>
+        )}
       </div>
       {isAll ? (
         report.posts > 0 ? (
@@ -485,6 +600,36 @@ export function PublishingContent({ path, archivePath, report }: Props) {
             <CountsTable heading={labels.byYear} rows={byYearRows} />
           )}
         </>
+      )}
+      {report.topCollections.length > 0 && (
+        <RankedTable
+          heading={labels.topCollections}
+          rows={report.topCollections.map((col) => ({
+            label: col.title,
+            posts: col.posts,
+            href: col.slug
+              ? toPublicPath(`/${col.slug}`, sitePathPrefix)
+              : undefined,
+          }))}
+        />
+      )}
+      {report.topDomains.length > 0 && (
+        <RankedTable
+          heading={labels.topDomains}
+          rows={report.topDomains.map((domain) => ({
+            label: domain.label,
+            posts: domain.posts,
+          }))}
+        />
+      )}
+      {report.topQuoteAuthors.length > 0 && (
+        <RankedTable
+          heading={labels.topQuoteAuthors}
+          rows={report.topQuoteAuthors.map((author) => ({
+            label: author.label,
+            posts: author.posts,
+          }))}
+        />
       )}
       <footer class="publishing-footer">
         <p class="text-sm text-muted-foreground">

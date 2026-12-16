@@ -36,6 +36,7 @@ import {
 import { getPublishingLabels } from "./publishing-labels.js";
 
 const LEGEND_LEVELS = [0, 1, 2, 3, 4] as const;
+const RHYTHM_TICKS = ["00", "06", "12", "18", "24"] as const;
 
 interface TableRow extends PublishingCounts {
   label: string;
@@ -108,6 +109,53 @@ const CountsTable: FC<{
                 style={`--share:${shareOf(row.words, peakWords)}`}
               >
                 {formatNumber(row.words)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+};
+
+interface RankedRow {
+  label: string;
+  posts: number;
+}
+
+const RankedTable: FC<{
+  heading: string;
+  postsLabel: string;
+  rows: RankedRow[];
+  formatNumber: (value: number) => string;
+}> = ({ heading, postsLabel, rows, formatNumber }) => {
+  const peak = Math.max(0, ...rows.map((row) => row.posts));
+  const hasDistinctPeak =
+    peak > 0 && rows.length > 1 && rows.some((row) => row.posts < peak);
+  return (
+    <section class="share-publishing-section">
+      <table class="share-publishing-table share-publishing-ranked-table">
+        <colgroup>
+          <col class="share-publishing-ranked-label" />
+          <col class="share-publishing-ranked-posts" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">{heading}</th>
+            <th scope="col">{postsLabel}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr>
+              <th scope="row">{row.label}</th>
+              <td
+                data-peak={
+                  hasDistinctPeak && row.posts === peak ? "" : undefined
+                }
+                style={`--share:${shareOf(row.posts, peak)}`}
+              >
+                {formatNumber(row.posts)}
               </td>
             </tr>
           ))}
@@ -331,6 +379,38 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
 
           {highlightsBlock}
 
+          {card.rhythm && (
+            <section class="share-publishing-rhythm">
+              <div class="share-publishing-rhythm-head">
+                <span class="share-publishing-section-title">
+                  {labels.writingRhythm}
+                </span>
+                <span class="share-publishing-rhythm-summary">
+                  {labels.formatRhythmSummary(card.rhythm)}
+                </span>
+              </div>
+              <div class="share-publishing-rhythm-bars" aria-hidden="true">
+                {card.hours.map((count) => (
+                  <span
+                    class="share-publishing-rhythm-bar"
+                    data-peak={
+                      card.rhythm && count === card.rhythm.peakCount
+                        ? ""
+                        : undefined
+                    }
+                    data-zero={count === 0 ? "" : undefined}
+                    style={`--bar:${shareOf(count, card.rhythm?.peakCount ?? 0)}`}
+                  />
+                ))}
+              </div>
+              <div class="share-publishing-rhythm-axis" aria-hidden="true">
+                {RHYTHM_TICKS.map((tick) => (
+                  <span>{tick}</span>
+                ))}
+              </div>
+            </section>
+          )}
+
           {card.posts > 0 &&
             (isAll ? (
               <>
@@ -386,6 +466,40 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
                 )}
               </>
             ))}
+
+          {card.topCollections.length > 0 && (
+            <RankedTable
+              heading={labels.topCollections}
+              postsLabel={labels.posts}
+              formatNumber={number}
+              rows={card.topCollections.map((col) => ({
+                label: col.title,
+                posts: col.posts,
+              }))}
+            />
+          )}
+          {card.topDomains.length > 0 && (
+            <RankedTable
+              heading={labels.topDomains}
+              postsLabel={labels.posts}
+              formatNumber={number}
+              rows={card.topDomains.map((domain) => ({
+                label: domain.label,
+                posts: domain.posts,
+              }))}
+            />
+          )}
+          {card.topQuoteAuthors.length > 0 && (
+            <RankedTable
+              heading={labels.topQuoteAuthors}
+              postsLabel={labels.posts}
+              formatNumber={number}
+              rows={card.topQuoteAuthors.map((author) => ({
+                label: author.label,
+                posts: author.posts,
+              }))}
+            />
+          )}
 
           <footer class="share-card-foot">
             <FooterAvatar card={card} />

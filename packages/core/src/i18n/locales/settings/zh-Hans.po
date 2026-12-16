@@ -78,6 +78,11 @@ msgstr "{date}：{posts, plural, other {# 篇}}，{words, plural, other {# 字}}
 msgid "{day}: {count, plural, one {# view} other {# views}}"
 msgstr "{count, plural, other {{day}：# 次浏览}}"
 
+#. @context: Tooltip for one hour bar on the 24-hour writing rhythm chart; {hour} is a 24-hour clock label like 22:00
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "{hour}: {count, plural, one {# post} other {# posts}}"
+msgstr "{hour}：{count, plural, other {# 篇}}"
+
 #. @context: Summary count of indexed posts on Wander settings
 #: src/ui/dash/settings/WanderContent.tsx
 msgid "{indexed} of {total} posts indexed."
@@ -313,6 +318,11 @@ msgstr "添加到导航"
 #: src/ui/dash/settings/SettingsRootContent.tsx
 msgid "Advanced"
 msgstr "高级"
+
+#. @context: Summary label for a blogger who publishes mostly between 12:00 and 17:59
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Afternoon writer · {percent}% from 12–6 PM"
+msgstr "午后写作者 · {percent}% 写于 12–18 点"
 
 #. @context: Subscribe page name for the full archive feed. Matches the Archive page's own nav label.
 #: src/routes/pages/subscribe.tsx
@@ -1369,6 +1379,11 @@ msgstr "仓库为空。准备连接。"
 msgid "Enter a page title."
 msgstr "请输入页面标题。"
 
+#. @context: Summary label for a blogger who publishes mostly between 18:00 and 21:59
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Evening writer · {percent}% from 6–10 PM"
+msgstr "晚间写作者 · {percent}% 写于 18–22 点"
+
 #. @context: Help text under the archive feed URL, explaining it is the complete feed
 #: src/ui/dash/settings/GeneralContent.tsx
 msgid "Every published post, including ones hidden from Latest."
@@ -1707,6 +1722,11 @@ msgstr "上次同步"
 msgid "Last used {date}"
 msgstr "上次使用 {date}"
 
+#. @context: Summary label for a blogger who publishes mostly between 22:00 and 05:59
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Late-night writer · {percent}% after 10 PM"
+msgstr "深夜写作者 · {percent}% 写于 22 点后"
+
 #. @context: Browse filter label for latest posts
 #. @context: Select option for using latest posts as the main RSS feed
 #. @context: Subscribe page name for the latest public posts feed
@@ -1932,6 +1952,16 @@ msgstr "更多操作"
 #: src/ui/dash/appearance/NavigationContent.tsx
 msgid "More options are available after you create it."
 msgstr "创建后可以设置更多选项。"
+
+#. @context: Summary label for a blogger who publishes mostly between 06:00 and 11:59
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Morning writer · {percent}% before noon"
+msgstr "清晨写作者 · {percent}% 写于中午前"
+
+#. @context: Heading for the ranked list of people, books, or sources quoted most often
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Most quoted"
+msgstr "最常引用"
 
 #. @context: Language settings toggle for multilingual content
 #: src/ui/dash/settings/LanguageContent.tsx
@@ -3250,6 +3280,16 @@ msgstr "使用令牌即可在脚本、快捷指令等工具中调用 API，无�
 msgid "Too many setup attempts. Wait a few minutes and try again."
 msgstr "设置尝试次数过多。请等几分钟再试。"
 
+#. @context: Heading for the ranked list of collections with the most published posts
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Top collections"
+msgstr "最活跃合集"
+
+#. @context: Heading for the ranked list of link hostnames shared most often
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Top shared sites"
+msgstr "最常分享的网站"
+
 #. @context: Breadcrumb label
 #. @context: Settings item — view stats
 #. @context: Stats page title
@@ -3593,6 +3633,11 @@ msgstr "时间范围"
 #: src/ui/dash/settings/publishing-labels.ts
 msgid "Words"
 msgstr "字数"
+
+#. @context: Section heading above the 24-hour publishing distribution chart
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Writing rhythm"
+msgstr "写作时段"
 
 #. @context: Accessible name of the publishing stats year switcher
 #: src/ui/dash/settings/PublishingContent.tsx

@@ -528,6 +528,7 @@ settingsRoutes.get("/publishing", async (c) => {
           report={report}
           path={publicPath(c, "/settings/publishing")}
           archivePath={publicPath(c, "/archive")}
+          sitePathPrefix={navData.sitePathPrefix}
         />
       </>
     ),

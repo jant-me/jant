@@ -1,23 +1,28 @@
 /**
  * Publishing stats: how many posts the author published and how many words
- * they hold, by day, month, format, and year, in the site's time zone.
+ * they hold, by day, month, format, hour of day, and year, plus reader-listed
+ * top collections, shared domains, and quoted authors, in the site's time zone.
  *
- * Reads only posts, so it works whether traffic stats are on or off. Word
- * counts are stored on each post when it is written (`post.word_count`); a
- * row still without one, from an older version or a snapshot import, is
- * counted from its text the first time a report reads it, and the count is
- * written back.
+ * Reads only posts and their collections, so it works whether traffic stats
+ * are on or off. Word counts are stored on each post when it is written
+ * (`post.word_count`); a row still without one, from an older version or a
+ * snapshot import, is counted from its text the first time a report reads it,
+ * and the count is written back.
  */
 
 import { and, asc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { supportsDrizzleTransaction, type Database } from "../db/index.js";
 import type { DatabaseDialect } from "../db/dialect.js";
+import { buildEffectiveVisibilityExpr } from "../db/post-visibility.js";
 import {
   sqliteSchemaBundle,
   type DatabaseSchema,
 } from "../db/schema-bundle.js";
+import { extractDomain } from "../lib/url.js";
 import { formatDayKey, shiftDayKey } from "../lib/view-counting.js";
 import { countPostWords } from "../lib/word-count.js";
+import { READER_LISTED_VISIBILITIES } from "../types/constants.js";
+import { fromCollectionPath } from "./path.js";
 
 /**
  * The rows of the By format table. Notes split by whether they have a
@@ -60,6 +65,18 @@ export interface PublishingYear extends PublishingCounts {
   year: number;
 }
 
+export interface PublishingTopEntry {
+  label: string;
+  posts: number;
+}
+
+export interface PublishingTopCollection {
+  id: string;
+  title: string;
+  slug: string | null;
+  posts: number;
+}
+
 export interface PublishingReport extends PublishingCounts {
   /** Selected calendar year, or `null` when reporting all time (`year: "all"`). */
   year: number | null;
@@ -77,19 +94,30 @@ export interface PublishingReport extends PublishingCounts {
   months: PublishingMonth[];
   /** Every year from the first post to this one, oldest first. */
   years: PublishingYear[];
+  /** Published post count per local hour of day (`0`..`23`) in the selected period. */
+  hours: number[];
+  /** Most-active collections among reader-listed posts in the selected period (up to 5). */
+  topCollections: PublishingTopCollection[];
+  /** Most-shared link hostnames among reader-listed link posts in the selected period (up to 5). */
+  topDomains: PublishingTopEntry[];
+  /** Most-quoted authors among reader-listed quote posts in the selected period (up to 5). */
+  topQuoteAuthors: PublishingTopEntry[];
 }
 
 export interface PublishingService {
   /**
    * Count published posts and their words for one year, with every year's
    * totals. Replies and private posts count; drafts and scheduled posts do
-   * not.
+   * not. Top collections, domains, and quoted authors count only reader-listed
+   * posts so private content never leaks into the share card.
    */
   getReport(query: PublishingQuery): Promise<PublishingReport>;
 }
 
 // D1 binds at most 100 parameters per statement; an id list stays well under.
 const UNCOUNTED_CHUNK = 50;
+const TOP_LIST_LIMIT = 5;
+const LISTED_VISIBILITIES = new Set<string>(READER_LISTED_VISIBILITIES);
 
 function zero(): PublishingCounts {
   return { posts: 0, words: 0 };
@@ -99,9 +127,108 @@ function zeroFormats(): Record<PublishingFormat, PublishingCounts> {
   return { titled: zero(), untitled: zero(), link: zero(), quote: zero() };
 }
 
+function zeroHours(): number[] {
+  return Array.from({ length: 24 }, () => 0);
+}
+
 function add(target: PublishingCounts, words: number) {
   target.posts += 1;
   target.words += words;
+}
+
+/** Format a Unix timestamp into local `YYYY-MM-DD` and `0..23` hour in one pass. */
+function createLocalClock(timeZone: string): (timestamp: number) => {
+  day: string;
+  year: number;
+  hour: number;
+} {
+  let formatter: Intl.DateTimeFormat | null = null;
+  try {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      hourCycle: "h23",
+    });
+  } catch {
+    formatter = null;
+  }
+
+  return (timestamp: number) => {
+    const date = new Date(timestamp * 1000);
+    if (!formatter) {
+      const iso = date.toISOString();
+      const day = iso.slice(0, 10);
+      return { day, year: Number(day.slice(0, 4)), hour: date.getUTCHours() };
+    }
+    let year = "";
+    let month = "";
+    let dayNum = "";
+    let hourNum = 0;
+    for (const part of formatter.formatToParts(date)) {
+      if (part.type === "year") year = part.value;
+      else if (part.type === "month") month = part.value;
+      else if (part.type === "day") dayNum = part.value;
+      else if (part.type === "hour") hourNum = Number(part.value) % 24;
+    }
+    const day = `${year}-${month}-${dayNum}`;
+    return { day, year: Number(year), hour: hourNum };
+  };
+}
+
+function normalizeLinkDomain(url: string | null): string | null {
+  if (!url) return null;
+  const host = extractDomain(url.trim());
+  if (!host) return null;
+  const normalized = host.toLowerCase().replace(/^www\./, "");
+  return normalized.length > 0 ? normalized : null;
+}
+
+interface CaseInsensitiveBucket {
+  posts: number;
+  variants: Map<string, number>;
+}
+
+function recordQuoteAuthor(
+  buckets: Map<string, CaseInsensitiveBucket>,
+  rawTitle: string | null,
+) {
+  if (!rawTitle) return;
+  const display = rawTitle.trim().replace(/\s+/g, " ");
+  if (!display) return;
+  const key = display.toLowerCase();
+  let bucket = buckets.get(key);
+  if (!bucket) {
+    bucket = { posts: 0, variants: new Map() };
+    buckets.set(key, bucket);
+  }
+  bucket.posts += 1;
+  bucket.variants.set(display, (bucket.variants.get(display) ?? 0) + 1);
+}
+
+function pickCanonicalLabel(variants: Map<string, number>): string {
+  let bestLabel = "";
+  let bestCount = -1;
+  for (const [label, count] of variants) {
+    if (count > bestCount) {
+      bestLabel = label;
+      bestCount = count;
+    }
+  }
+  return bestLabel;
+}
+
+function rankTopEntries(entries: PublishingTopEntry[]): PublishingTopEntry[] {
+  return entries
+    .filter((entry) => entry.posts > 0)
+    .sort(
+      (a, b) =>
+        b.posts - a.posts ||
+        a.label.localeCompare(b.label, "en", { sensitivity: "base" }),
+    )
+    .slice(0, TOP_LIST_LIMIT);
 }
 
 /**
@@ -118,7 +245,7 @@ export function createPublishingService(
   schema: DatabaseSchema = sqliteSchemaBundle,
   dialect: DatabaseDialect = "sqlite",
 ): PublishingService {
-  const { posts } = schema;
+  const { posts, collections, threadCollections } = schema;
 
   /** Count posts stored without a word count, store the counts, and return them by id. */
   async function countUncounted(ids: string[]): Promise<Map<string, number>> {
@@ -188,26 +315,73 @@ export function createPublishingService(
       const { at, timeZone } = query;
       const today = formatDayKey(at, timeZone);
       const currentYear = Number(today.slice(0, 4));
+      const toLocal = createLocalClock(timeZone);
 
-      const rows = await db
-        .select({
-          id: posts.id,
-          at: posts.publishedAt,
-          format: posts.format,
-          titled: sql<number>`case when ${posts.title} is not null and ${posts.title} <> '' then 1 else 0 end`,
-          words: posts.wordCount,
-        })
-        .from(posts)
-        .where(
-          and(
-            eq(posts.siteId, siteId),
-            eq(posts.status, "published"),
-            lte(posts.publishedAt, at),
+      const [rows, collectionLinks] = await Promise.all([
+        db
+          .select({
+            id: posts.id,
+            at: posts.publishedAt,
+            format: posts.format,
+            title: posts.title,
+            url: posts.url,
+            threadId: posts.threadId,
+            words: posts.wordCount,
+            effectiveVisibility: sql<
+              string | null
+            >`${buildEffectiveVisibilityExpr(posts, siteId)}`.as(
+              "effective_visibility",
+            ),
+          })
+          .from(posts)
+          .where(
+            and(
+              eq(posts.siteId, siteId),
+              eq(posts.status, "published"),
+              lte(posts.publishedAt, at),
+            ),
           ),
-        );
+        db
+          .select({
+            threadId: threadCollections.threadId,
+            collectionId: collections.id,
+            title: collections.title,
+            slug: sql<string | null>`(
+              SELECT collection_slug.path
+              FROM path_registry AS collection_slug
+              WHERE collection_slug.site_id = ${siteId}
+                AND collection_slug.collection_id = ${collections.id}
+                AND collection_slug.kind = 'slug'
+            )`.as("collection_slug"),
+          })
+          .from(threadCollections)
+          .innerJoin(
+            collections,
+            and(
+              eq(collections.id, threadCollections.collectionId),
+              eq(collections.siteId, siteId),
+            ),
+          )
+          .where(eq(threadCollections.siteId, siteId)),
+      ]);
+
       const uncounted = await countUncounted(
         rows.filter((row) => row.words === null).map((row) => row.id),
       );
+
+      const collectionsByThread = new Map<
+        string,
+        Array<{ id: string; title: string; slug: string | null }>
+      >();
+      for (const link of collectionLinks) {
+        const list = collectionsByThread.get(link.threadId) ?? [];
+        list.push({
+          id: link.collectionId,
+          title: link.title,
+          slug: link.slug ? fromCollectionPath(link.slug) : null,
+        });
+        collectionsByThread.set(link.threadId, list);
+      }
 
       const byYear = new Map<number, PublishingCounts>();
       const byDay = new Map<string, PublishingCounts>();
@@ -215,11 +389,22 @@ export function createPublishingService(
         number,
         Record<PublishingFormat, PublishingCounts>
       >();
+
+      interface ResolvedRow {
+        year: number;
+        hour: number;
+        format: (typeof rows)[number]["format"];
+        title: string | null;
+        url: string | null;
+        threadId: string;
+        listed: boolean;
+      }
+      const resolvedRows: ResolvedRow[] = [];
+
       for (const row of rows) {
         if (row.at === null) continue;
         const words = row.words ?? uncounted.get(row.id) ?? 0;
-        const day = formatDayKey(row.at, timeZone);
-        const year = Number(day.slice(0, 4));
+        const { day, year, hour } = toLocal(row.at);
         const yearCounts = byYear.get(year) ?? zero();
         add(yearCounts, words);
         byYear.set(year, yearCounts);
@@ -227,14 +412,27 @@ export function createPublishingService(
         add(dayCounts, words);
         byDay.set(day, dayCounts);
         const formats = formatsByYear.get(year) ?? zeroFormats();
+        const hasTitle = row.title !== null && row.title !== "";
         const key: PublishingFormat =
           row.format === "note"
-            ? Number(row.titled) === 1
+            ? hasTitle
               ? "titled"
               : "untitled"
             : row.format;
         add(formats[key], words);
         formatsByYear.set(year, formats);
+
+        resolvedRows.push({
+          year,
+          hour,
+          format: row.format,
+          title: row.title,
+          url: row.url,
+          threadId: row.threadId,
+          listed:
+            row.effectiveVisibility !== null &&
+            LISTED_VISIBILITIES.has(row.effectiveVisibility),
+        });
       }
 
       const firstYear = Math.min(currentYear, ...byYear.keys());
@@ -243,7 +441,65 @@ export function createPublishingService(
         years.push({ year: y, ...(byYear.get(y) ?? zero()) });
       }
 
-      if (query.year === "all") {
+      const selectedYear =
+        query.year === "all"
+          ? null
+          : Math.max(
+              firstYear,
+              Math.min(query.year ?? currentYear, currentYear),
+            );
+
+      const hours = zeroHours();
+      const domainCounts = new Map<string, number>();
+      const quoteAuthorBuckets = new Map<string, CaseInsensitiveBucket>();
+      const collectionCounts = new Map<string, PublishingTopCollection>();
+
+      for (const row of resolvedRows) {
+        if (selectedYear !== null && row.year !== selectedYear) continue;
+        hours[row.hour] = (hours[row.hour] ?? 0) + 1;
+        if (!row.listed) continue;
+
+        if (row.format === "link") {
+          const domain = normalizeLinkDomain(row.url);
+          if (domain) {
+            domainCounts.set(domain, (domainCounts.get(domain) ?? 0) + 1);
+          }
+        } else if (row.format === "quote") {
+          recordQuoteAuthor(quoteAuthorBuckets, row.title);
+        }
+
+        const threadCols = collectionsByThread.get(row.threadId);
+        if (threadCols) {
+          for (const col of threadCols) {
+            const existing = collectionCounts.get(col.id);
+            if (existing) {
+              existing.posts += 1;
+            } else {
+              collectionCounts.set(col.id, { ...col, posts: 1 });
+            }
+          }
+        }
+      }
+
+      const topDomains = rankTopEntries(
+        [...domainCounts.entries()].map(([label, posts]) => ({ label, posts })),
+      );
+      const topQuoteAuthors = rankTopEntries(
+        [...quoteAuthorBuckets.values()].map((bucket) => ({
+          label: pickCanonicalLabel(bucket.variants),
+          posts: bucket.posts,
+        })),
+      );
+      const topCollections = [...collectionCounts.values()]
+        .filter((entry) => entry.posts > 0)
+        .sort(
+          (a, b) =>
+            b.posts - a.posts ||
+            a.title.localeCompare(b.title, "en", { sensitivity: "base" }),
+        )
+        .slice(0, TOP_LIST_LIMIT);
+
+      if (selectedYear === null) {
         const totals = zero();
         const allFormats = zeroFormats();
         for (const [y, counts] of byYear) {
@@ -271,13 +527,14 @@ export function createPublishingService(
           formats: allFormats,
           months: [],
           years,
+          hours,
+          topCollections,
+          topDomains,
+          topQuoteAuthors,
         };
       }
 
-      const year = Math.max(
-        firstYear,
-        Math.min(query.year ?? currentYear, currentYear),
-      );
+      const year = selectedYear;
       const last = year === currentYear ? today : `${year}-12-31`;
       const days: PublishingDay[] = [];
       const months: PublishingMonth[] = [];
@@ -309,6 +566,10 @@ export function createPublishingService(
         formats: formatsByYear.get(year) ?? zeroFormats(),
         months,
         years,
+        hours,
+        topCollections,
+        topDomains,
+        topQuoteAuthors,
       };
     },
   };

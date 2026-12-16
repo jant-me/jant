@@ -2041,6 +2041,63 @@
     }
   }
 
+  .publishing-rhythm {
+    @apply relative m-0 px-4 py-3.5 text-xs text-muted-foreground;
+    border-radius: var(--dash-card-radius);
+    background: var(--site-subtle-bg);
+    border: 1px solid var(--site-hairline);
+  }
+  .publishing-rhythm-head {
+    @apply flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 mb-3;
+  }
+  .publishing-rhythm-title {
+    @apply text-xs font-medium text-muted-foreground uppercase tracking-wider;
+  }
+  .publishing-rhythm-summary {
+    @apply text-xs font-medium text-foreground tabular-nums;
+  }
+  .publishing-rhythm-bars {
+    @apply grid items-stretch;
+    grid-template-columns: repeat(24, minmax(0, 1fr));
+    gap: 3px;
+    height: 56px;
+  }
+  .publishing-rhythm-slot {
+    @apply flex items-end h-full;
+  }
+  .publishing-rhythm-bar {
+    width: 100%;
+    height: max(4px, var(--bar));
+    border-radius: 3px 3px 1.5px 1.5px;
+    background: color-mix(in oklab, var(--site-accent) 28%, transparent);
+    transition: background-color 120ms ease;
+  }
+  .publishing-rhythm-bar[data-peak] {
+    background: color-mix(in oklab, var(--site-accent) 72%, transparent);
+  }
+  .publishing-rhythm-bar[data-zero] {
+    height: 2px;
+    border-radius: 1px;
+    background: color-mix(in oklab, var(--foreground) 10%, transparent);
+  }
+  .publishing-rhythm-slot:hover .publishing-rhythm-bar {
+    background: var(--foreground);
+  }
+  .publishing-rhythm:has(.publishing-rhythm-slot:hover)
+    .publishing-rhythm-summary {
+    visibility: hidden;
+  }
+  .publishing-rhythm-slot:hover::after {
+    @apply absolute text-xs font-medium text-foreground tabular-nums pointer-events-none;
+    top: 0.875rem;
+    right: 1rem;
+    content: attr(data-label);
+  }
+  .publishing-rhythm-axis {
+    @apply flex justify-between mt-1.5 tabular-nums text-muted-foreground;
+    font-size: 11px;
+  }
+
   /* Label, posts, words. Each count sits on a bar of its share of the
      column's largest, growing from the right where the numbers align. */
   .publishing-table {
@@ -2060,6 +2117,10 @@
   }
   .publishing-table th:first-child {
     @apply w-2/5 pl-0 text-left;
+  }
+  .publishing-ranked-table th:first-child {
+    width: 68%;
+    @apply overflow-hidden text-ellipsis whitespace-nowrap;
   }
   .publishing-table tbody tr[data-zero] th {
     @apply text-muted-foreground;

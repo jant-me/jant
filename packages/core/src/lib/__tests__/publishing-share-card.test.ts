@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 import type { PublishingReport } from "../../services/publishing.js";
-import { buildPublishingShareCard } from "../publishing-share-card.js";
+import {
+  buildPublishingShareCard,
+  summarizeWritingRhythm,
+} from "../publishing-share-card.js";
+
+function sampleHours(entries: Record<number, number> = {}): number[] {
+  const hours = Array.from({ length: 24 }, () => 0);
+  for (const [hour, count] of Object.entries(entries)) {
+    hours[Number(hour)] = count;
+  }
+  return hours;
+}
 
 function sampleReport(
   overrides: Partial<PublishingReport> = {},
@@ -31,6 +42,12 @@ function sampleReport(
       { date: "2025-07-05", posts: 1, words: 100 },
       { date: "2025-07-06", posts: 1, words: 100 },
     ],
+    hours: sampleHours({ 9: 3, 22: 5, 23: 4 }),
+    topCollections: [
+      { id: "col_1", title: "Reading", slug: "reading", posts: 4 },
+    ],
+    topDomains: [{ label: "github.com", posts: 2 }],
+    topQuoteAuthors: [{ label: "Paul Graham", posts: 2 }],
     ...overrides,
   };
 }
@@ -72,6 +89,12 @@ describe("buildPublishingShareCard", () => {
       avatarUrl: "/blog/avatars/site/face.webp",
       siteAddress: "notes.example.com/blog",
       fileName: "publishing-stats-2025",
+      rhythm: { window: "late_night", percent: 75, peakHour: 22, peakCount: 5 },
+      topCollections: [
+        { id: "col_1", title: "Reading", slug: "reading", posts: 4 },
+      ],
+      topDomains: [{ label: "github.com", posts: 2 }],
+      topQuoteAuthors: [{ label: "Paul Graham", posts: 2 }],
     });
     expect(card.calendar).toHaveLength(2);
     expect(card.calendar[0]?.cells).toHaveLength(181);
@@ -122,6 +145,10 @@ describe("buildPublishingShareCard", () => {
         activeDays: 0,
         months: [{ month: "2025-01", posts: 0, words: 0 }],
         days: [{ date: "2025-01-01", posts: 0, words: 0 }],
+        hours: sampleHours(),
+        topCollections: [],
+        topDomains: [],
+        topQuoteAuthors: [],
       }),
       {
         siteName: "Field Notes",
@@ -138,6 +165,37 @@ describe("buildPublishingShareCard", () => {
       busiestDay: null,
       avgWordsPerPost: 0,
     });
+    expect(empty.rhythm).toBeNull();
+  });
+
+  it("summarizes each time-of-day rhythm window cleanly", () => {
+    expect(summarizeWritingRhythm(sampleHours())).toBeNull();
+    expect(summarizeWritingRhythm(sampleHours({ 7: 3, 14: 1 }))).toEqual({
+      window: "morning",
+      percent: 75,
+      peakHour: 7,
+      peakCount: 3,
+    });
+    expect(summarizeWritingRhythm(sampleHours({ 15: 4, 20: 1 }))).toEqual({
+      window: "afternoon",
+      percent: 80,
+      peakHour: 15,
+      peakCount: 4,
+    });
+    expect(summarizeWritingRhythm(sampleHours({ 19: 2, 20: 3 }))).toEqual({
+      window: "evening",
+      percent: 100,
+      peakHour: 20,
+      peakCount: 3,
+    });
+    expect(summarizeWritingRhythm(sampleHours({ 1: 3, 23: 2, 10: 5 }))).toEqual(
+      {
+        window: "morning",
+        percent: 50,
+        peakHour: 10,
+        peakCount: 5,
+      },
+    );
   });
 
   it("builds an all-time card with cross-year streaks, busiest year, and no single-year calendar", () => {

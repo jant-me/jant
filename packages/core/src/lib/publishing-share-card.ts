@@ -17,6 +17,8 @@ import type {
   PublishingFormat,
   PublishingMonth,
   PublishingReport,
+  PublishingTopCollection,
+  PublishingTopEntry,
   PublishingYear,
 } from "../services/publishing.js";
 import {
@@ -30,6 +32,21 @@ import {
 } from "./share-card.js";
 import { buildSiteUrl } from "./url.js";
 import { shiftDayKey } from "./view-counting.js";
+
+export type WritingRhythmWindow =
+  "morning" | "afternoon" | "evening" | "late_night";
+
+/** Summary of when in the day the author publishes most often. */
+export interface WritingRhythmSummary {
+  /** Dominant part of the day (`morning` 06–11, `afternoon` 12–17, `evening` 18–21, `late_night` 22–05). */
+  window: WritingRhythmWindow;
+  /** Whole-percentage share of posts published during `window`. */
+  percent: number;
+  /** Hour (`0`..`23`) with the most posts (ties broken by earliest hour). */
+  peakHour: number;
+  /** Post count during `peakHour`. */
+  peakCount: number;
+}
 
 /** Rhythm highlights derived from the selected period's daily, monthly, or yearly counts. */
 export interface PublishingShareCardHighlights {
@@ -65,6 +82,13 @@ export interface PublishingShareCardView extends PublishingCounts {
   /** Two halves of the year (empty for all time). */
   calendar: CalendarHalf[];
   highlights: PublishingShareCardHighlights;
+  /** Published post count per local hour of day (`0`..`23`). */
+  hours: number[];
+  /** Dominant time-of-day writing summary, or null when the period has no posts. */
+  rhythm: WritingRhythmSummary | null;
+  topCollections: PublishingTopCollection[];
+  topDomains: PublishingTopEntry[];
+  topQuoteAuthors: PublishingTopEntry[];
   siteName: string;
   /** Same-origin URL of the site avatar, or null when the site has none. */
   avatarUrl: string | null;
@@ -145,6 +169,66 @@ export function buildPublishingHighlights(
   };
 }
 
+const RHYTHM_WINDOWS: ReadonlyArray<{
+  window: WritingRhythmWindow;
+  hours: readonly number[];
+}> = [
+  { window: "morning", hours: [6, 7, 8, 9, 10, 11] },
+  { window: "afternoon", hours: [12, 13, 14, 15, 16, 17] },
+  { window: "evening", hours: [18, 19, 20, 21] },
+  { window: "late_night", hours: [22, 23, 0, 1, 2, 3, 4, 5] },
+];
+
+/**
+ * Summarize a 24-hour publishing histogram into the author's dominant time of
+ * day and peak posting hour.
+ *
+ * @param hours - Array of 24 post counts indexed by local hour (`0`..`23`)
+ * @returns Dominant time-of-day window and peak hour, or `null` if no posts
+ *
+ * @example
+ * ```ts
+ * const summary = summarizeWritingRhythm(report.hours);
+ * summary?.window; // "late_night"
+ * ```
+ */
+export function summarizeWritingRhythm(
+  hours: readonly number[],
+): WritingRhythmSummary | null {
+  let total = 0;
+  let peakHour = 0;
+  let peakCount = 0;
+  for (let h = 0; h < 24; h++) {
+    const count = hours[h] ?? 0;
+    total += count;
+    if (count > peakCount) {
+      peakCount = count;
+      peakHour = h;
+    }
+  }
+  if (total <= 0) return null;
+
+  let bestWindow: WritingRhythmWindow = "morning";
+  let bestCount = -1;
+  for (const entry of RHYTHM_WINDOWS) {
+    let count = 0;
+    for (const h of entry.hours) {
+      count += hours[h] ?? 0;
+    }
+    if (count > bestCount) {
+      bestCount = count;
+      bestWindow = entry.window;
+    }
+  }
+
+  return {
+    window: bestWindow,
+    percent: Math.round((bestCount / total) * 100),
+    peakHour,
+    peakCount,
+  };
+}
+
 /**
  * Build the share card for one year or all time of a publishing report.
  *
@@ -187,6 +271,11 @@ export function buildPublishingShareCard(
         ? layoutPublishingCalendar(report.year, report.days)
         : [],
     highlights: buildPublishingHighlights(report),
+    hours: report.hours,
+    rhythm: summarizeWritingRhythm(report.hours),
+    topCollections: report.topCollections,
+    topDomains: report.topDomains,
+    topQuoteAuthors: report.topQuoteAuthors,
     siteName: site.siteName,
     avatarUrl: site.siteAvatar
       ? storagePath(site.siteAvatar, site.sitePathPrefix)
