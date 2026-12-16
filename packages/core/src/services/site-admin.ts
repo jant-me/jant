@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import {
   executeStatement,
   type Database,
@@ -18,6 +18,13 @@ import { getConfiguredSingleSiteUrl } from "../lib/env.js";
 import { resolveConfig } from "../lib/resolve-config.js";
 import { buildThemeStyle } from "../lib/theme.js";
 import { now } from "../lib/time.js";
+import {
+  dayKeysEndingAt,
+  formatDayKey,
+  shiftDayKey,
+  VIEW_INTERNAL_REFERRER,
+  VIEW_OVERFLOW_KEY,
+} from "../lib/view-counting.js";
 import { normalizeTimeZone } from "../lib/timezones.js";
 import { detectLocaleFromHeader } from "../i18n/detect.js";
 import { baseLocale } from "../i18n/locales.js";
@@ -94,6 +101,56 @@ export interface ManagedSitePostCountResult {
   siteId: string;
 }
 
+export interface ManagedSiteActivityResult {
+  lastPublishedAt: number | null;
+  publishedPostCount: number;
+  siteId: string;
+  statsEnabled: boolean;
+  views7d: number;
+  views30d: number;
+}
+
+export interface FleetStatsReferrerRow {
+  host: string;
+  views: number;
+}
+
+export interface FleetStatsTopSiteRow {
+  siteId: string;
+  siteKey: string;
+  views: number;
+}
+
+export interface FleetStatsOverview {
+  days: number;
+  since: string;
+  until: string;
+  totalViews: number;
+  totalActiveSites: number;
+  statsEnabledSites: number;
+  sitesWithViews: number;
+  series: Array<{ at: string; views: number }>;
+  referrers: {
+    direct: number;
+    internal: number;
+    top: FleetStatsReferrerRow[];
+    other: number;
+  };
+  pageKinds: {
+    home: number;
+    post: number;
+    collection: number;
+    archive: number;
+    other: number;
+  };
+  topSites: FleetStatsTopSiteRow[];
+  publishing: {
+    activeSites: number;
+    posts: number;
+    words: number;
+  };
+}
+
 export interface ManagedSiteKeyAvailabilityResult {
   available: boolean;
   key: string;
@@ -130,6 +187,25 @@ export interface SiteAdminService {
   getManagedSitePostCounts(
     siteIds: string[],
   ): Promise<ManagedSitePostCountResult[]>;
+  /**
+   * Batch per-site activity summary (published posts, 7d/30d views, stats
+   * enabled flag, and latest published timestamp) for the control-plane admin
+   * sites list.
+   */
+  getManagedSiteActivity(
+    siteIds: string[],
+    opts?: { today?: string },
+  ): Promise<ManagedSiteActivityResult[]>;
+  /**
+   * Cross-site aggregated traffic and publishing stats across the hosted fleet
+   * for the control-plane admin analytics view.
+   */
+  getFleetStatsOverview(opts: {
+    days: number;
+    today: string;
+    sinceTimestamp?: number;
+    untilTimestamp?: number;
+  }): Promise<FleetStatsOverview>;
   suspendManagedSite(siteId: string): Promise<Site>;
   resumeManagedSite(siteId: string): Promise<Site>;
   /**
@@ -222,6 +298,7 @@ export function createSiteAdminService(
     siteDomains,
     siteMembers,
     sites,
+    viewCounts,
   } = databaseSchema;
   const siteResolutionMode = config.siteResolutionMode ?? "single-site";
 
@@ -680,6 +757,307 @@ export function createSiteAdminService(
     }));
   }
 
+  async function getManagedSiteActivity(
+    siteIds: string[],
+    opts: { today?: string } = {},
+  ): Promise<ManagedSiteActivityResult[]> {
+    const normalizedSiteIds = [
+      ...new Set(siteIds.map((siteId) => siteId.trim()).filter(Boolean)),
+    ];
+    if (normalizedSiteIds.length === 0) {
+      return [];
+    }
+
+    const today = opts.today ?? formatDayKey(now(), "UTC");
+    const since7d = shiftDayKey(today, -6);
+    const since30d = shiftDayKey(today, -29);
+
+    const [postRows, viewRows, offSettingRows] = await Promise.all([
+      db
+        .select({
+          lastPublishedAt: sql<number | null>`max(${posts.publishedAt})`,
+          publishedPostCount: sql<number>`cast(count(*) as integer)`,
+          siteId: posts.siteId,
+        })
+        .from(posts)
+        .where(
+          and(
+            inArray(posts.siteId, normalizedSiteIds),
+            eq(posts.status, "published"),
+          ),
+        )
+        .groupBy(posts.siteId),
+      db
+        .select({
+          siteId: viewCounts.siteId,
+          views7d:
+            sql<number>`coalesce(sum(case when ${viewCounts.day} >= ${since7d} then ${viewCounts.count} else 0 end), 0)`.mapWith(
+              Number,
+            ),
+          views30d: sql<number>`coalesce(sum(${viewCounts.count}), 0)`.mapWith(
+            Number,
+          ),
+        })
+        .from(viewCounts)
+        .where(
+          and(
+            inArray(viewCounts.siteId, normalizedSiteIds),
+            gte(viewCounts.day, since30d),
+            lte(viewCounts.day, today),
+          ),
+        )
+        .groupBy(viewCounts.siteId),
+      db
+        .select({ siteId: settings.siteId })
+        .from(settings)
+        .where(
+          and(
+            inArray(settings.siteId, normalizedSiteIds),
+            eq(settings.key, "STATS_ENABLED"),
+            eq(settings.value, "false"),
+          ),
+        ),
+    ]);
+
+    const postsBySiteId = new Map(
+      postRows.map((row) => [
+        row.siteId,
+        {
+          lastPublishedAt:
+            row.lastPublishedAt === null ? null : Number(row.lastPublishedAt),
+          publishedPostCount: Number(row.publishedPostCount ?? 0),
+        },
+      ]),
+    );
+    const viewsBySiteId = new Map(
+      viewRows.map((row) => [
+        row.siteId,
+        {
+          views7d: Number(row.views7d ?? 0),
+          views30d: Number(row.views30d ?? 0),
+        },
+      ]),
+    );
+    const offSiteIds = new Set(offSettingRows.map((row) => row.siteId));
+
+    return normalizedSiteIds.map((siteId) => {
+      const postSummary = postsBySiteId.get(siteId);
+      const viewSummary = viewsBySiteId.get(siteId);
+      return {
+        lastPublishedAt: postSummary?.lastPublishedAt ?? null,
+        publishedPostCount: postSummary?.publishedPostCount ?? 0,
+        siteId,
+        statsEnabled: !offSiteIds.has(siteId),
+        views7d: viewSummary?.views7d ?? 0,
+        views30d: viewSummary?.views30d ?? 0,
+      };
+    });
+  }
+
+  async function getFleetStatsOverview(opts: {
+    days: number;
+    today: string;
+    sinceTimestamp?: number;
+    untilTimestamp?: number;
+  }): Promise<FleetStatsOverview> {
+    const days = Math.min(Math.max(Math.trunc(opts.days), 1), 30);
+    const until = opts.today;
+    const since = shiftDayKey(until, -(days - 1));
+    const currentUnix = now();
+    const untilTimestamp = opts.untilTimestamp ?? currentUnix;
+    const sinceTimestamp =
+      opts.sinceTimestamp ?? untilTimestamp - days * 86_400;
+
+    const pageKindExpr = sql<string>`case
+      when ${viewCounts.page} = '/' then 'home'
+      when ${viewCounts.page} = '/archive' then 'archive'
+      when substr(${viewCounts.page}, 1, 4) = 'pst_' then 'post'
+      when substr(${viewCounts.page}, 1, 4) in ('col_', 'scl_') then 'collection'
+      else 'other'
+    end`;
+
+    const viewWindow = and(
+      gte(viewCounts.day, since),
+      lte(viewCounts.day, until),
+    );
+
+    const [
+      activeSiteRows,
+      offSiteRows,
+      seriesRows,
+      sitesWithViewsRows,
+      referrerRows,
+      pageKindRows,
+      topSiteRows,
+      publishingRows,
+    ] = await Promise.all([
+      db
+        .select({
+          total: sql<number>`cast(count(*) as integer)`.mapWith(Number),
+        })
+        .from(sites)
+        .where(eq(sites.status, "active")),
+      db
+        .select({
+          total: sql<number>`cast(count(*) as integer)`.mapWith(Number),
+        })
+        .from(settings)
+        .innerJoin(sites, eq(settings.siteId, sites.id))
+        .where(
+          and(
+            eq(sites.status, "active"),
+            eq(settings.key, "STATS_ENABLED"),
+            eq(settings.value, "false"),
+          ),
+        ),
+      db
+        .select({
+          at: viewCounts.day,
+          views: sql<number>`coalesce(sum(${viewCounts.count}), 0)`.mapWith(
+            Number,
+          ),
+        })
+        .from(viewCounts)
+        .where(viewWindow)
+        .groupBy(viewCounts.day),
+      db
+        .select({
+          total:
+            sql<number>`cast(count(distinct ${viewCounts.siteId}) as integer)`.mapWith(
+              Number,
+            ),
+        })
+        .from(viewCounts)
+        .where(viewWindow),
+      db
+        .select({
+          host: viewCounts.referrer,
+          views: sql<number>`coalesce(sum(${viewCounts.count}), 0)`.mapWith(
+            Number,
+          ),
+        })
+        .from(viewCounts)
+        .where(viewWindow)
+        .groupBy(viewCounts.referrer),
+      db
+        .select({
+          kind: pageKindExpr,
+          views: sql<number>`coalesce(sum(${viewCounts.count}), 0)`.mapWith(
+            Number,
+          ),
+        })
+        .from(viewCounts)
+        .where(viewWindow)
+        .groupBy(pageKindExpr),
+      db
+        .select({
+          siteId: viewCounts.siteId,
+          siteKey: sites.key,
+          views: sql<number>`coalesce(sum(${viewCounts.count}), 0)`.mapWith(
+            Number,
+          ),
+        })
+        .from(viewCounts)
+        .innerJoin(sites, eq(viewCounts.siteId, sites.id))
+        .where(viewWindow)
+        .groupBy(viewCounts.siteId, sites.key)
+        .orderBy(desc(sql`coalesce(sum(${viewCounts.count}), 0)`), sites.key)
+        .limit(20),
+      db
+        .select({
+          activeSites:
+            sql<number>`cast(count(distinct ${posts.siteId}) as integer)`.mapWith(
+              Number,
+            ),
+          posts: sql<number>`cast(count(*) as integer)`.mapWith(Number),
+          words: sql<number>`coalesce(sum(${posts.wordCount}), 0)`.mapWith(
+            Number,
+          ),
+        })
+        .from(posts)
+        .where(
+          and(
+            eq(posts.status, "published"),
+            gte(posts.publishedAt, sinceTimestamp),
+            lte(posts.publishedAt, untilTimestamp),
+          ),
+        ),
+    ]);
+
+    const totalActiveSites = Number(activeSiteRows[0]?.total ?? 0);
+    const statsOffSites = Number(offSiteRows[0]?.total ?? 0);
+    const statsEnabledSites = Math.max(0, totalActiveSites - statsOffSites);
+
+    const seriesByDay = new Map(seriesRows.map((row) => [row.at, row.views]));
+    const series = dayKeysEndingAt(until, days).map((day) => ({
+      at: day,
+      views: seriesByDay.get(day) ?? 0,
+    }));
+    const totalViews = series.reduce((sum, point) => sum + point.views, 0);
+
+    let direct = 0;
+    let internal = 0;
+    let other = 0;
+    const namedReferrers: FleetStatsReferrerRow[] = [];
+    for (const row of referrerRows) {
+      if (row.host === "") direct += row.views;
+      else if (row.host === VIEW_INTERNAL_REFERRER) internal += row.views;
+      else if (row.host === VIEW_OVERFLOW_KEY) other += row.views;
+      else namedReferrers.push(row);
+    }
+    namedReferrers.sort(
+      (a, b) => b.views - a.views || a.host.localeCompare(b.host),
+    );
+    const TOP_REFERRERS = 15;
+    const topReferrers = namedReferrers.slice(0, TOP_REFERRERS);
+    for (const row of namedReferrers.slice(TOP_REFERRERS)) other += row.views;
+
+    const pageKinds = {
+      archive: 0,
+      collection: 0,
+      home: 0,
+      other: 0,
+      post: 0,
+    };
+    for (const row of pageKindRows) {
+      if (row.kind === "home") pageKinds.home += row.views;
+      else if (row.kind === "post") pageKinds.post += row.views;
+      else if (row.kind === "collection") pageKinds.collection += row.views;
+      else if (row.kind === "archive") pageKinds.archive += row.views;
+      else pageKinds.other += row.views;
+    }
+
+    const publishingRow = publishingRows[0];
+
+    return {
+      days,
+      pageKinds,
+      publishing: {
+        activeSites: Number(publishingRow?.activeSites ?? 0),
+        posts: Number(publishingRow?.posts ?? 0),
+        words: Number(publishingRow?.words ?? 0),
+      },
+      referrers: {
+        direct,
+        internal,
+        other,
+        top: topReferrers,
+      },
+      series,
+      since,
+      sitesWithViews: Number(sitesWithViewsRows[0]?.total ?? 0),
+      statsEnabledSites,
+      topSites: topSiteRows.map((row) => ({
+        siteId: row.siteId,
+        siteKey: row.siteKey,
+        views: Number(row.views ?? 0),
+      })),
+      totalActiveSites,
+      totalViews,
+      until,
+    };
+  }
+
   async function mutateSiteDomains(
     siteId: string,
     mutate: (targetDb: Database, normalizedSiteId: string) => Promise<void>,
@@ -732,6 +1110,14 @@ export function createSiteAdminService(
     async getManagedSitePostCounts(siteIds) {
       assertManagedSiteOperationsEnabled();
       return getManagedSitePostCounts(siteIds);
+    },
+    async getManagedSiteActivity(siteIds, opts) {
+      assertManagedSiteOperationsEnabled();
+      return getManagedSiteActivity(siteIds, opts);
+    },
+    async getFleetStatsOverview(opts) {
+      assertManagedSiteOperationsEnabled();
+      return getFleetStatsOverview(opts);
     },
     async exportManagedSite(siteId, deps) {
       assertManagedSiteOperationsEnabled();

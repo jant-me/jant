@@ -302,6 +302,13 @@
       "when": 1797365315000,
       "tag": "0042_futuristic_nekra",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797400805531,
+      "tag": "0043_silent_vivisector",
+      "breakpoints": true
     }
   ]
 }

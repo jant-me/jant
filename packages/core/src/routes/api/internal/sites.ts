@@ -4,6 +4,13 @@ import { requireInternalAdminApi } from "../../../middleware/auth.js";
 import { ConflictError, NotFoundError } from "../../../lib/errors.js";
 import { parseValidated, readJsonBody } from "../../../lib/schemas.js";
 import { rebuildPostBodyHtmlWithRuntimeSettings } from "../../../services/post.js";
+import { now } from "../../../lib/time.js";
+import { normalizeTimeZone } from "../../../lib/timezones.js";
+import {
+  formatDayKey,
+  formatHourKey,
+  isDayKey,
+} from "../../../lib/view-counting.js";
 import {
   getConfiguredStorageDriver,
   getSiteResolutionMode,
@@ -51,6 +58,36 @@ const CreateManagedSiteSchema = z.object({
 
 const SitePostCountsSchema = z.object({
   siteIds: z.array(z.string().trim().min(1)).max(200),
+});
+
+const SiteActivitySchema = z.object({
+  siteIds: z.array(z.string().trim().min(1)).max(200),
+  today: z
+    .string()
+    .trim()
+    .refine(isDayKey, "today must be a YYYY-MM-DD day key.")
+    .optional(),
+});
+
+const FleetStatsQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(30).default(30),
+  today: z
+    .string()
+    .trim()
+    .refine(isDayKey, "today must be a YYYY-MM-DD day key.")
+    .optional(),
+  sinceTimestamp: z.coerce.number().int().nonnegative().optional(),
+  untilTimestamp: z.coerce.number().int().nonnegative().optional(),
+});
+
+const SiteStatsQuerySchema = z.object({
+  days: z.coerce
+    .number()
+    .int()
+    .refine((value) => value === 1 || value === 7 || value === 30, {
+      message: "days must be 1, 7, or 30.",
+    })
+    .default(30),
 });
 
 const CleanupSiteUploadsSchema = z.object({
@@ -146,6 +183,92 @@ internalSitesRoutes.post(
     );
 
     return c.json({ counts });
+  },
+);
+
+internalSitesRoutes.post("/activity", requireInternalAdminApi(), async (c) => {
+  assertHostBasedMode(c.env);
+
+  const body = parseValidated(SiteActivitySchema, await readJsonBody(c));
+  const activity = await c.var.services.siteAdmin.getManagedSiteActivity(
+    body.siteIds,
+    body.today ? { today: body.today } : undefined,
+  );
+
+  return c.json({ activity });
+});
+
+internalSitesRoutes.get(
+  "/stats/fleet",
+  requireInternalAdminApi(),
+  async (c) => {
+    assertHostBasedMode(c.env);
+
+    const query = parseValidated(FleetStatsQuerySchema, {
+      days: c.req.query("days") ?? 30,
+      today: c.req.query("today") || undefined,
+      sinceTimestamp: c.req.query("sinceTimestamp") || undefined,
+      untilTimestamp: c.req.query("untilTimestamp") || undefined,
+    });
+    const today = query.today ?? formatDayKey(now(), "UTC");
+    const overview = await c.var.services.siteAdmin.getFleetStatsOverview({
+      days: query.days,
+      today,
+      ...(query.sinceTimestamp !== undefined
+        ? { sinceTimestamp: query.sinceTimestamp }
+        : {}),
+      ...(query.untilTimestamp !== undefined
+        ? { untilTimestamp: query.untilTimestamp }
+        : {}),
+    });
+
+    return c.json(overview);
+  },
+);
+
+internalSitesRoutes.get(
+  "/:siteId/stats",
+  requireInternalAdminApi(),
+  async (c) => {
+    assertHostBasedMode(c.env);
+
+    const query = parseValidated(SiteStatsQuerySchema, {
+      days: c.req.query("days") ?? 30,
+    });
+    const services = await servicesForNamedSite(c);
+    const idOrKey = c.req.param("siteId");
+    const site = idOrKey
+      ? await c.var.services.site.getByIdOrKey(idOrKey)
+      : null;
+    if (!site) throw new NotFoundError("Site");
+
+    const statsEnabledRaw = await services.settings.get("STATS_ENABLED");
+    const statsEnabled = statsEnabledRaw !== "false";
+    const timeZoneRaw = await services.settings.get("TIME_ZONE");
+    const timeZone = normalizeTimeZone(timeZoneRaw ?? "UTC") ?? "UTC";
+
+    if (!statsEnabled) {
+      return c.json({
+        overview: null,
+        siteId: site.id,
+        statsEnabled: false,
+        timeZone,
+      });
+    }
+
+    const currentUnix = now();
+    const overview = await services.stats.getOverview({
+      days: query.days,
+      today: formatDayKey(currentUnix, timeZone),
+      hour: formatHourKey(currentUnix, timeZone),
+    });
+
+    return c.json({
+      overview,
+      siteId: site.id,
+      statsEnabled: true,
+      timeZone,
+    });
   },
 );
 

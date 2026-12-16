@@ -1,0 +1,1 @@
+CREATE INDEX "idx_view_count_day_site" ON "view_count" USING btree ("day","site_id");

@@ -1206,6 +1206,7 @@ export const viewCounts = pgTable(
     primaryKey({
       columns: [table.siteId, table.day, table.page, table.referrer],
     }),
+    index("idx_view_count_day_site").on(table.day, table.siteId),
   ],
 );
 

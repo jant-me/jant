@@ -818,4 +818,253 @@ describe("Internal site admin routes", () => {
     );
     expect(aliasAfterFlip?.redirectToPrimary).toBe(true);
   });
+
+  it("returns batched site activity including views, posts, and stats switch", async () => {
+    const { app, sqlite } = createTestApp({
+      authenticated: false,
+      internalAdminToken: "internal-secret",
+      siteResolutionMode: "host-based",
+    });
+    app.route("/api/internal/sites", internalSitesRoutes);
+
+    const createSite = async (key: string) => {
+      const res = await app.request("/api/internal/sites", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer internal-secret",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          key,
+          primaryHost: `${key}.jant.blog`,
+          siteName: key,
+        }),
+      });
+      return (await res.json()) as { siteId: string };
+    };
+
+    const siteA = await createSite("alpha-stats");
+    const siteB = await createSite("beta-stats");
+
+    const nowSec = 1_765_000_000;
+    sqlite
+      .prepare(
+        `INSERT INTO "post" ("id","site_id","format","status","visibility","thread_id","published_at","created_at","updated_at","word_count")
+         VALUES (?, ?, 'note', 'published', 'public', ?, ?, ?, ?, 120)`,
+      )
+      .run(
+        "pst_01activitytest000000000001",
+        siteA.siteId,
+        "pst_01activitytest000000000001",
+        nowSec - 100,
+        nowSec - 100,
+        nowSec - 100,
+      );
+    sqlite
+      .prepare(
+        `INSERT INTO "view_count" ("site_id","day","page","referrer","count")
+         VALUES (?, '2026-12-15', '/', 'jant.me', 12),
+                (?, '2026-12-01', 'pst_01activitytest000000000001', '', 8)`,
+      )
+      .run(siteA.siteId, siteA.siteId);
+    sqlite
+      .prepare(
+        `INSERT INTO "site_setting" ("site_id","key","value","updated_at")
+         VALUES (?, 'STATS_ENABLED', 'false', ?)`,
+      )
+      .run(siteB.siteId, nowSec);
+
+    const res = await app.request("/api/internal/sites/activity", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer internal-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        siteIds: [siteA.siteId, siteB.siteId, "sit_missing"],
+        today: "2026-12-15",
+      }),
+    });
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      activity: Array<{
+        lastPublishedAt: number | null;
+        publishedPostCount: number;
+        siteId: string;
+        statsEnabled: boolean;
+        views7d: number;
+        views30d: number;
+      }>;
+    };
+
+    expect(body.activity).toEqual([
+      {
+        lastPublishedAt: nowSec - 100,
+        publishedPostCount: 1,
+        siteId: siteA.siteId,
+        statsEnabled: true,
+        views7d: 12,
+        views30d: 20,
+      },
+      {
+        lastPublishedAt: null,
+        publishedPostCount: 0,
+        siteId: siteB.siteId,
+        statsEnabled: false,
+        views7d: 0,
+        views30d: 0,
+      },
+      {
+        lastPublishedAt: null,
+        publishedPostCount: 0,
+        siteId: "sit_missing",
+        statsEnabled: true,
+        views7d: 0,
+        views30d: 0,
+      },
+    ]);
+  });
+
+  it("aggregates fleet traffic and publishing stats across sites", async () => {
+    const { app, sqlite } = createTestApp({
+      authenticated: false,
+      internalAdminToken: "internal-secret",
+      siteResolutionMode: "host-based",
+    });
+    app.route("/api/internal/sites", internalSitesRoutes);
+
+    const createRes = await app.request("/api/internal/sites", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer internal-secret",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        key: "fleet-alpha",
+        primaryHost: "fleet-alpha.jant.blog",
+        siteName: "Fleet Alpha",
+      }),
+    });
+    const created = (await createRes.json()) as { siteId: string };
+
+    const postTs = 1_797_300_000;
+    sqlite
+      .prepare(
+        `INSERT INTO "post" ("id","site_id","format","status","visibility","thread_id","published_at","created_at","updated_at","word_count")
+         VALUES (?, ?, 'note', 'published', 'public', ?, ?, ?, ?, 350)`,
+      )
+      .run(
+        "pst_01fleetpost00000000000001",
+        created.siteId,
+        "pst_01fleetpost00000000000001",
+        postTs,
+        postTs,
+        postTs,
+      );
+    sqlite
+      .prepare(
+        `INSERT INTO "view_count" ("site_id","day","page","referrer","count")
+         VALUES (?, '2026-12-15', '/', 'jant.me', 15),
+                (?, '2026-12-15', 'pst_01fleetpost00000000000001', '/', 10),
+                (?, '2026-12-14', '/archive', '', 5)`,
+      )
+      .run(created.siteId, created.siteId, created.siteId);
+
+    const res = await app.request(
+      `/api/internal/sites/stats/fleet?days=7&today=2026-12-15&sinceTimestamp=${postTs - 3600}&untilTimestamp=${postTs + 3600}`,
+      {
+        headers: {
+          Authorization: "Bearer internal-secret",
+        },
+      },
+    );
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      days: number;
+      totalViews: number;
+      sitesWithViews: number;
+      referrers: {
+        direct: number;
+        internal: number;
+        top: Array<{ host: string; views: number }>;
+      };
+      pageKinds: { home: number; post: number; archive: number };
+      topSites: Array<{ siteId: string; siteKey: string; views: number }>;
+      publishing: { activeSites: number; posts: number; words: number };
+      series: Array<{ at: string; views: number }>;
+    };
+
+    expect(body.days).toBe(7);
+    expect(body.totalViews).toBe(30);
+    expect(body.sitesWithViews).toBe(1);
+    expect(body.referrers.direct).toBe(5);
+    expect(body.referrers.internal).toBe(10);
+    expect(body.referrers.top).toEqual([{ host: "jant.me", views: 15 }]);
+    expect(body.pageKinds.home).toBe(15);
+    expect(body.pageKinds.post).toBe(10);
+    expect(body.pageKinds.archive).toBe(5);
+    expect(body.topSites).toEqual([
+      { siteId: created.siteId, siteKey: "fleet-alpha", views: 30 },
+    ]);
+    expect(body.publishing).toEqual({
+      activeSites: 1,
+      posts: 1,
+      words: 350,
+    });
+    expect(body.series).toHaveLength(7);
+  });
+
+  it("returns single-site stats overview or disabled flag", async () => {
+    const { app, sqlite } = createTestApp({
+      authenticated: false,
+      internalAdminToken: "internal-secret",
+      siteResolutionMode: "host-based",
+    });
+    app.route("/api/internal/sites", internalSitesRoutes);
+
+    const res = await app.request(
+      `/api/internal/sites/${DEFAULT_TEST_SITE_ID}/stats?days=7`,
+      {
+        headers: {
+          Authorization: "Bearer internal-secret",
+        },
+      },
+    );
+
+    expect(res.status).toBe(200);
+    const enabledBody = (await res.json()) as {
+      siteId: string;
+      statsEnabled: boolean;
+      overview: { days: number; total: number } | null;
+    };
+    expect(enabledBody.siteId).toBe(DEFAULT_TEST_SITE_ID);
+    expect(enabledBody.statsEnabled).toBe(true);
+    expect(enabledBody.overview?.days).toBe(7);
+
+    sqlite
+      .prepare(
+        `INSERT INTO "site_setting" ("site_id","key","value","updated_at")
+         VALUES (?, 'STATS_ENABLED', 'false', 1765000000)
+         ON CONFLICT ("site_id","key") DO UPDATE SET "value" = 'false'`,
+      )
+      .run(DEFAULT_TEST_SITE_ID);
+
+    const disabledRes = await app.request(
+      `/api/internal/sites/${DEFAULT_TEST_SITE_ID}/stats?days=7`,
+      {
+        headers: {
+          Authorization: "Bearer internal-secret",
+        },
+      },
+    );
+    expect(disabledRes.status).toBe(200);
+    const disabledBody = (await disabledRes.json()) as {
+      statsEnabled: boolean;
+      overview: unknown;
+    };
+    expect(disabledBody.statsEnabled).toBe(false);
+    expect(disabledBody.overview).toBeNull();
+  });
 });
