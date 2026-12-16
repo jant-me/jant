@@ -1807,13 +1807,18 @@
 }
 
 @layer components {
+  .publishing-stats {
+    gap: 1.5rem;
+  }
+  .publishing-toolbar {
+    @apply flex flex-wrap items-center justify-between gap-3;
+  }
   .publishing-footer {
-    @apply flex flex-wrap items-start justify-between gap-x-6 gap-y-4 pt-5;
+    @apply pt-5;
     border-top: 0.5px solid var(--site-hairline);
   }
   .publishing-footer p {
-    @apply m-0 flex-1;
-    min-width: 14rem;
+    @apply m-0;
   }
   .publishing-years {
     @apply items-center;

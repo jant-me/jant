@@ -382,12 +382,15 @@ describe("GET /settings/publishing", () => {
     expect(html).not.toContain('aria-label="Previous year"');
     expect(html).toContain('href="/settings/publishing?year=2025"');
     expect(html).toContain('href="/settings/publishing?year=all"');
-    // Share button sits in the page footer with the share icon.
-    expect(html).toContain('class="publishing-footer"');
+    // Share button sits in the top toolbar beside the year switcher.
+    expect(html).toContain('class="publishing-toolbar"');
     expect(html).toContain(
       'data-publishing-share="/settings/publishing/card?year=2024"',
     );
     expect(html).toContain('href="#icon-share"');
+    expect(html.indexOf('class="publishing-toolbar"')).toBeLessThan(
+      html.indexOf('class="publishing-totals"'),
+    );
   });
 
   it("shows all-time totals, by-year and by-format tables for ?year=all", async () => {
@@ -516,9 +519,11 @@ describe("GET /settings/publishing/card", () => {
       html.match(/data-level="[0-4]" style="grid-row:\d+;grid-column:\d+"/g),
     ).toHaveLength(366);
     expect(html).not.toContain("data-future");
-    // No avatar configured: neither masthead nor footer renders an avatar.
+    // No uploaded avatar: cover omits the image while the footer falls back to the site initial.
     expect(html).not.toContain("share-publishing-avatar");
-    expect(html).not.toContain("share-card-avatar");
+    expect(html).toContain(
+      '<span class="share-card-avatar" aria-hidden="true">F</span>',
+    );
     // Footer carries site identity, prefixed address, and inline QR SVG,
     // with no platform watermark on the card or mat.
     expect(html).toContain('class="share-card-site">Field Notes<');
@@ -529,7 +534,7 @@ describe("GET /settings/publishing/card", () => {
     expect(html).not.toContain("jant.me");
   });
 
-  it("places the configured site avatar in the masthead rather than the footer", async () => {
+  it("renders the configured site avatar in both the cover and the footer", async () => {
     const { app, services } = createApp();
     await services.settings.set("SITE_NAME", "Field Notes");
     await services.settings.set(
@@ -543,7 +548,9 @@ describe("GET /settings/publishing/card", () => {
     expect(html).toContain(
       '<img class="share-publishing-avatar" src="/media/sit_test/assets/avatar/med_avatar.png" alt=""/>',
     );
-    expect(html).not.toContain("share-card-avatar");
+    expect(html).toContain(
+      '<img class="share-card-avatar" src="/media/sit_test/assets/avatar/med_avatar.png" alt=""/>',
+    );
   });
 
   it("marks days after today as future outlines in the current year and falls back on bad years", async () => {

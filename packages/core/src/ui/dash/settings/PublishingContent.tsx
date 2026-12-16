@@ -311,86 +311,106 @@ export function PublishingContent({ path, archivePath, report }: Props) {
     words: year.words,
   }));
   return (
-    <div class="settings-stats">
+    <div class="settings-stats publishing-stats">
       <header class="settings-stats-header">
         <h1 class="settings-stats-title">{labels.title}</h1>
-        <nav
-          class="settings-stats-windows publishing-years"
-          aria-label={i18n._(
-            msg({
-              message: "Year",
-              comment:
-                "@context: Accessible name of the publishing stats year switcher",
-            }),
-          )}
-        >
-          <span class="publishing-year-stepper">
-            {previous === null ? (
-              <span class="settings-stats-window" aria-hidden="true">
-                ‹
-              </span>
-            ) : (
-              <a
-                class="settings-stats-window"
-                href={yearHref(previous)}
-                aria-label={i18n._(
-                  msg({
-                    message: "Previous year",
-                    comment: "@context: Publishing stats year switcher button",
-                  }),
-                )}
-              >
-                ‹
-              </a>
-            )}
-            {isAll ? (
-              <a
-                class="settings-stats-window publishing-year-label"
-                href={yearHref(report.currentYear)}
-              >
-                {report.currentYear}
-              </a>
-            ) : hasMultipleYears ? (
-              <span
-                class="settings-stats-window publishing-year-label"
-                aria-current="page"
-              >
-                <strong>{report.year}</strong>
-              </span>
-            ) : (
-              <strong>{report.year}</strong>
-            )}
-            {next === null ? (
-              <span class="settings-stats-window" aria-hidden="true">
-                ›
-              </span>
-            ) : (
-              <a
-                class="settings-stats-window"
-                href={yearHref(next)}
-                aria-label={i18n._(
-                  msg({
-                    message: "Next year",
-                    comment: "@context: Publishing stats year switcher button",
-                  }),
-                )}
-              >
-                ›
-              </a>
-            )}
-          </span>
-          {hasMultipleYears && (
-            <a
-              class="settings-stats-window publishing-all-tab"
-              href={yearHref("all")}
-              aria-current={isAll ? "page" : undefined}
-            >
-              {labels.all}
-            </a>
-          )}
-        </nav>
       </header>
       <div class="publishing-overview">
+        <div class="publishing-toolbar">
+          <nav
+            class="settings-stats-windows publishing-years"
+            aria-label={i18n._(
+              msg({
+                message: "Year",
+                comment:
+                  "@context: Accessible name of the publishing stats year switcher",
+              }),
+            )}
+          >
+            <span class="publishing-year-stepper">
+              {previous === null ? (
+                <span class="settings-stats-window" aria-hidden="true">
+                  ‹
+                </span>
+              ) : (
+                <a
+                  class="settings-stats-window"
+                  href={yearHref(previous)}
+                  aria-label={i18n._(
+                    msg({
+                      message: "Previous year",
+                      comment:
+                        "@context: Publishing stats year switcher button",
+                    }),
+                  )}
+                >
+                  ‹
+                </a>
+              )}
+              {isAll ? (
+                <a
+                  class="settings-stats-window publishing-year-label"
+                  href={yearHref(report.currentYear)}
+                >
+                  {report.currentYear}
+                </a>
+              ) : hasMultipleYears ? (
+                <span
+                  class="settings-stats-window publishing-year-label"
+                  aria-current="page"
+                >
+                  <strong>{report.year}</strong>
+                </span>
+              ) : (
+                <strong>{report.year}</strong>
+              )}
+              {next === null ? (
+                <span class="settings-stats-window" aria-hidden="true">
+                  ›
+                </span>
+              ) : (
+                <a
+                  class="settings-stats-window"
+                  href={yearHref(next)}
+                  aria-label={i18n._(
+                    msg({
+                      message: "Next year",
+                      comment:
+                        "@context: Publishing stats year switcher button",
+                    }),
+                  )}
+                >
+                  ›
+                </a>
+              )}
+            </span>
+            {hasMultipleYears && (
+              <a
+                class="settings-stats-window publishing-all-tab"
+                href={yearHref("all")}
+                aria-current={isAll ? "page" : undefined}
+              >
+                {labels.all}
+              </a>
+            )}
+          </nav>
+          {report.posts > 0 && (
+            <button
+              type="button"
+              class="btn-sm-outline shrink-0"
+              data-publishing-share={`${path}/card?year=${report.year ?? "all"}`}
+            >
+              <Icon name="share" />
+              {i18n._(
+                msg({
+                  message: "Share as image",
+                  comment:
+                    "@context: Button on the publishing stats page that saves or shares the year's stats as a picture",
+                }),
+              )}
+            </button>
+          )}
+        </div>
         <dl class="publishing-totals">
           {[
             [labels.posts, report.posts] as const,
@@ -476,22 +496,6 @@ export function PublishingContent({ path, archivePath, report }: Props) {
             }),
           )}
         </p>
-        {report.posts > 0 && (
-          <button
-            type="button"
-            class="btn-sm-outline shrink-0"
-            data-publishing-share={`${path}/card?year=${report.year ?? "all"}`}
-          >
-            <Icon name="share" />
-            {i18n._(
-              msg({
-                message: "Share as image",
-                comment:
-                  "@context: Button on the publishing stats page that saves or shares the year's stats as a picture",
-              }),
-            )}
-          </button>
-        )}
       </footer>
     </div>
   );

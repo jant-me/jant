@@ -11,7 +11,7 @@
  *   site address and as-of date, hero word count, and posts/days pill)
  * - rounded calendar card with 5-step green legend + 2×2 highlight tiles
  * - posts and words by format and by month
- * - colophon footer (site name, address, home QR)
+ * - colophon footer (avatar, site name, address, home QR)
  *
  * All-time card (`year === null`):
  * - centered tinted cover (optional avatar, "My Blog Stats" title, site
@@ -19,7 +19,7 @@
  * - 2×2 lifetime highlight tiles (longest streak, busiest year, busiest day
  *   with year, average per post)
  * - posts and words by year and by format
- * - colophon footer
+ * - colophon footer (avatar, site name, address, home QR)
  *
  * In the author's language, like the page: it lives under `ui/dash/` so its
  * labels come from the translated catalog. 540 px wide, captured at 3x.
@@ -50,6 +50,18 @@ function shareOf(value: number, peak: number): string {
   if (peak <= 0 || value <= 0) return "0%";
   return `${Math.round((value / peak) * 1000) / 10}%`;
 }
+
+const FooterAvatar: FC<{ card: PublishingShareCardView }> = ({ card }) => {
+  if (card.avatarUrl) {
+    return <img class="share-card-avatar" src={card.avatarUrl} alt="" />;
+  }
+  const initial = Array.from(card.siteName.trim())[0];
+  return initial ? (
+    <span class="share-card-avatar" aria-hidden="true">
+      {initial}
+    </span>
+  ) : null;
+};
 
 const CountsTable: FC<{
   heading: string;
@@ -376,6 +388,7 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
             ))}
 
           <footer class="share-card-foot">
+            <FooterAvatar card={card} />
             <div class="share-card-source">
               <span class="share-card-site">{card.siteName}</span>
               {card.siteAddress && (
