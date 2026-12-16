@@ -273,6 +273,7 @@ export class JantComposeEditor extends LitElement {
   private _isDraggingRating = false;
   private _draggedRating = false;
   private _dragStartX = 0;
+  private _lastRatingPointerType: string | null = null;
   private _lastFocusedField: HTMLTextAreaElement | HTMLInputElement | null =
     null;
   private _lastEditorSelection: ComposeEditorSelection | null = null;
@@ -933,6 +934,7 @@ export class JantComposeEditor extends LitElement {
     this._hoverRating = null;
     this._isDraggingRating = false;
     this._draggedRating = false;
+    this._lastRatingPointerType = null;
     this._showRating = false;
     this._attachedTexts = [];
     // Revoke preview URLs before clearing
@@ -1893,14 +1895,6 @@ export class JantComposeEditor extends LitElement {
     this._editor?.commands.focus("end");
   };
 
-  private _setRating(star: number) {
-    const next = this._rating === star ? 0 : star;
-    this._rating = next;
-    if (next === 0) {
-      this._hoverRating = null;
-    }
-  }
-
   private _ratingFromStarPointer(
     star: number,
     clientX: number,
@@ -1929,21 +1923,47 @@ export class JantComposeEditor extends LitElement {
   }
 
   private _onStarClick(star: number, e: MouseEvent) {
+    const pointerType =
+      (e as Partial<PointerEvent>).pointerType || this._lastRatingPointerType;
+    this._lastRatingPointerType = null;
+
     if (this._draggedRating) {
       this._draggedRating = false;
       return;
     }
+
+    const half = star - 0.5;
     const el = e.currentTarget as HTMLElement;
     const rect = el.getBoundingClientRect();
-    const value =
-      e.detail === 0 || rect.width <= 0
+    const isTouch = pointerType === "touch";
+    const isSyntheticOrKeyboard = e.detail === 0 || rect.width <= 0;
+
+    let next: number;
+    if (this._rating === star) {
+      // Clicking the active full star always toggles down by half a star.
+      next = half;
+    } else if (this._rating === half) {
+      if (isTouch || isSyntheticOrKeyboard) {
+        // Touch/keyboard completes the full -> half -> clear cycle on the same star.
+        next = 0;
+      } else {
+        // Desktop mouse keeps hover WYSIWYG: left half clears, right half steps back up to full.
+        const clicked = this._ratingFromStarPointer(star, e.clientX, el);
+        next = clicked === half ? 0 : star;
+      }
+    } else {
+      next = isSyntheticOrKeyboard
         ? star
         : this._ratingFromStarPointer(star, e.clientX, el);
-    this._setRating(value);
+    }
+
+    this._rating = next;
+    this._hoverRating = null;
   }
 
   private _onRatingTrackPointerDown = (e: PointerEvent) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    this._lastRatingPointerType = e.pointerType;
     this._isDraggingRating = true;
     this._draggedRating = false;
     this._dragStartX = e.clientX;
