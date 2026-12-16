@@ -490,7 +490,10 @@ settingsRoutes.get("/", async (c) => {
 // ===========================================================================
 
 const publishingQuery = z.object({
-  year: z.coerce.number().int().min(1000).max(9999).optional().catch(undefined),
+  year: z
+    .union([z.literal("all"), z.coerce.number().int().min(1000).max(9999)])
+    .optional()
+    .catch(undefined),
 });
 
 settingsRoutes.get("/publishing", async (c) => {

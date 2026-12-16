@@ -44,6 +44,9 @@ function readSettingsPoCatalog(locale: string): Record<string, string> {
         .map((line) => JSON.parse(line) as string)
         .join("");
     };
+    // Entries with `msgctxt` hash to distinct message IDs in Lingui and must
+    // not overwrite the uncontextualized `msgid` entry (e.g. `All`).
+    if (field("msgctxt")) continue;
     const id = field("msgid");
     const str = field("msgstr");
     if (id && str) catalog[id] = str;

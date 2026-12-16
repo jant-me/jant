@@ -146,6 +146,34 @@ describe("PublishingService", () => {
         (await publishing.getReport({ at, timeZone, year: 2030 })).year,
       ).toBe(2026);
     });
+
+    it("sums all years when year is 'all'", async () => {
+      const report = await publishing.getReport({ at, timeZone, year: "all" });
+      expect(report).toMatchObject({
+        year: null,
+        firstYear: 2025,
+        currentYear: 2026,
+        posts: 4,
+        words: 15,
+        activeDays: 3,
+        formats: {
+          titled: { posts: 1, words: 6 },
+          untitled: { posts: 1, words: 2 },
+          link: { posts: 1, words: 2 },
+          quote: { posts: 1, words: 5 },
+        },
+        months: [],
+        years: [
+          { year: 2025, posts: 1, words: 2 },
+          { year: 2026, posts: 3, words: 13 },
+        ],
+      });
+      expect(report.days).toEqual([
+        { date: "2025-12-31", posts: 1, words: 2 },
+        { date: "2026-01-01", posts: 1, words: 6 },
+        { date: "2026-01-05", posts: 2, words: 7 },
+      ]);
+    });
   });
 
   it("reports the current year when nothing is published", async () => {

@@ -134,8 +134,59 @@ describe("buildPublishingShareCard", () => {
     expect(empty.highlights).toEqual({
       longestStreakDays: 0,
       busiestMonth: null,
+      busiestYear: null,
       busiestDay: null,
       avgWordsPerPost: 0,
     });
+  });
+
+  it("builds an all-time card with cross-year streaks, busiest year, and no single-year calendar", () => {
+    const card = buildPublishingShareCard(
+      sampleReport({
+        year: null,
+        firstYear: 2024,
+        currentYear: 2026,
+        posts: 20,
+        words: 5000,
+        activeDays: 4,
+        months: [],
+        years: [
+          { year: 2024, posts: 5, words: 2000 },
+          { year: 2025, posts: 8, words: 1200 },
+          { year: 2026, posts: 7, words: 1800 },
+        ],
+        // Cross-year streak: Dec 31 -> Jan 1 -> Jan 2 = 3 days.
+        days: [
+          { date: "2024-06-01", posts: 5, words: 2000 },
+          { date: "2025-12-31", posts: 2, words: 300 },
+          { date: "2026-01-01", posts: 3, words: 400 },
+          { date: "2026-01-02", posts: 1, words: 100 },
+        ],
+      }),
+      {
+        siteName: "Field Notes",
+        siteAvatar: "",
+        siteOrigin: "https://notes.example.com",
+        sitePathPrefix: "",
+      },
+    );
+
+    expect(card).toMatchObject({
+      year: null,
+      firstYear: 2024,
+      currentYear: 2026,
+      asOfDate: null,
+      fileName: "publishing-stats-all",
+      calendar: [],
+      months: [],
+      highlights: {
+        longestStreakDays: 3,
+        busiestMonth: null,
+        busiestYear: { year: 2025, posts: 8, words: 1200 },
+        busiestDay: { date: "2024-06-01", posts: 5, words: 2000 },
+        avgWordsPerPost: 250,
+      },
+    });
+    expect(card.years).toHaveLength(3);
   });
 });

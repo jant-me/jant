@@ -31,9 +31,11 @@ export const PUBLISHING_FORMATS = [
 ] as const;
 export type PublishingFormat = (typeof PUBLISHING_FORMATS)[number];
 
+export type PublishingPeriod = number | "all";
+
 export interface PublishingQuery {
-  /** The calendar year to report; clamped to the years that have posts. */
-  year?: number;
+  /** The calendar year to report (clamped to archive years), or `"all"` for all time. */
+  year?: PublishingPeriod;
   timeZone: string;
   /** The current Unix time; posts scheduled after it are not counted. */
   at: number;
@@ -59,15 +61,19 @@ export interface PublishingYear extends PublishingCounts {
 }
 
 export interface PublishingReport extends PublishingCounts {
-  year: number;
+  /** Selected calendar year, or `null` when reporting all time (`year: "all"`). */
+  year: number | null;
   firstYear: number;
   currentYear: number;
-  /** Days in `year` with at least one post. */
+  /** Days in the selected period with at least one post. */
   activeDays: number;
-  /** Every day of `year` up to today, January 1 first. */
+  /**
+   * Every day of `year` up to today (January 1 first) in a single-year report,
+   * or every active day across all years (oldest first) in an all-time report.
+   */
   days: PublishingDay[];
   formats: Record<PublishingFormat, PublishingCounts>;
-  /** Every month of `year` up to this one, January first. */
+  /** Every month of `year` up to this one, January first (empty for all time). */
   months: PublishingMonth[];
   /** Every year from the first post to this one, oldest first. */
   years: PublishingYear[];
@@ -232,6 +238,42 @@ export function createPublishingService(
       }
 
       const firstYear = Math.min(currentYear, ...byYear.keys());
+      const years: PublishingYear[] = [];
+      for (let y = firstYear; y <= currentYear; y++) {
+        years.push({ year: y, ...(byYear.get(y) ?? zero()) });
+      }
+
+      if (query.year === "all") {
+        const totals = zero();
+        const allFormats = zeroFormats();
+        for (const [y, counts] of byYear) {
+          totals.posts += counts.posts;
+          totals.words += counts.words;
+          const fmts = formatsByYear.get(y);
+          if (fmts) {
+            for (const key of PUBLISHING_FORMATS) {
+              allFormats[key].posts += fmts[key].posts;
+              allFormats[key].words += fmts[key].words;
+            }
+          }
+        }
+        const activeDaysList: PublishingDay[] = [...byDay.entries()]
+          .filter(([, counts]) => counts.posts > 0)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([date, counts]) => ({ date, ...counts }));
+        return {
+          ...totals,
+          year: null,
+          firstYear,
+          currentYear,
+          activeDays: activeDaysList.length,
+          days: activeDaysList,
+          formats: allFormats,
+          months: [],
+          years,
+        };
+      }
+
       const year = Math.max(
         firstYear,
         Math.min(query.year ?? currentYear, currentYear),
@@ -256,10 +298,6 @@ export function createPublishingService(
         }
         row.posts += counts.posts;
         row.words += counts.words;
-      }
-      const years: PublishingYear[] = [];
-      for (let y = firstYear; y <= currentYear; y++) {
-        years.push({ year: y, ...(byYear.get(y) ?? zero()) });
       }
       return {
         ...(byYear.get(year) ?? zero()),

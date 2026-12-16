@@ -1818,25 +1818,72 @@
   .publishing-years {
     @apply items-center;
   }
+  .publishing-year-stepper {
+    @apply inline-flex items-center gap-0.5;
+  }
   .publishing-years strong {
     @apply px-1 font-semibold text-foreground tabular-nums;
   }
+  .publishing-year-label {
+    @apply tabular-nums;
+  }
+  .publishing-year-label strong {
+    @apply px-0;
+  }
   /* The arrow past the first or the current year, kept so the year does not
      shift sideways. */
-  .publishing-years span.settings-stats-window {
+  .publishing-year-stepper > span.settings-stats-window:not([aria-current]) {
     @apply opacity-30;
+  }
+  .publishing-all-tab {
+    @apply relative ml-1.5;
+  }
+  .publishing-all-tab::before {
+    content: "";
+    position: absolute;
+    left: -0.375rem;
+    top: 25%;
+    bottom: 25%;
+    width: 1px;
+    background: var(--site-hairline);
+    pointer-events: none;
+  }
+
+  .publishing-overview {
+    @apply flex flex-col gap-3;
   }
 
   .publishing-totals {
-    @apply grid grid-cols-3 gap-2 m-0 text-sm text-muted-foreground;
+    @apply grid grid-cols-3 gap-3 m-0 text-xs text-muted-foreground;
+  }
+  .publishing-totals > div {
+    @apply flex flex-col px-3.5 py-3;
+    border-radius: var(--dash-card-radius);
+    background: var(--site-subtle-bg);
+    border: 1px solid var(--site-hairline);
+  }
+  .publishing-totals dt {
+    @apply text-xs text-muted-foreground;
   }
   .publishing-totals dd {
     @apply m-0 mt-1 font-semibold text-foreground tabular-nums;
     font-size: var(--type-subtitle);
+    line-height: 1.2;
   }
   @media (min-width: 700px) {
+    .publishing-totals > div {
+      @apply px-4 py-3.5;
+    }
     .publishing-totals dd {
       font-size: var(--type-title);
+    }
+  }
+  @media (max-width: 480px) {
+    .publishing-totals {
+      @apply gap-2;
+    }
+    .publishing-totals > div {
+      @apply px-2.5 py-2.5;
     }
   }
 
@@ -1846,22 +1893,21 @@
      `--columns`, and the month labels share its grid so each sits over the
      week its first day falls in. */
   .publishing-calendar {
-    --publishing-cal-0: color-mix(
-      in oklab,
-      var(--foreground) 6.5%,
-      transparent
-    );
+    --publishing-cal-0: color-mix(in oklab, var(--foreground) 8%, transparent);
     --publishing-cal-1: oklch(0.865 0.085 148);
     --publishing-cal-2: oklch(0.715 0.14 149);
     --publishing-cal-3: oklch(0.56 0.145 150);
     --publishing-cal-4: oklch(0.415 0.115 152);
-    @apply relative m-0 text-xs text-muted-foreground;
+    @apply relative m-0 px-4 py-3.5 text-xs text-muted-foreground;
+    border-radius: var(--dash-card-radius);
+    background: var(--site-subtle-bg);
+    border: 1px solid var(--site-hairline);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme-mode="light"]) .publishing-calendar {
       --publishing-cal-0: color-mix(
         in oklab,
-        var(--foreground) 8%,
+        var(--foreground) 10%,
         transparent
       );
       --publishing-cal-1: oklch(0.35 0.075 152);
@@ -1871,11 +1917,26 @@
     }
   }
   :root[data-theme-mode="dark"] .publishing-calendar {
-    --publishing-cal-0: color-mix(in oklab, var(--foreground) 8%, transparent);
+    --publishing-cal-0: color-mix(in oklab, var(--foreground) 10%, transparent);
     --publishing-cal-1: oklch(0.35 0.075 152);
     --publishing-cal-2: oklch(0.45 0.11 151);
     --publishing-cal-3: oklch(0.6 0.145 149);
     --publishing-cal-4: oklch(0.74 0.155 147);
+  }
+  .publishing-calendar-head {
+    @apply flex items-center justify-between gap-3 mb-3;
+  }
+  .publishing-calendar-title {
+    @apply text-xs font-medium text-muted-foreground uppercase tracking-wider;
+  }
+  .publishing-calendar-legend {
+    @apply flex items-center gap-0.5;
+  }
+  .publishing-calendar-legend span {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--publishing-cal-0);
   }
   .publishing-halves {
     @apply grid gap-x-3 gap-y-4;
@@ -1906,15 +1967,19 @@
     border-radius: 2px;
     background: var(--publishing-cal-0);
   }
+  .publishing-calendar-legend span[data-level="1"],
   .publishing-grid span[data-level="1"] {
     background: var(--publishing-cal-1);
   }
+  .publishing-calendar-legend span[data-level="2"],
   .publishing-grid span[data-level="2"] {
     background: var(--publishing-cal-2);
   }
+  .publishing-calendar-legend span[data-level="3"],
   .publishing-grid span[data-level="3"] {
     background: var(--publishing-cal-3);
   }
+  .publishing-calendar-legend span[data-level="4"],
   .publishing-grid span[data-level="4"] {
     background: var(--publishing-cal-4);
   }
@@ -1926,16 +1991,60 @@
     visibility: hidden;
   }
   .publishing-grid span:hover::after {
-    @apply absolute bottom-0 right-0 text-foreground tabular-nums pointer-events-none;
+    @apply absolute text-foreground tabular-nums pointer-events-none;
+    right: 1rem;
+    bottom: 0.875rem;
     content: attr(data-label);
   }
   .publishing-calendar figcaption {
-    @apply mt-2 text-right;
+    @apply mt-2.5 text-right;
+  }
+
+  .publishing-highlights {
+    @apply grid grid-cols-2 gap-3 m-0;
+  }
+  .publishing-highlights > div {
+    @apply flex flex-col gap-1 px-3.5 py-3;
+    border-radius: var(--dash-card-radius);
+    background: var(--site-subtle-bg);
+    border: 1px solid var(--site-hairline);
+  }
+  .publishing-highlights dt {
+    @apply text-xs text-muted-foreground;
+  }
+  .publishing-highlights dd {
+    @apply m-0 text-sm font-semibold text-foreground tabular-nums;
+    line-height: 1.35;
+  }
+  .publishing-highlight-sub {
+    @apply font-normal text-muted-foreground;
+  }
+  @media (min-width: 700px) {
+    .publishing-highlights > div {
+      @apply px-4 py-3;
+    }
+    .publishing-highlights dd {
+      font-size: 0.9375rem;
+    }
+  }
+  @media (max-width: 480px) {
+    .publishing-highlights {
+      @apply gap-2;
+    }
+    .publishing-highlights > div {
+      @apply px-3 py-2.5;
+    }
   }
 
   /* Label, posts, words. Each count sits on a bar of its share of the
      column's largest, growing from the right where the numbers align. */
   .publishing-table {
+    --publishing-bar: color-mix(in oklab, var(--site-accent) 12%, transparent);
+    --publishing-bar-peak: color-mix(
+      in oklab,
+      var(--site-accent) 22%,
+      transparent
+    );
     @apply w-full table-fixed border-separate border-spacing-y-1 text-sm text-right tabular-nums;
   }
   .publishing-table th {
@@ -1947,14 +2056,29 @@
   .publishing-table th:first-child {
     @apply w-2/5 pl-0 text-left;
   }
+  .publishing-table tbody tr[data-zero] th {
+    @apply text-muted-foreground;
+  }
   .publishing-table td {
     @apply px-2 py-1 rounded-sm border-x-4 border-transparent;
     background: linear-gradient(
         to left,
-        var(--muted) var(--share),
+        var(--publishing-bar) var(--share),
         transparent var(--share)
       )
       padding-box;
+  }
+  .publishing-table td[data-peak] {
+    @apply font-semibold text-foreground;
+    background: linear-gradient(
+        to left,
+        var(--publishing-bar-peak) var(--share),
+        transparent var(--share)
+      )
+      padding-box;
+  }
+  .publishing-table td[data-zero] {
+    color: color-mix(in oklab, var(--muted-foreground) 55%, transparent);
   }
   .publishing-table tr[aria-current] th {
     @apply font-semibold text-foreground;

@@ -75,6 +75,88 @@ export function getPublishingLabels(i18n: Translator) {
         comment: "@context: Publishing stats table of counts per month",
       }),
     ),
+    byYear: i18n._(
+      msg({
+        message: "By year",
+        comment: "@context: Publishing stats table of counts per year",
+      }),
+    ),
+    all: i18n._(
+      msg({
+        message: "All",
+        context: "publishing-period",
+        comment:
+          "@context: Option beside the year switcher on Publishing stats to show all-time totals",
+      }),
+    ),
+    calendar: i18n._(
+      msg({
+        message: "Calendar",
+        comment:
+          "@context: Section heading above the year activity calendar on the publishing stats page and share card",
+      }),
+    ),
+    longestStreak: i18n._(
+      msg({
+        message: "Longest streak",
+        comment:
+          "@context: Highlight label for the longest run of consecutive publishing days",
+      }),
+    ),
+    busiestMonth: i18n._(
+      msg({
+        message: "Busiest month",
+        comment:
+          "@context: Highlight label for the month with the most published posts",
+      }),
+    ),
+    busiestYear: i18n._(
+      msg({
+        message: "Busiest year",
+        comment:
+          "@context: Highlight label for the year with the most published posts in the all-time view",
+      }),
+    ),
+    busiestDay: i18n._(
+      msg({
+        message: "Busiest day",
+        comment:
+          "@context: Highlight label for the single day with the most published posts",
+      }),
+    ),
+    avgPerPost: i18n._(
+      msg({
+        message: "Average per post",
+        comment:
+          "@context: Highlight label for the mean word count per published post",
+      }),
+    ),
+    formatDays: (count: number) =>
+      i18n._(
+        msg({
+          message: "{count, plural, one {# day} other {# days}}",
+          comment:
+            "@context: Length of a consecutive publishing streak in days",
+        }),
+        { count },
+      ),
+    formatPosts: (count: number) =>
+      i18n._(
+        msg({
+          message: "{count, plural, one {# post} other {# posts}}",
+          comment:
+            "@context: Short post count paired with a peak period or day",
+        }),
+        { count },
+      ),
+    formatWords: (count: number) =>
+      i18n._(
+        msg({
+          message: "{count, plural, one {# word} other {# words}}",
+          comment: "@context: Mean word count per post",
+        }),
+        { count },
+      ),
     formats,
   };
 }

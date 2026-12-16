@@ -4,7 +4,7 @@ Settings has two stats pages: **Publishing stats** counts the posts you publish 
 
 ## Publishing stats
 
-**Settings → Publishing stats** counts your published posts and their words one year at a time. The arrows beside the year switch years, and **Share as image** at the bottom saves or copies a card of the selected year.
+**Settings → Publishing stats** counts your published posts and their words one year at a time, or across all years via **All** beside the year switcher. The arrows switch years, and **Share as image** at the bottom saves or copies a card of the selected view.
 
 - **Calendar**: one square per day, darker on days with more posts. Hover a day for its counts.
 - **By format**: titled Notes, untitled Notes, Links, and Quotes. Each row opens the Archive filtered to that format and year.

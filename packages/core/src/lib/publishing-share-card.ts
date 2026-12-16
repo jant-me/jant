@@ -1,12 +1,13 @@
 /**
  * Publishing stats share card assembly.
  *
- * "Share as image" on the publishing stats page paints one year as a tall
- * annual report sheet on the same warm mat as a post's card: cover masthead
- * and year totals, two-half activity calendar with writing rhythm highlights,
- * posts and words by format and by month, and the site's colophon footer with
- * a QR code to the home page. The author's own numbers, so private posts count
- * here as they do on the page: the card shows counts, never a post.
+ * "Share as image" on the publishing stats page paints either one year or the
+ * site's all-time totals as a tall editorial report sheet on the same warm mat
+ * as a post's card: cover masthead and headline totals, activity calendar (for
+ * a single year) and writing rhythm highlights, posts and words by format and
+ * by month (or by year for all time), and the site's colophon footer with a QR
+ * code to the home page. The author's own numbers, so private posts count here
+ * as they do on the page: the card shows counts, never a post.
  */
 
 import { renderSVG } from "uqr";
@@ -16,6 +17,7 @@ import type {
   PublishingFormat,
   PublishingMonth,
   PublishingReport,
+  PublishingYear,
 } from "../services/publishing.js";
 import {
   layoutPublishingCalendar,
@@ -27,13 +29,16 @@ import {
   type ShareCardSite,
 } from "./share-card.js";
 import { buildSiteUrl } from "./url.js";
+import { shiftDayKey } from "./view-counting.js";
 
-/** Rhythm highlights derived from the selected year's daily and monthly counts. */
+/** Rhythm highlights derived from the selected period's daily, monthly, or yearly counts. */
 export interface PublishingShareCardHighlights {
   /** Longest run of consecutive days with at least one post (0 if none). */
   longestStreakDays: number;
-  /** Month with the most posts (ties broken by words, then earliest); null if none. */
+  /** Month with the most posts in a single-year card; null for all time or if none. */
   busiestMonth: PublishingMonth | null;
+  /** Year with the most posts in an all-time card; null for a single year or if none. */
+  busiestYear: PublishingYear | null;
   /** Day with the most posts (ties broken by words, then earliest); null if none. */
   busiestDay: PublishingDay | null;
   /** Mean words per published post, rounded to the nearest whole word (0 if none). */
@@ -41,18 +46,23 @@ export interface PublishingShareCardHighlights {
 }
 
 export interface PublishingShareCardView extends PublishingCounts {
-  year: number;
+  /** Selected calendar year, or `null` for the all-time card. */
+  year: number | null;
+  firstYear: number;
+  currentYear: number;
   /**
-   * Last counted date (`YYYY-MM-DD`) when the year is still in progress, or
-   * null once the year is complete (past year or December 31).
+   * Last counted date (`YYYY-MM-DD`) when a single year is still in progress,
+   * or null once complete or in the all-time card.
    */
   asOfDate: string | null;
-  /** Days in the year with at least one post. */
+  /** Days in the period with at least one post. */
   activeDays: number;
   formats: Record<PublishingFormat, PublishingCounts>;
-  /** Every counted month of the year, January first. */
+  /** Every counted month of the year, January first (empty for all time). */
   months: PublishingMonth[];
-  /** The whole year; days after today are drawn as empty outlines. */
+  /** Every year from the first post to the current year (populated for all time). */
+  years: PublishingYear[];
+  /** Two halves of the year (empty for all time). */
   calendar: CalendarHalf[];
   highlights: PublishingShareCardHighlights;
   siteName: string;
@@ -76,30 +86,59 @@ function isBetterPeak(
   return candidate.words > current.words;
 }
 
-function buildHighlights(
+/**
+ * Derive rhythm highlights (longest streak, busiest month or year, busiest day,
+ * and mean words per post) from a publishing report.
+ *
+ * @param report - Single-year or all-time publishing report
+ * @returns Computed highlights for both the publishing stats page and share card
+ *
+ * @example
+ * ```ts
+ * const highlights = buildPublishingHighlights(report);
+ * highlights.longestStreakDays; // 5
+ * ```
+ */
+export function buildPublishingHighlights(
   report: PublishingReport,
 ): PublishingShareCardHighlights {
   let longestStreakDays = 0;
   let currentStreak = 0;
+  let prevActiveDate: string | null = null;
   let busiestDay: PublishingDay | null = null;
   for (const day of report.days) {
     if (day.posts > 0) {
-      currentStreak += 1;
+      currentStreak =
+        prevActiveDate !== null && shiftDayKey(prevActiveDate, 1) === day.date
+          ? currentStreak + 1
+          : 1;
+      prevActiveDate = day.date;
       if (currentStreak > longestStreakDays) longestStreakDays = currentStreak;
       if (isBetterPeak(day, busiestDay)) busiestDay = day;
     } else {
       currentStreak = 0;
+      prevActiveDate = null;
     }
   }
 
   let busiestMonth: PublishingMonth | null = null;
-  for (const month of report.months) {
-    if (isBetterPeak(month, busiestMonth)) busiestMonth = month;
+  if (report.year !== null) {
+    for (const month of report.months) {
+      if (isBetterPeak(month, busiestMonth)) busiestMonth = month;
+    }
+  }
+
+  let busiestYear: PublishingYear | null = null;
+  if (report.year === null) {
+    for (const year of report.years) {
+      if (isBetterPeak(year, busiestYear)) busiestYear = year;
+    }
   }
 
   return {
     longestStreakDays,
     busiestMonth,
+    busiestYear,
     busiestDay,
     avgWordsPerPost:
       report.posts > 0 ? Math.round(report.words / report.posts) : 0,
@@ -107,7 +146,7 @@ function buildHighlights(
 }
 
 /**
- * Build the share card for one year of a publishing report.
+ * Build the share card for one year or all time of a publishing report.
  *
  * @param report - The publishing report the page shows
  * @param site - Site name, avatar, and the origin the QR code points at
@@ -116,7 +155,7 @@ function buildHighlights(
  * @example
  * ```ts
  * const card = buildPublishingShareCard(report, site);
- * card.fileName; // "publishing-stats-2026"
+ * card.fileName; // "publishing-stats-2026" or "publishing-stats-all"
  * ```
  */
 export function buildPublishingShareCard(
@@ -125,6 +164,7 @@ export function buildPublishingShareCard(
 ): PublishingShareCardView {
   const lastDay = report.days.at(-1)?.date ?? null;
   const asOfDate =
+    report.year !== null &&
     report.year === report.currentYear &&
     lastDay !== null &&
     lastDay < `${report.year}-12-31`
@@ -133,14 +173,20 @@ export function buildPublishingShareCard(
 
   return {
     year: report.year,
+    firstYear: report.firstYear,
+    currentYear: report.currentYear,
     asOfDate,
     posts: report.posts,
     words: report.words,
     activeDays: report.activeDays,
     formats: report.formats,
-    months: report.months,
-    calendar: layoutPublishingCalendar(report.year, report.days),
-    highlights: buildHighlights(report),
+    months: report.year !== null ? report.months : [],
+    years: report.year === null ? report.years : [],
+    calendar:
+      report.year !== null
+        ? layoutPublishingCalendar(report.year, report.days)
+        : [],
+    highlights: buildPublishingHighlights(report),
     siteName: site.siteName,
     avatarUrl: site.siteAvatar
       ? storagePath(site.siteAvatar, site.sitePathPrefix)
@@ -150,6 +196,9 @@ export function buildPublishingShareCard(
       ecc: "M",
       border: 2,
     }),
-    fileName: `publishing-stats-${report.year}`,
+    fileName:
+      report.year !== null
+        ? `publishing-stats-${report.year}`
+        : "publishing-stats-all",
   };
 }

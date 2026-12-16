@@ -1,6 +1,7 @@
 import { msg } from "@lingui/core/macro";
 import { useLingui } from "../../../i18n/context.js";
 import { layoutPublishingCalendar } from "../../../lib/publishing-calendar.js";
+import { buildPublishingHighlights } from "../../../lib/publishing-share-card.js";
 import { Icon } from "../../shared/Icon.js";
 import { getPublishingLabels } from "./publishing-labels.js";
 import type {
@@ -8,6 +9,8 @@ import type {
   PublishingFormat,
   PublishingReport,
 } from "../../../services/publishing.js";
+
+const LEGEND_LEVELS = [0, 1, 2, 3, 4] as const;
 
 interface Props {
   /** This page, for the year links. */
@@ -63,7 +66,10 @@ function CountsTable({ heading, rows }: { heading: string; rows: Row[] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr aria-current={row.current ? "true" : undefined}>
+            <tr
+              aria-current={row.current ? "true" : undefined}
+              data-zero={row.posts === 0 ? "" : undefined}
+            >
               <th scope="row">
                 {row.href ? (
                   <a class="settings-stats-link" href={row.href}>
@@ -73,10 +79,22 @@ function CountsTable({ heading, rows }: { heading: string; rows: Row[] }) {
                   row.label
                 )}
               </th>
-              <td style={`--share:${shareOf(row.posts, peakPosts)}`}>
+              <td
+                data-peak={
+                  peakPosts > 0 && row.posts === peakPosts ? "" : undefined
+                }
+                data-zero={row.posts === 0 ? "" : undefined}
+                style={`--share:${shareOf(row.posts, peakPosts)}`}
+              >
                 {number(row.posts)}
               </td>
-              <td style={`--share:${shareOf(row.words, peakWords)}`}>
+              <td
+                data-peak={
+                  peakWords > 0 && row.words === peakWords ? "" : undefined
+                }
+                data-zero={row.words === 0 ? "" : undefined}
+                style={`--share:${shareOf(row.words, peakWords)}`}
+              >
                 {number(row.words)}
               </td>
             </tr>
@@ -93,9 +111,15 @@ function CountsTable({ heading, rows }: { heading: string; rows: Row[] }) {
  * them and keep each day large enough to see; wider screens set them side by
  * side.
  */
-function Calendar({ report }: { report: PublishingReport }) {
+function Calendar({
+  year,
+  days,
+}: {
+  year: number;
+  days: PublishingReport["days"];
+}) {
   const { i18n } = useLingui();
-  const halves = layoutPublishingCalendar(report.year, report.days);
+  const halves = layoutPublishingCalendar(year, days);
   const monthName = new Intl.DateTimeFormat(i18n.locale, {
     month: "short",
     timeZone: "UTC",
@@ -105,11 +129,20 @@ function Calendar({ report }: { report: PublishingReport }) {
     day: "numeric",
     timeZone: "UTC",
   });
+  const labels = getPublishingLabels(i18n);
   return (
     <figure
       class="publishing-calendar"
       style={`--halves:${halves.map((half) => `${half.columns}fr`).join(" ")}`}
     >
+      <div class="publishing-calendar-head">
+        <span class="publishing-calendar-title">{labels.calendar}</span>
+        <span class="publishing-calendar-legend" aria-hidden="true">
+          {LEGEND_LEVELS.map((level) => (
+            <span data-level={String(level)} />
+          ))}
+        </span>
+      </div>
       <div class="publishing-halves" aria-hidden="true">
         {halves.map((half) => (
           <div style={`--columns:${half.columns}`}>
@@ -160,20 +193,123 @@ function Calendar({ report }: { report: PublishingReport }) {
   );
 }
 
+function Highlights({ report }: { report: PublishingReport }) {
+  const { i18n } = useLingui();
+  const labels = getPublishingLabels(i18n);
+  const isAll = report.year === null;
+  const highlights = buildPublishingHighlights(report);
+  const monthName = new Intl.DateTimeFormat(i18n.locale, {
+    month: "short",
+    timeZone: "UTC",
+  });
+  const dayName = new Intl.DateTimeFormat(i18n.locale, {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const fullDayName = new Intl.DateTimeFormat(i18n.locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+
+  return (
+    <dl class="publishing-highlights">
+      <div>
+        <dt>{labels.longestStreak}</dt>
+        <dd>{labels.formatDays(highlights.longestStreakDays)}</dd>
+      </div>
+      {!isAll && highlights.busiestMonth && (
+        <div>
+          <dt>{labels.busiestMonth}</dt>
+          <dd>
+            <span>
+              {monthName.format(utcDate(`${highlights.busiestMonth.month}-01`))}
+            </span>
+            <span class="publishing-highlight-sub">
+              {" · "}
+              {labels.formatPosts(highlights.busiestMonth.posts)}
+            </span>
+          </dd>
+        </div>
+      )}
+      {isAll && highlights.busiestYear && (
+        <div>
+          <dt>{labels.busiestYear}</dt>
+          <dd>
+            <span>{highlights.busiestYear.year}</span>
+            <span class="publishing-highlight-sub">
+              {" · "}
+              {labels.formatPosts(highlights.busiestYear.posts)}
+            </span>
+          </dd>
+        </div>
+      )}
+      {highlights.busiestDay && (
+        <div>
+          <dt>{labels.busiestDay}</dt>
+          <dd>
+            <span>
+              {(isAll ? fullDayName : dayName).format(
+                utcDate(highlights.busiestDay.date),
+              )}
+            </span>
+            <span class="publishing-highlight-sub">
+              {" · "}
+              {labels.formatPosts(highlights.busiestDay.posts)}
+            </span>
+          </dd>
+        </div>
+      )}
+      <div>
+        <dt>{labels.avgPerPost}</dt>
+        <dd>{labels.formatWords(highlights.avgWordsPerPost)}</dd>
+      </div>
+    </dl>
+  );
+}
+
 export function PublishingContent({ path, archivePath, report }: Props) {
   const { i18n } = useLingui();
   const number = new Intl.NumberFormat(i18n.locale).format;
-  const yearHref = (year: number) => `${path}?year=${year}`;
+  const isAll = report.year === null;
+  const hasMultipleYears = report.years.length > 1;
+  const yearHref = (year: number | "all") => `${path}?year=${year}`;
   const archiveHref = (filters: Record<string, string>) =>
-    `${archivePath}?${new URLSearchParams({ ...filters, year: String(report.year) })}`;
+    `${archivePath}?${new URLSearchParams(
+      report.year === null
+        ? filters
+        : { ...filters, year: String(report.year) },
+    )}`;
   const labels = getPublishingLabels(i18n);
   const monthName = new Intl.DateTimeFormat(i18n.locale, {
     month: "short",
     timeZone: "UTC",
   });
   const hasArchive = report.years.some((year) => year.posts > 0);
-  const previous = report.year > report.firstYear ? report.year - 1 : null;
-  const next = report.year < report.currentYear ? report.year + 1 : null;
+  const previous =
+    report.year !== null && report.year > report.firstYear
+      ? report.year - 1
+      : null;
+  const next =
+    report.year !== null && report.year < report.currentYear
+      ? report.year + 1
+      : null;
+  const byFormatRows = (["titled", "untitled", "link", "quote"] as const).map(
+    (key) => ({
+      label: labels.formats[key],
+      href: archiveHref(ARCHIVE_FILTERS[key]),
+      ...report.formats[key],
+    }),
+  );
+  const byYearRows = report.years.map((year) => ({
+    label: String(year.year),
+    href: year.year === report.year ? undefined : yearHref(year.year),
+    current: year.year === report.year,
+    posts: year.posts,
+    words: year.words,
+  }));
   return (
     <div class="settings-stats">
       <header class="settings-stats-header">
@@ -188,116 +324,147 @@ export function PublishingContent({ path, archivePath, report }: Props) {
             }),
           )}
         >
-          {previous === null ? (
-            <span class="settings-stats-window" aria-hidden="true">
-              ‹
-            </span>
-          ) : (
+          <span class="publishing-year-stepper">
+            {previous === null ? (
+              <span class="settings-stats-window" aria-hidden="true">
+                ‹
+              </span>
+            ) : (
+              <a
+                class="settings-stats-window"
+                href={yearHref(previous)}
+                aria-label={i18n._(
+                  msg({
+                    message: "Previous year",
+                    comment: "@context: Publishing stats year switcher button",
+                  }),
+                )}
+              >
+                ‹
+              </a>
+            )}
+            {isAll ? (
+              <a
+                class="settings-stats-window publishing-year-label"
+                href={yearHref(report.currentYear)}
+              >
+                {report.currentYear}
+              </a>
+            ) : hasMultipleYears ? (
+              <span
+                class="settings-stats-window publishing-year-label"
+                aria-current="page"
+              >
+                <strong>{report.year}</strong>
+              </span>
+            ) : (
+              <strong>{report.year}</strong>
+            )}
+            {next === null ? (
+              <span class="settings-stats-window" aria-hidden="true">
+                ›
+              </span>
+            ) : (
+              <a
+                class="settings-stats-window"
+                href={yearHref(next)}
+                aria-label={i18n._(
+                  msg({
+                    message: "Next year",
+                    comment: "@context: Publishing stats year switcher button",
+                  }),
+                )}
+              >
+                ›
+              </a>
+            )}
+          </span>
+          {hasMultipleYears && (
             <a
-              class="settings-stats-window"
-              href={yearHref(previous)}
-              aria-label={i18n._(
-                msg({
-                  message: "Previous year",
-                  comment: "@context: Publishing stats year switcher button",
-                }),
-              )}
+              class="settings-stats-window publishing-all-tab"
+              href={yearHref("all")}
+              aria-current={isAll ? "page" : undefined}
             >
-              ‹
-            </a>
-          )}
-          <strong>{report.year}</strong>
-          {next === null ? (
-            <span class="settings-stats-window" aria-hidden="true">
-              ›
-            </span>
-          ) : (
-            <a
-              class="settings-stats-window"
-              href={yearHref(next)}
-              aria-label={i18n._(
-                msg({
-                  message: "Next year",
-                  comment: "@context: Publishing stats year switcher button",
-                }),
-              )}
-            >
-              ›
+              {labels.all}
             </a>
           )}
         </nav>
       </header>
-      <dl class="publishing-totals">
-        {[
-          [labels.posts, report.posts] as const,
-          [labels.words, report.words] as const,
-          [labels.activeDays, report.activeDays] as const,
-        ].map(([name, value]) => (
-          <div>
-            <dt>{name}</dt>
-            <dd>{number(value)}</dd>
-          </div>
-        ))}
-      </dl>
-      <Calendar report={report} />
-      {report.posts > 0 ? (
-        <>
-          <CountsTable
-            heading={labels.byFormat}
-            rows={(["titled", "untitled", "link", "quote"] as const).map(
-              (key) => ({
-                label: labels.formats[key],
-                href: archiveHref(ARCHIVE_FILTERS[key]),
-                ...report.formats[key],
+      <div class="publishing-overview">
+        <dl class="publishing-totals">
+          {[
+            [labels.posts, report.posts] as const,
+            [labels.words, report.words] as const,
+            [labels.activeDays, report.activeDays] as const,
+          ].map(([name, value]) => (
+            <div>
+              <dt>{name}</dt>
+              <dd>{number(value)}</dd>
+            </div>
+          ))}
+        </dl>
+        {report.year !== null && (
+          <Calendar year={report.year} days={report.days} />
+        )}
+        {report.posts > 0 && <Highlights report={report} />}
+      </div>
+      {isAll ? (
+        report.posts > 0 ? (
+          <>
+            <CountsTable heading={labels.byYear} rows={byYearRows} />
+            <CountsTable heading={labels.byFormat} rows={byFormatRows} />
+          </>
+        ) : (
+          <p class="text-sm text-muted-foreground">
+            {i18n._(
+              msg({
+                message:
+                  "Nothing published yet. Counts appear here after your first post.",
+                comment: "@context: Publishing stats before the first post",
               }),
             )}
-          />
-          <CountsTable
-            heading={labels.byMonth}
-            rows={report.months.map((month) => ({
-              label: monthName.format(utcDate(`${month.month}-01`)),
-              posts: month.posts,
-              words: month.words,
-            }))}
-          />
-        </>
+          </p>
+        )
       ) : (
-        <p class="text-sm text-muted-foreground">
-          {hasArchive
-            ? i18n._(
-                msg({
-                  message:
-                    "Nothing published in {year}. Pick another year above.",
-                  comment:
-                    "@context: Publishing stats for a year without posts",
-                }),
-                { year: String(report.year) },
-              )
-            : i18n._(
-                msg({
-                  message:
-                    "Nothing published yet. Counts appear here after your first post.",
-                  comment: "@context: Publishing stats before the first post",
-                }),
-              )}
-        </p>
-      )}
-      {report.years.length > 1 && (
-        <CountsTable
-          heading={i18n._(
-            msg({
-              message: "By year",
-              comment: "@context: Publishing stats table of counts per year",
-            }),
+        <>
+          {report.posts > 0 ? (
+            <>
+              <CountsTable heading={labels.byFormat} rows={byFormatRows} />
+              <CountsTable
+                heading={labels.byMonth}
+                rows={report.months.map((month) => ({
+                  label: monthName.format(utcDate(`${month.month}-01`)),
+                  posts: month.posts,
+                  words: month.words,
+                }))}
+              />
+            </>
+          ) : (
+            <p class="text-sm text-muted-foreground">
+              {hasArchive
+                ? i18n._(
+                    msg({
+                      message:
+                        "Nothing published in {year}. Pick another year above.",
+                      comment:
+                        "@context: Publishing stats for a year without posts",
+                    }),
+                    { year: String(report.year) },
+                  )
+                : i18n._(
+                    msg({
+                      message:
+                        "Nothing published yet. Counts appear here after your first post.",
+                      comment:
+                        "@context: Publishing stats before the first post",
+                    }),
+                  )}
+            </p>
           )}
-          rows={report.years.map((year) => ({
-            label: String(year.year),
-            href: year.year === report.year ? undefined : yearHref(year.year),
-            current: year.year === report.year,
-            posts: year.posts,
-            words: year.words,
-          }))}
-        />
+          {hasMultipleYears && (
+            <CountsTable heading={labels.byYear} rows={byYearRows} />
+          )}
+        </>
       )}
       <footer class="publishing-footer">
         <p class="text-sm text-muted-foreground">
@@ -313,7 +480,7 @@ export function PublishingContent({ path, archivePath, report }: Props) {
           <button
             type="button"
             class="btn-sm-outline shrink-0"
-            data-publishing-share={`${path}/card?year=${report.year}`}
+            data-publishing-share={`${path}/card?year=${report.year ?? "all"}`}
           >
             <Icon name="share" />
             {i18n._(

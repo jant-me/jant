@@ -18,8 +18,8 @@ msgstr ""
 msgid "{about} A post you mark Featured appears on the Discover home page {hours} hours later, and link and quote posts appear on the {links} and {quotes} lists {hours} hours after they are published. You can keep editing them in the meantime. See the {rules}."
 msgstr "{about} A post you mark Featured appears on the Discover home page {hours} hours later, and link and quote posts appear on the {links} and {quotes} lists {hours} hours after they are published. You can keep editing them in the meantime. See the {rules}."
 
-#. @context: Length of the longest publishing streak on the publishing stats share card
-#: src/ui/dash/settings/PublishingShareCard.tsx
+#. @context: Length of a consecutive publishing streak in days
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "{count, plural, one {# day} other {# days}}"
 msgstr "{count, plural, one {# day} other {# days}}"
 
@@ -38,8 +38,8 @@ msgstr "{count, plural, one {# post is} other {# posts are}} still written in {l
 msgid "{count, plural, one {# post is} other {# posts are}} written in {language}, which is not on this list. Add it back, or change their language first."
 msgstr "{count, plural, one {# post is} other {# posts are}} written in {language}, which is not on this list. Add it back, or change their language first."
 
-#. @context: Short post count paired with a peak month or day on the publishing stats share card
-#: src/ui/dash/settings/PublishingShareCard.tsx
+#. @context: Short post count paired with a peak period or day
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "{count, plural, one {# post} other {# posts}}"
 msgstr "{count, plural, one {# post} other {# posts}}"
 
@@ -58,8 +58,8 @@ msgstr "{count, plural, one {# view} other {# views}} since {date}"
 msgid "{count, plural, one {# view} other {# views}} today"
 msgstr "{count, plural, one {# view} other {# views}} today"
 
-#. @context: Mean word count per post on the publishing stats share card
-#: src/ui/dash/settings/PublishingShareCard.tsx
+#. @context: Mean word count per post
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "{count, plural, one {# word} other {# words}}"
 msgstr "{count, plural, one {# word} other {# words}}"
 
@@ -319,6 +319,12 @@ msgstr "Advanced"
 msgid "All"
 msgstr "All"
 
+#. @context: Option beside the year switcher on Publishing stats to show all-time totals
+#: src/ui/dash/settings/publishing-labels.ts
+msgctxt "publishing-period"
+msgid "All"
+msgstr "All"
+
 #. @context: Description after API reference link
 #: src/ui/dash/settings/ApiTokensContent.tsx
 msgid "all available endpoints and request formats."
@@ -470,8 +476,8 @@ msgstr "Avatar"
 msgid "Avatar display updated."
 msgstr "Avatar display updated."
 
-#. @context: Highlight label on the publishing stats share card for mean words per post
-#: src/ui/dash/settings/PublishingShareCard.tsx
+#. @context: Highlight label for the mean word count per published post
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Average per post"
 msgstr "Average per post"
 
@@ -530,15 +536,20 @@ msgstr "Browse connected posts on /wander and show related posts below single po
 msgid "Built-in links"
 msgstr "Built-in links"
 
-#. @context: Highlight label on the publishing stats share card for the day with the most posts
-#: src/ui/dash/settings/PublishingShareCard.tsx
+#. @context: Highlight label for the single day with the most published posts
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Busiest day"
 msgstr "Busiest day"
 
-#. @context: Highlight label on the publishing stats share card for the month with the most posts
-#: src/ui/dash/settings/PublishingShareCard.tsx
+#. @context: Highlight label for the month with the most published posts
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Busiest month"
 msgstr "Busiest month"
+
+#. @context: Highlight label for the year with the most published posts in the all-time view
+#: src/ui/dash/settings/publishing-labels.ts
+msgid "Busiest year"
+msgstr "Busiest year"
 
 #. @context: Publishing stats table of counts per post format
 #: src/ui/dash/settings/publishing-labels.ts
@@ -551,12 +562,12 @@ msgid "By month"
 msgstr "By month"
 
 #. @context: Publishing stats table of counts per year
-#: src/ui/dash/settings/PublishingContent.tsx
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "By year"
 msgstr "By year"
 
-#. @context: Section heading above the year activity calendar on the publishing stats share card
-#: src/ui/dash/settings/PublishingShareCard.tsx
+#. @context: Section heading above the year activity calendar on the publishing stats page and share card
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Calendar"
 msgstr "Calendar"
 
@@ -1825,8 +1836,8 @@ msgstr "Loading…"
 msgid "Locked"
 msgstr "Locked"
 
-#. @context: Highlight label on the publishing stats share card for the longest run of consecutive publishing days
-#: src/ui/dash/settings/PublishingShareCard.tsx
+#. @context: Highlight label for the longest run of consecutive publishing days
+#: src/ui/dash/settings/publishing-labels.ts
 msgid "Longest streak"
 msgstr "Longest streak"
 
@@ -1951,6 +1962,16 @@ msgstr "Multilingual guide"
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 msgid "Muted red-brown background, earthy and warm."
 msgstr "Muted red-brown background, earthy and warm."
+
+#. @context: Main cover title on a single-year publishing stats share card; {year} is a four-digit year like 2026
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "My {year} Blog in Review"
+msgstr "My {year} Blog in Review"
+
+#. @context: Main cover title on the all-time publishing stats share card
+#: src/ui/dash/settings/PublishingShareCard.tsx
+msgid "My Blog Stats"
+msgstr "My Blog Stats"
 
 #. @context: Collection title placeholder in Navigation settings
 #: src/ui/dash/appearance/NavigationContent.tsx
@@ -2128,6 +2149,7 @@ msgstr "Nothing matches this search. Try a different name or description."
 msgid "Nothing published in {year}. Pick another year above."
 msgstr "Nothing published in {year}. Pick another year above."
 
+#. @context: Publishing stats before the first post
 #. @context: Publishing stats before the first post
 #: src/ui/dash/settings/PublishingContent.tsx
 msgid "Nothing published yet. Counts appear here after your first post."
