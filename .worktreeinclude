@@ -1,0 +1,12 @@
+# Ignored local files Paseo copies into each new worktree (gitignore syntax).
+/.env
+/.env.prod
+/.env.repo
+/.env.repo.local
+packages/core/.env
+packages/core/.env.node
+packages/core/.env.hosted
+packages/core/.dev.vars
+sites/*/.dev.vars
+sites/*/.env
+sites/*/.env.node

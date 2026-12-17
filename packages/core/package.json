@@ -41,6 +41,7 @@
     "i18n:build": "pnpm i18n:extract && pnpm i18n:compile && pnpm i18n:coverage",
     "dev": "pnpm db:migrate:local && vite dev",
     "dev:node": "vite dev --config vite.config.node.ts --mode node --host 0.0.0.0",
+    "dev:hosted": "vite dev --config vite.config.node.ts --mode hosted --host 0.0.0.0",
     "dev:debug": "node dev/scripts/start-dev-debug.mjs",
     "db:migrate:local": "node ./bin/jant.js migrate --local",
     "db:migrate:remote": "node ./bin/jant.js migrate --remote",

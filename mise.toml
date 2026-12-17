@@ -33,6 +33,16 @@ description = "Start the Node runtime with Vite-managed HMR"
 env = { NODE_USE_ENV_PROXY = "1" }
 run = "pnpm --filter @jant/core i18n:build && pnpm --filter @jant/core dev:node"
 
+[tasks.dev-hosted]
+description = "Start hosted (multi-site) mode for local control-plane integration (reads packages/core/.env.hosted)"
+# Same Node runtime as dev-node, but Vite mode "hosted" loads
+# packages/core/.env.hosted instead of .env.node. Fixed port 3011; see AGENTS.md.
+env = { NODE_USE_ENV_PROXY = "1" }
+run = """
+test -f packages/core/.env.hosted || { echo "Missing packages/core/.env.hosted (copy packages/core/.env.hosted.example)" >&2; exit 1; }
+pnpm --filter @jant/core i18n:build && pnpm --filter @jant/core dev:hosted
+"""
+
 [tasks.dev-debug]
 description = "Start debug server on the first free port starting at 19020 with local auth helpers ready"
 run = "pnpm --filter @jant/core dev:debug"
