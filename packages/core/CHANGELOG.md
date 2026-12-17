@@ -1,5 +1,21 @@
 # @jant/core
 
+## 1.7.0
+
+### Minor Changes
+
+- [#202](https://github.com/jant-me/jant/pull/202) [`ab0f706`](https://github.com/jant-me/jant/commit/ab0f7067760d6eb64982a08995cde893ad2da977) Thanks [@chenyahui](https://github.com/chenyahui)! - Settings has a new Publishing stats page. It counts the posts you published and their words one year at a time: a calendar of the days you published, counts by format, by month, and by year, and a "Share as image" button to save or copy the year as a card. Each post now stores its word count; posts written before this release are counted the first time the page opens. The existing Stats page is now called Traffic stats.
+
+- [`738aabf`](https://github.com/jant-me/jant/commit/738aabf44a673837b4645eb63a2115629f766533) Thanks [@theowenyoung](https://github.com/theowenyoung)! - X (Twitter) posts embed like YouTube: paste a post link into an empty line and it becomes X's own embedded post on the published page. A reader whose browser blocks X's script sees a link to the post instead, and feeds carry that link. The editor now previews every embed — YouTube, Vimeo, Spotify, X posts and the rest — in place of the placeholder card. Authoring pages allow `https:` frames for those previews; their scripts stay same-origin.
+
+### Patch Changes
+
+- [#201](https://github.com/jant-me/jant/pull/201) [`5158ace`](https://github.com/jant-me/jant/commit/5158acef79ced6f2043d7934d50857db82decb56) Thanks [@chenyahui](https://github.com/chenyahui)! - Archive filter checkmarks no longer overlap the selected label.
+
+- [#199](https://github.com/jant-me/jant/pull/199) [`63aca6c`](https://github.com/jant-me/jant/commit/63aca6c09b16b94bb36ab2744e5a54416c2ae937) Thanks [@aydengen](https://github.com/aydengen)! - MCP `tools/list` no longer lists `jant_threads_related` twice, which made MCP clients that key tools by name refuse the whole tool list.
+
+- [`516caf5`](https://github.com/jant-me/jant/commit/516caf5c7beec18066ec9b1a55a3049f79608861) Thanks [@theowenyoung](https://github.com/theowenyoung)! - A site name too long for the phone header is no longer cut off mid-character. At widths where the navigation moves into the menu, the name steps down in size to stay on one line, and a name that still does not fit at three quarters of its size wraps to two lines; the menu drawer sets it the same way. Wider, where the navigation sits beside the name, a long name ends in an ellipsis. The name inside `.site-logo` is now wrapped in `.site-logo-text`.
+
 ## 1.6.0
 
 ### Minor Changes
