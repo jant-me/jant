@@ -38,6 +38,7 @@ examples/*
 !.env.repo.example
 !packages/core/.env.node.example
 !packages/core/.env.hosted.example
+!packages/core/.env.rehearsal.example
 !sites/demo/.env.example
 !sites/demo-source/.env.example
 

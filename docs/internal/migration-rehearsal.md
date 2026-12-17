@@ -56,7 +56,7 @@ Local remote rehearsal reads these environment variables:
 - `CF_MIGRATION_REHEARSAL_DB_NAME`
 - Optional: `MIGRATION_REHEARSAL_FIXTURE`
 
-It loads `packages/core/.env` first, then `packages/core/.env.local`, and finally lets explicit shell environment variables override either file.
+Put them in `packages/core/.env.rehearsal` (template: `packages/core/.env.rehearsal.example`). It loads `packages/core/.env`, then `.env.local`, then `.env.rehearsal`, each overriding the one before, and explicit shell environment variables override all three. Vite does not load `.env.rehearsal`, and `.worktreeinclude` leaves it out, so the token stays in the main checkout; run the rehearsal from there.
 
 If the remote fixture import hits a transient network error, rehearsal retries the whole fixture import from the start, after deleting from every table the seed writes, children first, so the batches that went through aren't inserted twice.
 

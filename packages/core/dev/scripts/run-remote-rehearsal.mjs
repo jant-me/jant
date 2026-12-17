@@ -52,9 +52,14 @@ function parseEnvFile(filePath) {
   return env;
 }
 
+// Later files win; explicit shell variables override all of them.
+// `.env.rehearsal` holds the dedicated rehearsal credentials (template:
+// `.env.rehearsal.example`). Vite never loads it, and `.worktreeinclude`
+// leaves it out so the token stays in the main checkout.
 const fileEnv = {
   ...parseEnvFile(resolve(root, ".env")),
   ...parseEnvFile(resolve(root, ".env.local")),
+  ...parseEnvFile(resolve(root, ".env.rehearsal")),
 };
 const env = {
   ...fileEnv,
@@ -69,14 +74,21 @@ const fixturePath =
 
 if (!accountId) {
   console.error(
-    "Missing CLOUDFLARE_ACCOUNT_ID (or legacy CF_ACCOUNT_ID) for remote rehearsal.",
+    "Missing CLOUDFLARE_ACCOUNT_ID (or legacy CF_ACCOUNT_ID) for remote rehearsal. Set it in packages/core/.env.rehearsal (see .env.rehearsal.example).",
+  );
+  process.exit(1);
+}
+
+if (!env.CLOUDFLARE_API_TOKEN && !env.CF_API_TOKEN) {
+  console.error(
+    "Missing CLOUDFLARE_API_TOKEN (or legacy CF_API_TOKEN) for remote rehearsal. Set it in packages/core/.env.rehearsal (see .env.rehearsal.example).",
   );
   process.exit(1);
 }
 
 if (!databaseId || !databaseName) {
   console.error(
-    "Missing CF_MIGRATION_REHEARSAL_DB_ID or CF_MIGRATION_REHEARSAL_DB_NAME for remote rehearsal.",
+    "Missing CF_MIGRATION_REHEARSAL_DB_ID or CF_MIGRATION_REHEARSAL_DB_NAME for remote rehearsal. Set them in packages/core/.env.rehearsal (see .env.rehearsal.example).",
   );
   process.exit(1);
 }
