@@ -113,8 +113,9 @@ const DaySegments: FC<{
 };
 
 /**
- * All time as years × months, a row per year. Months before the first
- * post's and after this one are outlined as not counted.
+ * All time as years × months, a row per year, each month a tile with its
+ * post count printed on it. Months before the first post's and after this
+ * one are a faint dot: not counted, never a month without posts.
  */
 const MonthMatrix: FC<{
   rows: CalendarYearRow[];
@@ -135,7 +136,13 @@ const MonthMatrix: FC<{
             class="share-publishing-matrix-cell"
             data-level={month.counted ? String(month.level) : undefined}
             data-future={month.counted ? undefined : ""}
-          />
+          >
+            {month.counted && month.posts > 0 && (
+              <span class="share-publishing-matrix-count">
+                {formatCompactCount(month.posts)}
+              </span>
+            )}
+          </span>
         ))}
       </>
     ))}
@@ -620,7 +627,10 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
 
         <div class="share-card-inner">
           {card.heatmap && (
-            <section class="share-publishing-calendar-card">
+            <section
+              class="share-publishing-calendar-card"
+              data-heatmap={card.heatmap.kind}
+            >
               <div class="share-publishing-section-head">
                 <span class="share-publishing-section-title">
                   {labels.calendar}

@@ -917,6 +917,22 @@
     --share-publishing-cal-2: oklch(0.715 0.14 149);
     --share-publishing-cal-3: oklch(0.56 0.145 150);
     --share-publishing-cal-4: oklch(0.415 0.115 152);
+    --share-publishing-matrix-0: color-mix(
+      in oklab,
+      var(--site-text-primary) 6%,
+      transparent
+    );
+    --share-publishing-matrix-1: oklch(0.915 0.03 148);
+    --share-publishing-matrix-2: oklch(0.8 0.06 149);
+    --share-publishing-matrix-3: oklch(0.6 0.085 151);
+    --share-publishing-matrix-4: oklch(0.455 0.07 155);
+    --share-publishing-matrix-ink-low: oklch(0.36 0.05 153);
+    --share-publishing-matrix-ink-high: oklch(0.985 0.008 150);
+    --share-publishing-matrix-dot: color-mix(
+      in oklab,
+      var(--site-text-primary) 20%,
+      transparent
+    );
     --share-publishing-future: color-mix(
       in oklab,
       var(--site-text-primary) 12%,
@@ -966,6 +982,17 @@
       --share-publishing-cal-2: oklch(0.45 0.11 151);
       --share-publishing-cal-3: oklch(0.6 0.145 149);
       --share-publishing-cal-4: oklch(0.74 0.155 147);
+      --share-publishing-matrix-0: color-mix(
+        in oklab,
+        var(--site-text-primary) 8%,
+        transparent
+      );
+      --share-publishing-matrix-1: oklch(0.33 0.035 152);
+      --share-publishing-matrix-2: oklch(0.43 0.058 151);
+      --share-publishing-matrix-3: oklch(0.58 0.085 150);
+      --share-publishing-matrix-4: oklch(0.72 0.095 149);
+      --share-publishing-matrix-ink-low: oklch(0.9 0.03 150);
+      --share-publishing-matrix-ink-high: oklch(0.2 0.03 155);
       --share-publishing-future: color-mix(
         in oklab,
         var(--site-text-primary) 14%,
@@ -1015,6 +1042,17 @@
     --share-publishing-cal-2: oklch(0.45 0.11 151);
     --share-publishing-cal-3: oklch(0.6 0.145 149);
     --share-publishing-cal-4: oklch(0.74 0.155 147);
+    --share-publishing-matrix-0: color-mix(
+      in oklab,
+      var(--site-text-primary) 8%,
+      transparent
+    );
+    --share-publishing-matrix-1: oklch(0.33 0.035 152);
+    --share-publishing-matrix-2: oklch(0.43 0.058 151);
+    --share-publishing-matrix-3: oklch(0.58 0.085 150);
+    --share-publishing-matrix-4: oklch(0.72 0.095 149);
+    --share-publishing-matrix-ink-low: oklch(0.9 0.03 150);
+    --share-publishing-matrix-ink-high: oklch(0.2 0.03 155);
     --share-publishing-future: color-mix(
       in oklab,
       var(--site-text-primary) 14%,
@@ -1260,43 +1298,70 @@
   }
 
   .share-publishing-legend span[data-level="1"],
-  .share-publishing-grid span[data-level="1"],
-  .share-publishing-matrix-cell[data-level="1"] {
+  .share-publishing-grid span[data-level="1"] {
     background: var(--share-publishing-cal-1);
   }
 
   .share-publishing-legend span[data-level="2"],
-  .share-publishing-grid span[data-level="2"],
-  .share-publishing-matrix-cell[data-level="2"] {
+  .share-publishing-grid span[data-level="2"] {
     background: var(--share-publishing-cal-2);
   }
 
   .share-publishing-legend span[data-level="3"],
-  .share-publishing-grid span[data-level="3"],
-  .share-publishing-matrix-cell[data-level="3"] {
+  .share-publishing-grid span[data-level="3"] {
     background: var(--share-publishing-cal-3);
   }
 
   .share-publishing-legend span[data-level="4"],
-  .share-publishing-grid span[data-level="4"],
-  .share-publishing-matrix-cell[data-level="4"] {
+  .share-publishing-grid span[data-level="4"] {
     background: var(--share-publishing-cal-4);
   }
 
-  .share-publishing-grid span[data-future],
-  .share-publishing-matrix-cell[data-future] {
+  .share-publishing-grid span[data-future] {
     border: 1px solid var(--share-publishing-future);
     background: none;
   }
 
-  /* All time past a year: a row per year, a column per month, in the same
-     levels as the days. A month before the first post's or after this one
-     is only an outline, like a day still to come. */
+  /* All time past a year: a row per year, a column per month, each month
+     a rounded tile with its post count on it, in a calmer sage-to-moss
+     ramp than the days so the big tiles sit with the rhythm and format
+     charts. A month without posts is a bare tile; a month before the first
+     post's or after this one is only a faint dot. */
+  .share-publishing-calendar-card[data-heatmap="months"]
+    .share-publishing-legend
+    span {
+    background: var(--share-publishing-matrix-0);
+  }
+
+  .share-publishing-calendar-card[data-heatmap="months"]
+    .share-publishing-legend
+    span[data-level="1"] {
+    background: var(--share-publishing-matrix-1);
+  }
+
+  .share-publishing-calendar-card[data-heatmap="months"]
+    .share-publishing-legend
+    span[data-level="2"] {
+    background: var(--share-publishing-matrix-2);
+  }
+
+  .share-publishing-calendar-card[data-heatmap="months"]
+    .share-publishing-legend
+    span[data-level="3"] {
+    background: var(--share-publishing-matrix-3);
+  }
+
+  .share-publishing-calendar-card[data-heatmap="months"]
+    .share-publishing-legend
+    span[data-level="4"] {
+    background: var(--share-publishing-matrix-4);
+  }
+
   .share-publishing-matrix {
     display: grid;
     grid-template-columns: auto repeat(12, minmax(0, 1fr));
     align-items: center;
-    gap: 3px;
+    gap: 5px;
     font-family: var(--font-ui);
     font-size: 11px;
     line-height: 1.3;
@@ -1306,19 +1371,57 @@
 
   .share-publishing-matrix-month {
     overflow: hidden;
-    margin-bottom: 2px;
+    margin-bottom: 1px;
     text-align: center;
     white-space: nowrap;
   }
 
   .share-publishing-matrix-year {
-    padding-right: 6px;
+    padding-right: 4px;
   }
 
   .share-publishing-matrix-cell {
-    height: 20px;
-    border-radius: 3px;
-    background: var(--share-publishing-cal-0);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    height: 28px;
+    border-radius: 6px;
+    background: var(--share-publishing-matrix-0);
+  }
+
+  .share-publishing-matrix-cell[data-level="1"] {
+    background: var(--share-publishing-matrix-1);
+    color: var(--share-publishing-matrix-ink-low);
+  }
+
+  .share-publishing-matrix-cell[data-level="2"] {
+    background: var(--share-publishing-matrix-2);
+    color: var(--share-publishing-matrix-ink-low);
+  }
+
+  .share-publishing-matrix-cell[data-level="3"] {
+    background: var(--share-publishing-matrix-3);
+    color: var(--share-publishing-matrix-ink-high);
+  }
+
+  .share-publishing-matrix-cell[data-level="4"] {
+    background: var(--share-publishing-matrix-4);
+    color: var(--share-publishing-matrix-ink-high);
+  }
+
+  .share-publishing-matrix-cell[data-future] {
+    background: radial-gradient(
+      circle,
+      var(--share-publishing-matrix-dot) 0 1.5px,
+      transparent 2px
+    );
+  }
+
+  .share-publishing-matrix-count {
+    font-size: 11px;
+    font-weight: var(--fw-medium);
+    line-height: 1;
+    white-space: nowrap;
   }
 
   /* Four rhythm highlights as soft rounded bento tiles. */

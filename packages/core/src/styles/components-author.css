@@ -1967,9 +1967,23 @@
     --publishing-cal-2: oklch(0.715 0.14 149);
     --publishing-cal-3: oklch(0.56 0.145 150);
     --publishing-cal-4: oklch(0.415 0.115 152);
-    --publishing-cal-future: color-mix(
+    /* The years × months matrix: big tiles, so a calmer sage-to-moss ramp
+       that sits with Writing rhythm and By format, and an ink per level
+       for the count printed on the tile. */
+    --publishing-matrix-0: color-mix(
       in oklab,
-      var(--foreground) 12%,
+      var(--foreground) 6%,
+      transparent
+    );
+    --publishing-matrix-1: oklch(0.915 0.03 148);
+    --publishing-matrix-2: oklch(0.8 0.06 149);
+    --publishing-matrix-3: oklch(0.6 0.085 151);
+    --publishing-matrix-4: oklch(0.455 0.07 155);
+    --publishing-matrix-ink-low: oklch(0.36 0.05 153);
+    --publishing-matrix-ink-high: oklch(0.985 0.008 150);
+    --publishing-matrix-dot: color-mix(
+      in oklab,
+      var(--foreground) 20%,
       transparent
     );
     @apply relative m-0 px-4 py-3.5 text-xs text-muted-foreground;
@@ -1988,6 +2002,17 @@
       --publishing-cal-2: oklch(0.45 0.11 151);
       --publishing-cal-3: oklch(0.6 0.145 149);
       --publishing-cal-4: oklch(0.74 0.155 147);
+      --publishing-matrix-0: color-mix(
+        in oklab,
+        var(--foreground) 8%,
+        transparent
+      );
+      --publishing-matrix-1: oklch(0.33 0.035 152);
+      --publishing-matrix-2: oklch(0.43 0.058 151);
+      --publishing-matrix-3: oklch(0.58 0.085 150);
+      --publishing-matrix-4: oklch(0.72 0.095 149);
+      --publishing-matrix-ink-low: oklch(0.9 0.03 150);
+      --publishing-matrix-ink-high: oklch(0.2 0.03 155);
     }
   }
   :root[data-theme-mode="dark"] .publishing-calendar {
@@ -1996,6 +2021,17 @@
     --publishing-cal-2: oklch(0.45 0.11 151);
     --publishing-cal-3: oklch(0.6 0.145 149);
     --publishing-cal-4: oklch(0.74 0.155 147);
+    --publishing-matrix-0: color-mix(
+      in oklab,
+      var(--foreground) 8%,
+      transparent
+    );
+    --publishing-matrix-1: oklch(0.33 0.035 152);
+    --publishing-matrix-2: oklch(0.43 0.058 151);
+    --publishing-matrix-3: oklch(0.58 0.085 150);
+    --publishing-matrix-4: oklch(0.72 0.095 149);
+    --publishing-matrix-ink-low: oklch(0.9 0.03 150);
+    --publishing-matrix-ink-high: oklch(0.2 0.03 155);
   }
   .publishing-calendar-head {
     @apply flex items-center justify-between gap-3 mb-3;
@@ -2042,51 +2078,138 @@
     background: var(--publishing-cal-0);
   }
   .publishing-calendar-legend span[data-level="1"],
-  .publishing-grid span[data-level="1"],
-  .publishing-matrix-cell[data-level="1"] {
+  .publishing-grid span[data-level="1"] {
     background: var(--publishing-cal-1);
   }
   .publishing-calendar-legend span[data-level="2"],
-  .publishing-grid span[data-level="2"],
-  .publishing-matrix-cell[data-level="2"] {
+  .publishing-grid span[data-level="2"] {
     background: var(--publishing-cal-2);
   }
   .publishing-calendar-legend span[data-level="3"],
-  .publishing-grid span[data-level="3"],
-  .publishing-matrix-cell[data-level="3"] {
+  .publishing-grid span[data-level="3"] {
     background: var(--publishing-cal-3);
   }
   .publishing-calendar-legend span[data-level="4"],
-  .publishing-grid span[data-level="4"],
-  .publishing-matrix-cell[data-level="4"] {
+  .publishing-grid span[data-level="4"] {
     background: var(--publishing-cal-4);
   }
-  /* All time past a year: a row per year, a column per month. A month
-     before the first post's or after this one is only an outline, so it
-     never reads as a month without posts. */
+  /* All time past a year: a row per year, a column per month, each month
+     a rounded tile with its post count on it. A month without posts is a
+     bare tile; a month before the first post's or after this one is only
+     a faint dot, so the first month written stands out. The figure is the
+     container, so tiles and gaps tighten with the space it has. */
+  .publishing-calendar[data-heatmap="months"] {
+    container-type: inline-size;
+  }
+  .publishing-calendar[data-heatmap="months"] .publishing-calendar-legend span {
+    background: var(--publishing-matrix-0);
+  }
+  .publishing-calendar[data-heatmap="months"]
+    .publishing-calendar-legend
+    span[data-level="1"] {
+    background: var(--publishing-matrix-1);
+  }
+  .publishing-calendar[data-heatmap="months"]
+    .publishing-calendar-legend
+    span[data-level="2"] {
+    background: var(--publishing-matrix-2);
+  }
+  .publishing-calendar[data-heatmap="months"]
+    .publishing-calendar-legend
+    span[data-level="3"] {
+    background: var(--publishing-matrix-3);
+  }
+  .publishing-calendar[data-heatmap="months"]
+    .publishing-calendar-legend
+    span[data-level="4"] {
+    background: var(--publishing-matrix-4);
+  }
   .publishing-matrix {
     @apply grid items-center tabular-nums;
     grid-template-columns: auto repeat(12, minmax(0, 1fr));
-    gap: 3px;
+    gap: 6px;
   }
   .publishing-matrix-month {
     @apply overflow-hidden whitespace-nowrap text-center;
   }
+  .publishing-matrix-month-narrow {
+    @apply hidden;
+  }
   .publishing-matrix-year {
-    @apply pr-1.5;
+    @apply pr-1;
   }
   .publishing-matrix-cell {
-    height: 1.125rem;
-    border-radius: 3px;
-    background: var(--publishing-cal-0);
+    @apply grid place-items-center overflow-hidden;
+    height: 1.875rem;
+    border-radius: 6px;
+    background: var(--publishing-matrix-0);
+  }
+  .publishing-matrix-cell[data-level="1"] {
+    background: var(--publishing-matrix-1);
+    color: var(--publishing-matrix-ink-low);
+  }
+  .publishing-matrix-cell[data-level="2"] {
+    background: var(--publishing-matrix-2);
+    color: var(--publishing-matrix-ink-low);
+  }
+  .publishing-matrix-cell[data-level="3"] {
+    background: var(--publishing-matrix-3);
+    color: var(--publishing-matrix-ink-high);
+  }
+  .publishing-matrix-cell[data-level="4"] {
+    background: var(--publishing-matrix-4);
+    color: var(--publishing-matrix-ink-high);
   }
   .publishing-matrix-cell[data-future] {
-    background: none;
-    box-shadow: inset 0 0 0 1px var(--publishing-cal-future);
+    background: radial-gradient(
+      circle,
+      var(--publishing-matrix-dot) 0 1.5px,
+      transparent 2px
+    );
   }
-  .publishing-grid span:hover,
+  .publishing-matrix-count {
+    @apply whitespace-nowrap font-medium;
+    font-size: 11px;
+    line-height: 1;
+  }
+  @container (max-width: 26rem) {
+    .publishing-matrix {
+      gap: 4px;
+    }
+    .publishing-matrix-month-short {
+      @apply hidden;
+    }
+    .publishing-matrix-month-narrow {
+      @apply inline;
+    }
+    .publishing-matrix-cell {
+      height: 1.625rem;
+      border-radius: 5px;
+    }
+    .publishing-matrix-count {
+      font-size: 10px;
+    }
+  }
+  /* Too narrow to print a count: the tile's color says it, and hovering
+     still reads it out. */
+  @container (max-width: 17rem) {
+    .publishing-matrix {
+      gap: 3px;
+    }
+    .publishing-matrix-cell {
+      height: 1.375rem;
+      border-radius: 4px;
+    }
+    .publishing-matrix-count {
+      @apply hidden;
+    }
+  }
+  .publishing-grid span:hover {
+    outline: 1px solid var(--foreground);
+  }
   .publishing-matrix-cell[data-label]:hover {
     outline: 1px solid var(--foreground);
+    outline-offset: 1px;
   }
   /* The hovered day or month replaces the legend under the grid. */
   .publishing-calendar:has(.publishing-grid span:hover) figcaption,

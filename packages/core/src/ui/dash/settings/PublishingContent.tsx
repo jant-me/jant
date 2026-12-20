@@ -187,14 +187,21 @@ function DaySegments({
 }
 
 /**
- * All time as years × months: a row per year, January to December. Months
- * before the first post's and after this one are drawn as not counted.
+ * All time as years × months: a row per year, January to December, each
+ * month a tile with its post count printed on it. Months before the first
+ * post's and after this one are drawn as not counted: a faint dot, never a
+ * month without posts.
  */
 function MonthMatrix({ rows }: { rows: CalendarYearRow[] }) {
   const { i18n } = useLingui();
   const labels = getPublishingLabels(i18n);
   const monthName = new Intl.DateTimeFormat(i18n.locale, {
     month: "short",
+    timeZone: "UTC",
+  });
+  // Twelve short names do not fit over a phone's tiles: "J", "F", "M" do.
+  const narrowMonthName = new Intl.DateTimeFormat(i18n.locale, {
+    month: "narrow",
     timeZone: "UTC",
   });
   const monthYearName = new Intl.DateTimeFormat(i18n.locale, {
@@ -207,7 +214,12 @@ function MonthMatrix({ rows }: { rows: CalendarYearRow[] }) {
       <span />
       {(rows[0]?.months ?? []).map((month) => (
         <span class="publishing-matrix-month">
-          {monthName.format(month.date)}
+          <span class="publishing-matrix-month-short">
+            {monthName.format(month.date)}
+          </span>
+          <span class="publishing-matrix-month-narrow">
+            {narrowMonthName.format(month.date)}
+          </span>
         </span>
       ))}
       {rows.map((row) => (
@@ -223,7 +235,13 @@ function MonthMatrix({ rows }: { rows: CalendarYearRow[] }) {
                   month.posts,
                   month.words,
                 )}
-              />
+              >
+                {month.posts > 0 && (
+                  <span class="publishing-matrix-count">
+                    {formatCompactCount(month.posts)}
+                  </span>
+                )}
+              </span>
             ) : (
               <span class="publishing-matrix-cell" data-future="" />
             ),
