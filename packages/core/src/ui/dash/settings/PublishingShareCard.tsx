@@ -113,14 +113,16 @@ const DaySegments: FC<{
 };
 
 /**
- * All time as years × months, a row per year, each month a tile with its
- * post count printed on it. Months before the first post's and after this
- * one are a faint dot: not counted, never a month without posts.
+ * All time as years × months, a row per year in small tiles, with the
+ * year's post count at the end of the row. Months before the first post's
+ * and after this one are left blank: not counted, never a month without
+ * posts.
  */
 const MonthMatrix: FC<{
   rows: CalendarYearRow[];
   monthName: Intl.DateTimeFormat;
-}> = ({ rows, monthName }) => (
+  formatPosts: (count: number) => string;
+}> = ({ rows, monthName, formatPosts }) => (
   <div class="share-publishing-matrix" aria-hidden="true">
     <span />
     {(rows[0]?.months ?? []).map((month) => (
@@ -128,6 +130,7 @@ const MonthMatrix: FC<{
         {monthName.format(month.date)}
       </span>
     ))}
+    <span />
     {rows.map((row) => (
       <>
         <span class="share-publishing-matrix-year">{row.year}</span>
@@ -136,14 +139,11 @@ const MonthMatrix: FC<{
             class="share-publishing-matrix-cell"
             data-level={month.counted ? String(month.level) : undefined}
             data-future={month.counted ? undefined : ""}
-          >
-            {month.counted && month.posts > 0 && (
-              <span class="share-publishing-matrix-count">
-                {formatCompactCount(month.posts)}
-              </span>
-            )}
-          </span>
+          />
         ))}
+        <span class="share-publishing-matrix-total">
+          {formatPosts(row.posts)}
+        </span>
       </>
     ))}
   </div>
@@ -469,6 +469,10 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
     month: "short",
     timeZone: "UTC",
   });
+  const narrowMonthName = new Intl.DateTimeFormat(i18n.locale, {
+    month: "narrow",
+    timeZone: "UTC",
+  });
   const dayName = new Intl.DateTimeFormat(i18n.locale, {
     month: "short",
     day: "numeric",
@@ -643,7 +647,11 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
               </div>
 
               {card.heatmap.kind === "months" ? (
-                <MonthMatrix rows={card.heatmap.rows} monthName={monthName} />
+                <MonthMatrix
+                  rows={card.heatmap.rows}
+                  monthName={narrowMonthName}
+                  formatPosts={labels.formatPosts}
+                />
               ) : (
                 <DaySegments
                   segments={card.heatmap.segments}

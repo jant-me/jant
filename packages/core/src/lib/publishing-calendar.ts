@@ -8,8 +8,8 @@
  * - All time, first post at most a year ago: the same day grid, drawn
  *   without a break from the first post's month to this month, so a blog
  *   started last November is not cut at December 31.
- * - All time, longer: one row per year and one column per month, since
- *   several years of days would be too small to read.
+ * - All time, longer: one row per year and one column per month, with the
+ *   year's total, since several years of days would be too small to read.
  *
  * Days and months the report does not cover — after today, or before the
  * first post in all-time layouts — come back `counted: false`, so they are
@@ -93,6 +93,8 @@ export interface CalendarMonthCell {
 /** One year of the year × month matrix: always twelve months, January first. */
 export interface CalendarYearRow {
   year: number;
+  /** Posts in the year's counted months. */
+  posts: number;
   months: CalendarMonthCell[];
 }
 
@@ -377,22 +379,24 @@ export function layoutPublishingMonths(
     year <= Number(last.slice(0, 4));
     year += 1
   ) {
+    const months = Array.from({ length: 12 }, (_, index) => {
+      const month = `${year}-${String(index + 1).padStart(2, "0")}`;
+      const counted = month >= firstMonth && month <= lastMonth;
+      const counts = counted ? byMonth.get(month) : undefined;
+      const posts = counts?.posts ?? 0;
+      return {
+        month,
+        date: new Date(Date.UTC(year, index, 1)),
+        posts,
+        words: counts?.words ?? 0,
+        level: counted ? levelOf(posts) : 0,
+        counted,
+      };
+    });
     rows.push({
       year,
-      months: Array.from({ length: 12 }, (_, index) => {
-        const month = `${year}-${String(index + 1).padStart(2, "0")}`;
-        const counted = month >= firstMonth && month <= lastMonth;
-        const counts = counted ? byMonth.get(month) : undefined;
-        const posts = counts?.posts ?? 0;
-        return {
-          month,
-          date: new Date(Date.UTC(year, index, 1)),
-          posts,
-          words: counts?.words ?? 0,
-          level: counted ? levelOf(posts) : 0,
-          counted,
-        };
-      }),
+      posts: months.reduce((sum, month) => sum + month.posts, 0),
+      months,
     });
   }
   return rows;

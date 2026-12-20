@@ -444,19 +444,22 @@ describe("GET /settings/publishing", () => {
     expect(html).not.toContain("By month");
     // More than a year since the first post: years × months, from 2024 on.
     expect(html).toContain('data-heatmap="months"');
-    // Short month names for wide screens, single letters for phones.
+    // One-letter month names; a phone names only every third month.
+    expect(html).toContain('<span class="publishing-matrix-month">J</span>');
     expect(html).toContain(
-      '<span class="publishing-matrix-month-short">Jan</span><span class="publishing-matrix-month-narrow">J</span>',
+      '<span class="publishing-matrix-month" data-minor="">F</span>',
     );
     expect(html).toContain('<span class="publishing-matrix-year">2024</span>');
     expect(html).toContain(
       `<span class="publishing-matrix-year">${TODAY.slice(0, 4)}</span>`,
     );
-    // A month with posts prints its count on the tile; one without stays bare.
-    expect(html).toContain(
-      'data-label="Jun 2024: 1 post, 3 words"><span class="publishing-matrix-count">1</span></span>',
-    );
+    // Tiles carry no numbers: the readout gives a month's counts, and the
+    // row ends with the year's total.
+    expect(html).toContain('data-label="Jun 2024: 1 post, 3 words"></span>');
     expect(html).toContain('data-label="Jul 2024: 0 posts, 0 words"></span>');
+    expect(html).toContain(
+      '<span class="publishing-matrix-total">1 post</span>',
+    );
     // May 2024 comes before the first post: not counted, so no readout.
     expect(html).not.toContain('data-label="May 2024');
     expect(html).toContain('class="publishing-matrix-cell" data-future=""');
@@ -733,7 +736,7 @@ describe("GET /settings/publishing/card", () => {
       /class="share-publishing-calendar-card" data-heatmap="months"/,
     );
     expect(html).toContain(
-      '<span class="share-publishing-matrix-count">2</span>',
+      '<span class="share-publishing-matrix-total">2 posts</span>',
     );
     expect(html).toContain(
       '<span class="share-publishing-matrix-year">2024</span>',

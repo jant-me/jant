@@ -196,6 +196,8 @@ describe("layoutPublishingMonths", () => {
     ]);
 
     expect(rows.map((row) => row.year)).toEqual([2023, 2024, 2025, 2026]);
+    // Each row totals the posts of its counted months.
+    expect(rows.map((row) => row.posts)).toEqual([2, 9, 0, 1]);
     for (const row of rows) expect(row.months).toHaveLength(12);
 
     const [first, , , last] = rows;

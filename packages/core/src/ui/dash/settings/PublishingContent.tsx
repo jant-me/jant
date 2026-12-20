@@ -187,20 +187,17 @@ function DaySegments({
 }
 
 /**
- * All time as years × months: a row per year, January to December, each
- * month a tile with its post count printed on it. Months before the first
- * post's and after this one are drawn as not counted: a faint dot, never a
- * month without posts.
+ * All time as years × months: a row per year, January to December, in small
+ * tiles like the day calendar's, and the year's post count at the end of the
+ * row. A month before the first post's or after this one is left blank, so
+ * it never reads as a month without posts; hovering a counted month reads
+ * out its posts and words.
  */
 function MonthMatrix({ rows }: { rows: CalendarYearRow[] }) {
   const { i18n } = useLingui();
   const labels = getPublishingLabels(i18n);
+  // "J", "F", "M" (or 1, 2, 3) fit over a tile; a phone keeps every third.
   const monthName = new Intl.DateTimeFormat(i18n.locale, {
-    month: "short",
-    timeZone: "UTC",
-  });
-  // Twelve short names do not fit over a phone's tiles: "J", "F", "M" do.
-  const narrowMonthName = new Intl.DateTimeFormat(i18n.locale, {
     month: "narrow",
     timeZone: "UTC",
   });
@@ -212,16 +209,15 @@ function MonthMatrix({ rows }: { rows: CalendarYearRow[] }) {
   return (
     <div class="publishing-matrix" aria-hidden="true">
       <span />
-      {(rows[0]?.months ?? []).map((month) => (
-        <span class="publishing-matrix-month">
-          <span class="publishing-matrix-month-short">
-            {monthName.format(month.date)}
-          </span>
-          <span class="publishing-matrix-month-narrow">
-            {narrowMonthName.format(month.date)}
-          </span>
+      {(rows[0]?.months ?? []).map((month, index) => (
+        <span
+          class="publishing-matrix-month"
+          data-minor={index % 3 === 0 ? undefined : ""}
+        >
+          {monthName.format(month.date)}
         </span>
       ))}
+      <span />
       {rows.map((row) => (
         <>
           <span class="publishing-matrix-year">{row.year}</span>
@@ -235,17 +231,14 @@ function MonthMatrix({ rows }: { rows: CalendarYearRow[] }) {
                   month.posts,
                   month.words,
                 )}
-              >
-                {month.posts > 0 && (
-                  <span class="publishing-matrix-count">
-                    {formatCompactCount(month.posts)}
-                  </span>
-                )}
-              </span>
+              />
             ) : (
               <span class="publishing-matrix-cell" data-future="" />
             ),
           )}
+          <span class="publishing-matrix-total">
+            {labels.formatPosts(row.posts)}
+          </span>
         </>
       ))}
     </div>
