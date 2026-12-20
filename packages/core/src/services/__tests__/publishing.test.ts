@@ -86,6 +86,7 @@ describe("PublishingService", () => {
         year: 2026,
         firstYear: 2025,
         currentYear: 2026,
+        today: "2026-01-05",
         // 新年 + Hello 世界 read = 6; 上善若水 + one = 5; A link = 2.
         posts: 3,
         words: 13,
@@ -161,6 +162,7 @@ describe("PublishingService", () => {
         year: null,
         firstYear: 2025,
         currentYear: 2026,
+        today: "2026-01-05",
         posts: 4,
         words: 15,
         activeDays: 3,

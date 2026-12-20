@@ -220,7 +220,7 @@ export function getPublishingLabels(i18n: Translator) {
           message:
             "{month}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}",
           comment:
-            "@context: Hover readout for one month on the monthly publishing chart; {month} is a short month name like Apr",
+            "@context: Hover readout for one month on the monthly publishing chart or the all-time calendar; {month} is a short month name like Apr, or a month and year like Apr 2025",
         }),
         { month, posts, words },
       ),

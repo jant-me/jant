@@ -68,7 +68,7 @@ msgstr "{count, plural, other {# 字}}"
 msgid "{count} settings shown"
 msgstr "已顯示 {count} 項設定"
 
-#. @context: Tooltip on one day of the publishing calendar; {date} is a date like Mar 14
+#. @context: Tooltip on one day of the publishing calendar; {date} is a date like Mar 14, or Mar 14, 2025 when the calendar spans two years
 #: src/ui/dash/settings/PublishingContent.tsx
 msgid "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}"
 msgstr "{date}：{posts, plural, other {# 篇}}，{words, plural, other {# 字}}"
@@ -93,7 +93,7 @@ msgstr "已索引 {indexed} / {total} 篇貼文。"
 msgid "{language} is the only other language on this site, so removing it turns multilingual content off. The root address goes back to showing every language, {prefix} stops working, and each post keeps the language it is written in."
 msgstr "移除 {language} 後就只剩主語言了，多語言會一併關閉。根位址將恢復顯示所有語言，{prefix} 不再可用，每篇貼文的語言維持不變。"
 
-#. @context: Hover readout for one month on the monthly publishing chart; {month} is a short month name like Apr
+#. @context: Hover readout for one month on the monthly publishing chart or the all-time calendar; {month} is a short month name like Apr, or a month and year like Apr 2025
 #: src/ui/dash/settings/publishing-labels.ts
 msgid "{month}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}"
 msgstr "{month}：{posts, plural, other {# 篇}}，{words, plural, other {# 字}}"

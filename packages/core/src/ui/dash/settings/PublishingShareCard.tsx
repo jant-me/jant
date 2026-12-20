@@ -9,7 +9,9 @@
  * Narrative flow:
  * - centered tinted cover (optional avatar, "My {year} Blog in Review" or
  *   "My Blog Stats" title, site address and period, hero word count, pill)
- * - rounded calendar card (single year) + 2×2 highlight tiles + 24h rhythm
+ * - rounded heatmap card (the year's days; for all time, every day since the
+ *   first post when that is within a year, else years × months) + 2×2
+ *   highlight tiles + 24h rhythm
  * - segmented format proportion bar + 2×2 legend
  * - curated top lists (collections, shared sites, most quoted)
  * - archival timeline: 12-month mirror dual-bar chart (single year) or
@@ -35,6 +37,10 @@ import {
   type PublishingMonth,
   type PublishingYear,
 } from "../../../services/publishing.js";
+import type {
+  CalendarSegment,
+  CalendarYearRow,
+} from "../../../lib/publishing-calendar.js";
 import { getPublishingLabels } from "./publishing-labels.js";
 
 const LEGEND_LEVELS = [0, 1, 2, 3, 4] as const;
@@ -68,6 +74,73 @@ function ratioOf(value: number, peak: number): string {
   if (peak <= 0 || value <= 0) return "0";
   return String(Math.round((value / peak) * 1000) / 1000);
 }
+
+/**
+ * Days in segments, one column per week, Monday on top. Every segment takes
+ * the widest one's columns, so a day is the same size in each.
+ */
+const DaySegments: FC<{
+  segments: CalendarSegment[];
+  monthName: Intl.DateTimeFormat;
+}> = ({ segments, monthName }) => {
+  const columns = Math.max(0, ...segments.map((segment) => segment.columns));
+  return (
+    <div class="share-publishing-calendar" style={`--columns:${columns}`}>
+      {segments.map((segment) => (
+        <div class="share-publishing-half">
+          <div class="share-publishing-months">
+            {segment.months.map((month) => (
+              <span
+                style={`grid-column:${month.columnStart} / ${month.columnEnd}`}
+              >
+                {monthName.format(month.date)}
+              </span>
+            ))}
+          </div>
+          <div class="share-publishing-grid">
+            {segment.cells.map((cell) => (
+              <span
+                data-level={cell.counted ? String(cell.level) : undefined}
+                data-future={cell.counted ? undefined : ""}
+                style={`grid-row:${cell.row};grid-column:${cell.column}`}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/**
+ * All time as years × months, a row per year. Months before the first
+ * post's and after this one are outlined as not counted.
+ */
+const MonthMatrix: FC<{
+  rows: CalendarYearRow[];
+  monthName: Intl.DateTimeFormat;
+}> = ({ rows, monthName }) => (
+  <div class="share-publishing-matrix" aria-hidden="true">
+    <span />
+    {(rows[0]?.months ?? []).map((month) => (
+      <span class="share-publishing-matrix-month">
+        {monthName.format(month.date)}
+      </span>
+    ))}
+    {rows.map((row) => (
+      <>
+        <span class="share-publishing-matrix-year">{row.year}</span>
+        {row.months.map((month) => (
+          <span
+            class="share-publishing-matrix-cell"
+            data-level={month.counted ? String(month.level) : undefined}
+            data-future={month.counted ? undefined : ""}
+          />
+        ))}
+      </>
+    ))}
+  </div>
+);
 
 const FooterAvatar: FC<{ card: PublishingShareCardView }> = ({ card }) => {
   if (card.avatarUrl) {
@@ -419,11 +492,6 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
   const coverMeta = [coverSite, periodLabel].filter((part): part is string =>
     Boolean(part),
   );
-  // Both halves share one column count, so a day is the same size in each.
-  const columns =
-    card.calendar.length > 0
-      ? Math.max(...card.calendar.map((half) => half.columns))
-      : 0;
   const { highlights } = card;
   const formatItems: FormatItem[] = PUBLISHING_FORMATS.map((key) => ({
     key,
@@ -434,7 +502,7 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
   const highlightsBlock = card.posts > 0 && (
     <dl
       class={
-        card.calendar.length > 0
+        card.heatmap
           ? "share-publishing-highlights"
           : "share-publishing-highlights share-publishing-highlights-top"
       }
@@ -551,7 +619,7 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
         </header>
 
         <div class="share-card-inner">
-          {card.calendar.length > 0 && (
+          {card.heatmap && (
             <section class="share-publishing-calendar-card">
               <div class="share-publishing-section-head">
                 <span class="share-publishing-section-title">
@@ -564,35 +632,14 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
                 </span>
               </div>
 
-              <div
-                class="share-publishing-calendar"
-                style={`--columns:${columns}`}
-              >
-                {card.calendar.map((half) => (
-                  <div class="share-publishing-half">
-                    <div class="share-publishing-months">
-                      {half.months.map((month) => (
-                        <span
-                          style={`grid-column:${month.columnStart} / ${month.columnEnd}`}
-                        >
-                          {monthName.format(month.date)}
-                        </span>
-                      ))}
-                    </div>
-                    <div class="share-publishing-grid">
-                      {half.cells.map((cell) => (
-                        <span
-                          data-level={
-                            cell.counted ? String(cell.level) : undefined
-                          }
-                          data-future={cell.counted ? undefined : ""}
-                          style={`grid-row:${cell.row};grid-column:${cell.column}`}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
+              {card.heatmap.kind === "months" ? (
+                <MonthMatrix rows={card.heatmap.rows} monthName={monthName} />
+              ) : (
+                <DaySegments
+                  segments={card.heatmap.segments}
+                  monthName={monthName}
+                />
+              )}
             </section>
           )}
 

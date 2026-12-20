@@ -28,6 +28,21 @@ function dayLabel(day: string): string {
   }).format(new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, date ?? 1)));
 }
 
+function shiftDay(day: string, days: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + days * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+}
+
+function fullDayLabel(day: string): string {
+  return new Intl.DateTimeFormat("en", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
 function createApp(
   options: {
     demoMode?: boolean;
@@ -422,12 +437,22 @@ describe("GET /settings/publishing", () => {
     expect(html).toContain("<dt>Posts</dt><dd>2</dd>");
     expect(html).toContain("<dt>Words</dt><dd>4</dd>");
     expect(html).toContain("<dt>Days published</dt><dd>2</dd>");
-    // All tab is active; no single-year calendar or By month table.
+    // All tab is active; no By month table.
     expect(html).toMatch(
       /href="\/settings\/publishing\?year=all"[^>]*aria-current="page"/,
     );
-    expect(html).not.toContain("publishing-calendar");
     expect(html).not.toContain("By month");
+    // More than a year since the first post: years × months, from 2024 on.
+    expect(html).toContain('data-heatmap="months"');
+    expect(html).toContain('<span class="publishing-matrix-year">2024</span>');
+    expect(html).toContain(
+      `<span class="publishing-matrix-year">${TODAY.slice(0, 4)}</span>`,
+    );
+    expect(html).toContain('data-label="Jun 2024: 1 post, 3 words"');
+    expect(html).toContain('data-label="Jul 2024: 0 posts, 0 words"');
+    // May 2024 comes before the first post: not counted, so no readout.
+    expect(html).not.toContain('data-label="May 2024');
+    expect(html).toContain('class="publishing-matrix-cell" data-future=""');
     expect(html).toContain('class="publishing-highlights"');
     expect(html).toContain("<dt>Busiest year</dt>");
     expect(html).toContain("<dt>Average per post</dt><dd>2 words</dd>");
@@ -444,6 +469,37 @@ describe("GET /settings/publishing", () => {
     );
     expect(html).toContain(
       'data-publishing-share="/settings/publishing/card?year=all"',
+    );
+  });
+
+  it("draws all time within a year as days across the year boundary", async () => {
+    const { app, services } = createApp();
+    const first = shiftDay(TODAY, -40);
+    await services.posts.create({
+      format: "note",
+      bodyMarkdown: "first",
+      publishedAt: Date.parse(`${first}T12:00:00Z`) / 1000,
+      status: "published",
+    });
+    await services.posts.create({
+      format: "note",
+      bodyMarkdown: "second",
+      publishedAt: Date.parse(`${TODAY}T00:30:00Z`) / 1000,
+      status: "published",
+    });
+
+    const res = await app.request("/settings/publishing?year=all");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('data-heatmap="span"');
+    expect(html).not.toContain("publishing-matrix");
+    // Day readouts name the year, since the span may cross one.
+    expect(html).toContain(
+      `data-label="${fullDayLabel(first)}: 1 post, 1 word"`,
+    );
+    // The day before the first post is not counted, so it is not drawn.
+    expect(html).not.toContain(
+      `data-label="${fullDayLabel(shiftDay(first, -1))}:`,
     );
   });
 
@@ -665,8 +721,38 @@ describe("GET /settings/publishing/card", () => {
       '<span class="share-publishing-section-title">By year</span>',
     );
     expect(html.indexOf("By format")).toBeLessThan(html.indexOf("By year"));
-    expect(html).not.toContain("share-publishing-calendar");
+    // More than a year since the first post: years × months heatmap.
+    expect(html).toContain('class="share-publishing-calendar-card"');
+    expect(html).toContain(
+      '<span class="share-publishing-matrix-year">2024</span>',
+    );
+    expect(html).toContain(
+      'class="share-publishing-matrix-cell" data-future=""',
+    );
+    expect(html).toContain(
+      'class="share-publishing-matrix-cell" data-level="0"',
+    );
+    expect(html).not.toContain('class="share-publishing-grid"');
+    expect(html).not.toContain("share-publishing-highlights-top");
     expect(html).not.toContain("share-publishing-monthly-card");
+  });
+
+  it("draws an all-time card within a year as days, outlining those before the first post", async () => {
+    const { app, services } = createApp();
+    await services.posts.create({
+      format: "note",
+      bodyMarkdown: "first",
+      publishedAt: Date.parse(`${shiftDay(TODAY, -40)}T12:00:00Z`) / 1000,
+      status: "published",
+    });
+
+    const res = await app.request("/settings/publishing/card?year=all");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('class="share-publishing-grid"');
+    expect(html).toContain('data-level="3"');
+    expect(html).toContain('data-future=""');
+    expect(html).not.toContain("share-publishing-matrix");
   });
 
   it("sets the card's language and month names from the author's locale", async () => {

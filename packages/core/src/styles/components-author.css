@@ -1955,8 +1955,9 @@
     }
   }
 
-  /* A year of days in two halves: stacked on a phone, side by side from
-     700px up, each as wide as its share of the year's weeks (`--halves`).
+  /* A year of days in two halves (or an all-time span of up to a year in
+     one or two segments): stacked on a phone, side by side from 700px up,
+     each as wide as its share of the weeks (`--halves`).
      Within a half, one column per week, Monday on top; the half sets
      `--columns`, and the month labels share its grid so each sits over the
      week its first day falls in. */
@@ -1966,6 +1967,11 @@
     --publishing-cal-2: oklch(0.715 0.14 149);
     --publishing-cal-3: oklch(0.56 0.145 150);
     --publishing-cal-4: oklch(0.415 0.115 152);
+    --publishing-cal-future: color-mix(
+      in oklab,
+      var(--foreground) 12%,
+      transparent
+    );
     @apply relative m-0 px-4 py-3.5 text-xs text-muted-foreground;
     border-radius: var(--dash-card-radius);
     background: var(--site-subtle-bg);
@@ -2036,29 +2042,60 @@
     background: var(--publishing-cal-0);
   }
   .publishing-calendar-legend span[data-level="1"],
-  .publishing-grid span[data-level="1"] {
+  .publishing-grid span[data-level="1"],
+  .publishing-matrix-cell[data-level="1"] {
     background: var(--publishing-cal-1);
   }
   .publishing-calendar-legend span[data-level="2"],
-  .publishing-grid span[data-level="2"] {
+  .publishing-grid span[data-level="2"],
+  .publishing-matrix-cell[data-level="2"] {
     background: var(--publishing-cal-2);
   }
   .publishing-calendar-legend span[data-level="3"],
-  .publishing-grid span[data-level="3"] {
+  .publishing-grid span[data-level="3"],
+  .publishing-matrix-cell[data-level="3"] {
     background: var(--publishing-cal-3);
   }
   .publishing-calendar-legend span[data-level="4"],
-  .publishing-grid span[data-level="4"] {
+  .publishing-grid span[data-level="4"],
+  .publishing-matrix-cell[data-level="4"] {
     background: var(--publishing-cal-4);
   }
-  .publishing-grid span:hover {
+  /* All time past a year: a row per year, a column per month. A month
+     before the first post's or after this one is only an outline, so it
+     never reads as a month without posts. */
+  .publishing-matrix {
+    @apply grid items-center tabular-nums;
+    grid-template-columns: auto repeat(12, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .publishing-matrix-month {
+    @apply overflow-hidden whitespace-nowrap text-center;
+  }
+  .publishing-matrix-year {
+    @apply pr-1.5;
+  }
+  .publishing-matrix-cell {
+    height: 1.125rem;
+    border-radius: 3px;
+    background: var(--publishing-cal-0);
+  }
+  .publishing-matrix-cell[data-future] {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--publishing-cal-future);
+  }
+  .publishing-grid span:hover,
+  .publishing-matrix-cell[data-label]:hover {
     outline: 1px solid var(--foreground);
   }
-  /* The hovered day replaces the legend under the grid. */
-  .publishing-calendar:has(.publishing-grid span:hover) figcaption {
+  /* The hovered day or month replaces the legend under the grid. */
+  .publishing-calendar:has(.publishing-grid span:hover) figcaption,
+  .publishing-calendar:has(.publishing-matrix-cell[data-label]:hover)
+    figcaption {
     visibility: hidden;
   }
-  .publishing-grid span:hover::after {
+  .publishing-grid span:hover::after,
+  .publishing-matrix-cell[data-label]:hover::after {
     @apply absolute text-foreground tabular-nums pointer-events-none;
     right: 1rem;
     bottom: 0.875rem;

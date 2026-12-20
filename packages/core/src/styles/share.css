@@ -1218,11 +1218,12 @@
     background: var(--share-publishing-cal-0);
   }
 
-  /* The year in two halves, one column per week, Monday on top. Both halves
-     take the longer half's weeks (`--columns`), so a day is the same size in
-     each; the month labels share the grid and sit over the week of the 1st.
-     A day takes a discrete 0–4 green level; a day still to come is only an
-     outline. */
+  /* The year in two halves (or an all-time span of up to a year in one or
+     two segments), one column per week, Monday on top. Every segment takes
+     the widest one's weeks (`--columns`), so a day is the same size in each;
+     the month labels share the grid and sit over the week of the 1st. A day
+     takes a discrete 0–4 green level; a day not counted — still to come, or
+     before the first post — is only an outline. */
   .share-publishing-calendar {
     display: grid;
     gap: 14px;
@@ -1259,28 +1260,65 @@
   }
 
   .share-publishing-legend span[data-level="1"],
-  .share-publishing-grid span[data-level="1"] {
+  .share-publishing-grid span[data-level="1"],
+  .share-publishing-matrix-cell[data-level="1"] {
     background: var(--share-publishing-cal-1);
   }
 
   .share-publishing-legend span[data-level="2"],
-  .share-publishing-grid span[data-level="2"] {
+  .share-publishing-grid span[data-level="2"],
+  .share-publishing-matrix-cell[data-level="2"] {
     background: var(--share-publishing-cal-2);
   }
 
   .share-publishing-legend span[data-level="3"],
-  .share-publishing-grid span[data-level="3"] {
+  .share-publishing-grid span[data-level="3"],
+  .share-publishing-matrix-cell[data-level="3"] {
     background: var(--share-publishing-cal-3);
   }
 
   .share-publishing-legend span[data-level="4"],
-  .share-publishing-grid span[data-level="4"] {
+  .share-publishing-grid span[data-level="4"],
+  .share-publishing-matrix-cell[data-level="4"] {
     background: var(--share-publishing-cal-4);
   }
 
-  .share-publishing-grid span[data-future] {
+  .share-publishing-grid span[data-future],
+  .share-publishing-matrix-cell[data-future] {
     border: 1px solid var(--share-publishing-future);
     background: none;
+  }
+
+  /* All time past a year: a row per year, a column per month, in the same
+     levels as the days. A month before the first post's or after this one
+     is only an outline, like a day still to come. */
+  .share-publishing-matrix {
+    display: grid;
+    grid-template-columns: auto repeat(12, minmax(0, 1fr));
+    align-items: center;
+    gap: 3px;
+    font-family: var(--font-ui);
+    font-size: 11px;
+    line-height: 1.3;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--site-text-secondary);
+  }
+
+  .share-publishing-matrix-month {
+    overflow: hidden;
+    margin-bottom: 2px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  .share-publishing-matrix-year {
+    padding-right: 6px;
+  }
+
+  .share-publishing-matrix-cell {
+    height: 20px;
+    border-radius: 3px;
+    background: var(--share-publishing-cal-0);
   }
 
   /* Four rhythm highlights as soft rounded bento tiles. */

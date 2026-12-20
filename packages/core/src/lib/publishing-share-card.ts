@@ -3,8 +3,8 @@
  *
  * "Share as image" on the publishing stats page paints either one year or the
  * site's all-time totals as a tall editorial report sheet on the same warm mat
- * as a post's card: cover masthead and headline totals, activity calendar (for
- * a single year) and writing rhythm highlights, posts and words by format and
+ * as a post's card: cover masthead and headline totals, activity heatmap and
+ * writing rhythm highlights, posts and words by format and
  * by month (or by year for all time), and the site's colophon footer with a QR
  * code to the home page. The author's own numbers, so private posts count here
  * as they do on the page: the card shows counts, never a post.
@@ -22,8 +22,8 @@ import type {
   PublishingYear,
 } from "../services/publishing.js";
 import {
-  layoutPublishingCalendar,
-  type CalendarHalf,
+  layoutPublishingHeatmap,
+  type PublishingHeatmap,
 } from "./publishing-calendar.js";
 import {
   storagePath,
@@ -79,8 +79,11 @@ export interface PublishingShareCardView extends PublishingCounts {
   months: PublishingMonth[];
   /** Every year from the first post to the current year (populated for all time). */
   years: PublishingYear[];
-  /** Two halves of the year (empty for all time). */
-  calendar: CalendarHalf[];
+  /**
+   * The year's days in two halves; for all time, every day since the first
+   * post or years × months, as the page draws it. Null without posts to place.
+   */
+  heatmap: PublishingHeatmap | null;
   highlights: PublishingShareCardHighlights;
   /** Published post count per local hour of day (`0`..`23`). */
   hours: number[];
@@ -311,10 +314,7 @@ export function buildPublishingShareCard(
     formats: report.formats,
     months: report.year !== null ? report.months : [],
     years: report.year === null ? report.years : [],
-    calendar:
-      report.year !== null
-        ? layoutPublishingCalendar(report.year, report.days)
-        : [],
+    heatmap: layoutPublishingHeatmap(report),
     highlights: buildPublishingHighlights(report),
     hours: report.hours,
     rhythm: summarizeWritingRhythm(report.hours),
