@@ -1955,9 +1955,8 @@
     }
   }
 
-  /* A year of days in two halves (or an all-time span of up to a year in
-     one or two segments): stacked on a phone, side by side from 700px up,
-     each as wide as its share of the weeks (`--halves`).
+  /* A year of days in two halves: stacked on a phone, side by side from
+     700px up, each as wide as its share of the year's weeks (`--halves`).
      Within a half, one column per week, Monday on top; the half sets
      `--columns`, and the month labels share its grid so each sits over the
      week its first day falls in. */
@@ -1967,18 +1966,6 @@
     --publishing-cal-2: oklch(0.715 0.14 149);
     --publishing-cal-3: oklch(0.56 0.145 150);
     --publishing-cal-4: oklch(0.415 0.115 152);
-    /* The years × months matrix: a calmer sage-to-moss ramp that sits with
-       Writing rhythm and By format, its first level clear of the empty
-       tile. */
-    --publishing-matrix-0: color-mix(
-      in oklab,
-      var(--foreground) 7%,
-      transparent
-    );
-    --publishing-matrix-1: oklch(0.875 0.045 149);
-    --publishing-matrix-2: oklch(0.76 0.07 150);
-    --publishing-matrix-3: oklch(0.6 0.085 151);
-    --publishing-matrix-4: oklch(0.455 0.07 155);
     @apply relative m-0 px-4 py-3.5 text-xs text-muted-foreground;
     border-radius: var(--dash-card-radius);
     background: var(--site-subtle-bg);
@@ -1995,15 +1982,6 @@
       --publishing-cal-2: oklch(0.45 0.11 151);
       --publishing-cal-3: oklch(0.6 0.145 149);
       --publishing-cal-4: oklch(0.74 0.155 147);
-      --publishing-matrix-0: color-mix(
-        in oklab,
-        var(--foreground) 8%,
-        transparent
-      );
-      --publishing-matrix-1: oklch(0.355 0.05 152);
-      --publishing-matrix-2: oklch(0.45 0.065 151);
-      --publishing-matrix-3: oklch(0.58 0.085 150);
-      --publishing-matrix-4: oklch(0.72 0.095 149);
     }
   }
   :root[data-theme-mode="dark"] .publishing-calendar {
@@ -2012,15 +1990,6 @@
     --publishing-cal-2: oklch(0.45 0.11 151);
     --publishing-cal-3: oklch(0.6 0.145 149);
     --publishing-cal-4: oklch(0.74 0.155 147);
-    --publishing-matrix-0: color-mix(
-      in oklab,
-      var(--foreground) 8%,
-      transparent
-    );
-    --publishing-matrix-1: oklch(0.355 0.05 152);
-    --publishing-matrix-2: oklch(0.45 0.065 151);
-    --publishing-matrix-3: oklch(0.58 0.085 150);
-    --publishing-matrix-4: oklch(0.72 0.095 149);
   }
   .publishing-calendar-head {
     @apply flex items-center justify-between gap-3 mb-3;
@@ -2067,117 +2036,85 @@
     background: var(--publishing-cal-0);
   }
   .publishing-calendar-legend span[data-level="1"],
-  .publishing-grid span[data-level="1"] {
+  .publishing-grid span[data-level="1"],
+  .publishing-weeks span[data-level="1"] {
     background: var(--publishing-cal-1);
   }
   .publishing-calendar-legend span[data-level="2"],
-  .publishing-grid span[data-level="2"] {
+  .publishing-grid span[data-level="2"],
+  .publishing-weeks span[data-level="2"] {
     background: var(--publishing-cal-2);
   }
   .publishing-calendar-legend span[data-level="3"],
-  .publishing-grid span[data-level="3"] {
+  .publishing-grid span[data-level="3"],
+  .publishing-weeks span[data-level="3"] {
     background: var(--publishing-cal-3);
   }
   .publishing-calendar-legend span[data-level="4"],
-  .publishing-grid span[data-level="4"] {
+  .publishing-grid span[data-level="4"],
+  .publishing-weeks span[data-level="4"] {
     background: var(--publishing-cal-4);
   }
-  /* All time past a year: a row per year, a column per month, in small
-     tiles like the day calendar's, and the year's post count at the end
-     of the row. A month before the first post's or after this one is left
-     blank, so it never reads as a month without posts. The figure is the
-     container: on a phone the tiles share the width and only every third
-     month is named. */
-  .publishing-calendar[data-heatmap="months"] {
+  /* All time: a row per year, each as many columns as the year's weeks
+     (`--columns`), so a year reads as it does in the year's calendar. A
+     whole row stays on one line at every width; the figure is the
+     container, so a phone tightens the gaps and names every other month. */
+  .publishing-calendar[data-heatmap="weeks"] {
     container-type: inline-size;
   }
-  .publishing-calendar[data-heatmap="months"] .publishing-calendar-legend span {
-    background: var(--publishing-matrix-0);
+  .publishing-years-calendar {
+    @apply grid items-center;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.5rem;
+    row-gap: 2px;
   }
-  .publishing-calendar[data-heatmap="months"]
-    .publishing-calendar-legend
-    span[data-level="1"] {
-    background: var(--publishing-matrix-1);
+  .publishing-years-label {
+    @apply whitespace-nowrap tabular-nums;
   }
-  .publishing-calendar[data-heatmap="months"]
-    .publishing-calendar-legend
-    span[data-level="2"] {
-    background: var(--publishing-matrix-2);
+  .publishing-years-calendar .publishing-months {
+    @apply mb-0.5;
   }
-  .publishing-calendar[data-heatmap="months"]
-    .publishing-calendar-legend
-    span[data-level="3"] {
-    background: var(--publishing-matrix-3);
+  .publishing-weeks {
+    @apply grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    column-gap: 2px;
   }
-  .publishing-calendar[data-heatmap="months"]
-    .publishing-calendar-legend
-    span[data-level="4"] {
-    background: var(--publishing-matrix-4);
-  }
-  .publishing-matrix {
-    @apply grid items-center tabular-nums;
-    grid-template-columns: auto repeat(12, minmax(0, 18px)) 1fr;
-    gap: 5px;
-  }
-  .publishing-matrix-month {
-    @apply overflow-hidden whitespace-nowrap text-center;
-  }
-  .publishing-matrix-year {
-    @apply pr-1.5 whitespace-nowrap;
-  }
-  .publishing-matrix-cell {
+  .publishing-weeks span {
     aspect-ratio: 1;
-    border-radius: 4px;
-    background: var(--publishing-matrix-0);
+    border-radius: 2px;
+    background: var(--publishing-cal-0);
   }
-  .publishing-matrix-cell[data-level="1"] {
-    background: var(--publishing-matrix-1);
-  }
-  .publishing-matrix-cell[data-level="2"] {
-    background: var(--publishing-matrix-2);
-  }
-  .publishing-matrix-cell[data-level="3"] {
-    background: var(--publishing-matrix-3);
-  }
-  .publishing-matrix-cell[data-level="4"] {
-    background: var(--publishing-matrix-4);
-  }
-  .publishing-matrix-cell[data-future] {
-    background: none;
-  }
-  .publishing-matrix-total {
-    @apply pl-2.5 whitespace-nowrap text-foreground;
-  }
-  @container (max-width: 26rem) {
-    .publishing-matrix {
-      grid-template-columns: auto repeat(12, minmax(0, 1fr)) auto;
-      gap: 4px;
+  @container (max-width: 30rem) {
+    .publishing-years-calendar {
+      column-gap: 0.375rem;
+      row-gap: 1px;
     }
-    .publishing-matrix-month[data-minor] {
+    .publishing-years-calendar .publishing-months,
+    .publishing-weeks {
+      column-gap: 1px;
+    }
+    .publishing-weeks span {
+      border-radius: 1px;
+    }
+    /* Every other month is named, each free to run into the next. */
+    .publishing-years-calendar .publishing-months span {
+      @apply overflow-visible;
+    }
+    .publishing-years-calendar .publishing-months span[data-minor] {
       visibility: hidden;
     }
-    .publishing-matrix-cell {
-      border-radius: 3px;
-    }
-    .publishing-matrix-total {
-      @apply pl-1.5;
-    }
   }
-  .publishing-grid span:hover {
+  .publishing-grid span:hover,
+  .publishing-weeks span:hover {
     outline: 1px solid var(--foreground);
   }
-  .publishing-matrix-cell[data-label]:hover {
-    outline: 1px solid var(--foreground);
-    outline-offset: 1px;
-  }
-  /* The hovered day or month replaces the legend under the grid. */
+  /* The hovered day or week replaces the legend under the grid. */
   .publishing-calendar:has(.publishing-grid span:hover) figcaption,
-  .publishing-calendar:has(.publishing-matrix-cell[data-label]:hover)
-    figcaption {
+  .publishing-calendar:has(.publishing-weeks span:hover) figcaption {
     visibility: hidden;
   }
   .publishing-grid span:hover::after,
-  .publishing-matrix-cell[data-label]:hover::after {
+  .publishing-weeks span:hover::after {
     @apply absolute text-foreground tabular-nums pointer-events-none;
     right: 1rem;
     bottom: 0.875rem;

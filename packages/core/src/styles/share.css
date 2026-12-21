@@ -917,15 +917,6 @@
     --share-publishing-cal-2: oklch(0.715 0.14 149);
     --share-publishing-cal-3: oklch(0.56 0.145 150);
     --share-publishing-cal-4: oklch(0.415 0.115 152);
-    --share-publishing-matrix-0: color-mix(
-      in oklab,
-      var(--site-text-primary) 6%,
-      transparent
-    );
-    --share-publishing-matrix-1: oklch(0.875 0.045 149);
-    --share-publishing-matrix-2: oklch(0.76 0.07 150);
-    --share-publishing-matrix-3: oklch(0.6 0.085 151);
-    --share-publishing-matrix-4: oklch(0.455 0.07 155);
     --share-publishing-future: color-mix(
       in oklab,
       var(--site-text-primary) 12%,
@@ -975,15 +966,6 @@
       --share-publishing-cal-2: oklch(0.45 0.11 151);
       --share-publishing-cal-3: oklch(0.6 0.145 149);
       --share-publishing-cal-4: oklch(0.74 0.155 147);
-      --share-publishing-matrix-0: color-mix(
-        in oklab,
-        var(--site-text-primary) 8%,
-        transparent
-      );
-      --share-publishing-matrix-1: oklch(0.355 0.05 152);
-      --share-publishing-matrix-2: oklch(0.45 0.065 151);
-      --share-publishing-matrix-3: oklch(0.58 0.085 150);
-      --share-publishing-matrix-4: oklch(0.72 0.095 149);
       --share-publishing-future: color-mix(
         in oklab,
         var(--site-text-primary) 14%,
@@ -1033,15 +1015,6 @@
     --share-publishing-cal-2: oklch(0.45 0.11 151);
     --share-publishing-cal-3: oklch(0.6 0.145 149);
     --share-publishing-cal-4: oklch(0.74 0.155 147);
-    --share-publishing-matrix-0: color-mix(
-      in oklab,
-      var(--site-text-primary) 8%,
-      transparent
-    );
-    --share-publishing-matrix-1: oklch(0.355 0.05 152);
-    --share-publishing-matrix-2: oklch(0.45 0.065 151);
-    --share-publishing-matrix-3: oklch(0.58 0.085 150);
-    --share-publishing-matrix-4: oklch(0.72 0.095 149);
     --share-publishing-future: color-mix(
       in oklab,
       var(--site-text-primary) 14%,
@@ -1245,12 +1218,11 @@
     background: var(--share-publishing-cal-0);
   }
 
-  /* The year in two halves (or an all-time span of up to a year in one or
-     two segments), one column per week, Monday on top. Every segment takes
-     the widest one's weeks (`--columns`), so a day is the same size in each;
-     the month labels share the grid and sit over the week of the 1st. A day
-     takes a discrete 0–4 green level; a day not counted — still to come, or
-     before the first post — is only an outline. */
+  /* The year in two halves, one column per week, Monday on top. Both halves
+     take the longer half's weeks (`--columns`), so a day is the same size in
+     each; the month labels share the grid and sit over the week of the 1st.
+     A day takes a discrete 0–4 green level; a day still to come is only an
+     outline. */
   .share-publishing-calendar {
     display: grid;
     gap: 14px;
@@ -1287,119 +1259,70 @@
   }
 
   .share-publishing-legend span[data-level="1"],
-  .share-publishing-grid span[data-level="1"] {
+  .share-publishing-grid span[data-level="1"],
+  .share-publishing-weeks span[data-level="1"] {
     background: var(--share-publishing-cal-1);
   }
 
   .share-publishing-legend span[data-level="2"],
-  .share-publishing-grid span[data-level="2"] {
+  .share-publishing-grid span[data-level="2"],
+  .share-publishing-weeks span[data-level="2"] {
     background: var(--share-publishing-cal-2);
   }
 
   .share-publishing-legend span[data-level="3"],
-  .share-publishing-grid span[data-level="3"] {
+  .share-publishing-grid span[data-level="3"],
+  .share-publishing-weeks span[data-level="3"] {
     background: var(--share-publishing-cal-3);
   }
 
   .share-publishing-legend span[data-level="4"],
-  .share-publishing-grid span[data-level="4"] {
+  .share-publishing-grid span[data-level="4"],
+  .share-publishing-weeks span[data-level="4"] {
     background: var(--share-publishing-cal-4);
   }
 
-  .share-publishing-grid span[data-future] {
+  .share-publishing-grid span[data-future],
+  .share-publishing-weeks span[data-future] {
     border: 1px solid var(--share-publishing-future);
     background: none;
   }
 
-  /* All time past a year: a row per year, a column per month, in small
-     tiles in a calmer sage-to-moss ramp than the days so they sit with the
-     rhythm and format charts, and the year's post count at the end of the
-     row. A month before the first post's or after this one is left blank:
-     not counted, never a month without posts. */
-  .share-publishing-calendar-card[data-heatmap="months"]
-    .share-publishing-legend
-    span {
-    background: var(--share-publishing-matrix-0);
-  }
-
-  .share-publishing-calendar-card[data-heatmap="months"]
-    .share-publishing-legend
-    span[data-level="1"] {
-    background: var(--share-publishing-matrix-1);
-  }
-
-  .share-publishing-calendar-card[data-heatmap="months"]
-    .share-publishing-legend
-    span[data-level="2"] {
-    background: var(--share-publishing-matrix-2);
-  }
-
-  .share-publishing-calendar-card[data-heatmap="months"]
-    .share-publishing-legend
-    span[data-level="3"] {
-    background: var(--share-publishing-matrix-3);
-  }
-
-  .share-publishing-calendar-card[data-heatmap="months"]
-    .share-publishing-legend
-    span[data-level="4"] {
-    background: var(--share-publishing-matrix-4);
-  }
-
-  .share-publishing-matrix {
+  /* All time: a row per year, a whole year on one line, each as many
+     columns as the year's weeks (`--columns`) in the same levels as the
+     year's calendar. */
+  .share-publishing-years {
     display: grid;
-    grid-template-columns: max-content repeat(12, minmax(0, 22px)) max-content;
-    justify-content: start;
+    grid-template-columns: max-content minmax(0, 1fr);
     align-items: center;
-    gap: 5px;
+    column-gap: 8px;
+    row-gap: 2px;
+  }
+
+  .share-publishing-years-label {
     font-family: var(--font-ui);
     font-size: 11px;
-    line-height: 1.3;
+    line-height: 1;
     font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
     color: var(--site-text-secondary);
   }
 
-  .share-publishing-matrix-month {
-    overflow: hidden;
-    text-align: center;
-    white-space: nowrap;
+  .share-publishing-years .share-publishing-months {
+    column-gap: 1.5px;
+    margin-bottom: 3px;
   }
 
-  .share-publishing-matrix-year {
-    padding-right: 6px;
-    white-space: nowrap;
+  .share-publishing-weeks {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    column-gap: 1.5px;
   }
 
-  .share-publishing-matrix-cell {
+  .share-publishing-weeks span {
     aspect-ratio: 1;
-    border-radius: 5px;
-    background: var(--share-publishing-matrix-0);
-  }
-
-  .share-publishing-matrix-cell[data-level="1"] {
-    background: var(--share-publishing-matrix-1);
-  }
-
-  .share-publishing-matrix-cell[data-level="2"] {
-    background: var(--share-publishing-matrix-2);
-  }
-
-  .share-publishing-matrix-cell[data-level="3"] {
-    background: var(--share-publishing-matrix-3);
-  }
-
-  .share-publishing-matrix-cell[data-level="4"] {
-    background: var(--share-publishing-matrix-4);
-  }
-
-  .share-publishing-matrix-cell[data-future] {
-    background: none;
-  }
-
-  .share-publishing-matrix-total {
-    padding-left: 10px;
-    white-space: nowrap;
-    color: var(--site-text-primary);
+    border-radius: 1.5px;
+    background: var(--share-publishing-cal-0);
   }
 
   /* Four rhythm highlights as soft rounded bento tiles. */

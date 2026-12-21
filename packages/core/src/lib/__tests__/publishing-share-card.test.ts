@@ -100,7 +100,7 @@ describe("buildPublishingShareCard", () => {
       topQuoteAuthors: [{ label: "Paul Graham", posts: 2 }],
     });
     expect(card.heatmap?.kind).toBe("year");
-    const segments = card.heatmap?.kind === "year" ? card.heatmap.segments : [];
+    const segments = card.heatmap?.kind === "year" ? card.heatmap.halves : [];
     expect(segments).toHaveLength(2);
     expect(segments[0]?.cells).toHaveLength(181);
     expect(segments[1]?.cells).toHaveLength(184);
@@ -203,7 +203,7 @@ describe("buildPublishingShareCard", () => {
     );
   });
 
-  it("builds an all-time card with cross-year streaks, busiest year, and a years × months heatmap", () => {
+  it("builds an all-time card with cross-year streaks, busiest year, and a row of weeks per year", () => {
     const card = buildPublishingShareCard(
       sampleReport({
         year: null,
@@ -240,7 +240,7 @@ describe("buildPublishingShareCard", () => {
       currentYear: 2026,
       asOfDate: null,
       fileName: "publishing-stats-all",
-      heatmap: { kind: "months" },
+      heatmap: { kind: "weeks" },
       months: [],
       highlights: {
         longestStreakDays: 3,
@@ -251,35 +251,8 @@ describe("buildPublishingShareCard", () => {
       },
     });
     expect(card.years).toHaveLength(3);
-    const rows = card.heatmap?.kind === "months" ? card.heatmap.rows : [];
+    const rows = card.heatmap?.kind === "weeks" ? card.heatmap.rows : [];
     expect(rows.map((row) => row.year)).toEqual([2024, 2025, 2026]);
-  });
-
-  it("draws an all-time card within a year as days across the year boundary", () => {
-    const card = buildPublishingShareCard(
-      sampleReport({
-        year: null,
-        firstYear: 2025,
-        currentYear: 2026,
-        months: [],
-        days: [
-          { date: "2025-11-20", posts: 1, words: 100 },
-          { date: "2026-01-02", posts: 2, words: 200 },
-        ],
-      }),
-      {
-        siteName: "Field Notes",
-        siteAvatar: "",
-        siteOrigin: "https://notes.example.com",
-        sitePathPrefix: "",
-      },
-    );
-
-    expect(card.heatmap?.kind).toBe("span");
-    const segments = card.heatmap?.kind === "span" ? card.heatmap.segments : [];
-    expect(segments).toHaveLength(1);
-    expect(segments[0]?.cells[0]?.date).toBe("2025-11-01");
-    expect(segments[0]?.cells.at(-1)?.date).toBe("2026-03-31");
   });
 
   it("has no heatmap for an all-time card without posts", () => {

@@ -80,8 +80,8 @@ export interface PublishingShareCardView extends PublishingCounts {
   /** Every year from the first post to the current year (populated for all time). */
   years: PublishingYear[];
   /**
-   * The year's days in two halves; for all time, every day since the first
-   * post or years × months, as the page draws it. Null without posts to place.
+   * The year's days in two halves, or all time's weeks with a row per year,
+   * as the page draws it. Null for all time without posts.
    */
   heatmap: PublishingHeatmap | null;
   highlights: PublishingShareCardHighlights;

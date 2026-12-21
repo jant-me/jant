@@ -1,10 +1,10 @@
 import { msg } from "@lingui/core/macro";
+import type { Child } from "hono/jsx";
 import { useLingui } from "../../../i18n/context.js";
 import {
   layoutPublishingHeatmap,
-  type CalendarSegment,
-  type CalendarYearRow,
-  type PublishingHeatmap,
+  type CalendarHalf,
+  type CalendarYearWeeks,
 } from "../../../lib/publishing-calendar.js";
 import {
   buildPublishingHighlights,
@@ -76,27 +76,22 @@ function utcDate(day: string): Date {
 }
 
 /**
- * The publishing heatmap. A year, or an all-time span of up to a year, is
- * drawn as days, one column per week, Monday at the top, in segments of up
- * to six or seven months so a phone can stack them and keep each day large
- * enough to see; wider screens set them side by side. Longer all-time spans
- * are drawn as one row per year and one column per month.
+ * The calendar's figure, shared by a year's days and all time's weeks: the
+ * title and level legend above, the legend's caption below.
  */
-function Heatmap({ heatmap }: { heatmap: PublishingHeatmap }) {
+function CalendarFrame({
+  heatmap,
+  style,
+  children,
+}: {
+  heatmap?: "weeks";
+  style: string;
+  children: Child;
+}) {
   const { i18n } = useLingui();
   const labels = getPublishingLabels(i18n);
-  const tracks =
-    heatmap.kind === "months"
-      ? []
-      : heatmap.segments.map((segment) => `${segment.columns}fr`);
-  // A lone segment of a short span keeps the width of a half year.
-  const halves = tracks.length === 1 ? [...tracks, tracks[0] ?? "1fr"] : tracks;
   return (
-    <figure
-      class="publishing-calendar"
-      data-heatmap={heatmap.kind}
-      style={halves.length > 0 ? `--halves:${halves.join(" ")}` : undefined}
-    >
+    <figure class="publishing-calendar" data-heatmap={heatmap} style={style}>
       <div class="publishing-calendar-head">
         <span class="publishing-calendar-title">{labels.calendar}</span>
         <span class="publishing-calendar-legend" aria-hidden="true">
@@ -105,14 +100,7 @@ function Heatmap({ heatmap }: { heatmap: PublishingHeatmap }) {
           ))}
         </span>
       </div>
-      {heatmap.kind === "months" ? (
-        <MonthMatrix rows={heatmap.rows} />
-      ) : (
-        <DaySegments
-          segments={heatmap.segments}
-          withYear={heatmap.kind === "span"}
-        />
-      )}
+      {children}
       <figcaption>
         {i18n._(
           msg({
@@ -125,123 +113,127 @@ function Heatmap({ heatmap }: { heatmap: PublishingHeatmap }) {
   );
 }
 
-function DaySegments({
-  segments,
-  withYear,
-}: {
-  segments: CalendarSegment[];
-  /** Name the year in each day's readout, for a span that crosses one. */
-  withYear: boolean;
-}) {
+/**
+ * A year of days, one column per week, Monday at the top. The year is drawn
+ * as two halves, January to June and July to December, so a phone can stack
+ * them and keep each day large enough to see; wider screens set them side by
+ * side.
+ */
+function Calendar({ halves }: { halves: CalendarHalf[] }) {
   const { i18n } = useLingui();
   const monthName = new Intl.DateTimeFormat(i18n.locale, {
     month: "short",
     timeZone: "UTC",
   });
   const dayName = new Intl.DateTimeFormat(i18n.locale, {
-    ...(withYear ? { year: "numeric" } : {}),
     month: "short",
     day: "numeric",
     timeZone: "UTC",
   });
+  const labels = getPublishingLabels(i18n);
   return (
-    <div class="publishing-halves" aria-hidden="true">
-      {segments.map((segment) => (
-        <div style={`--columns:${segment.columns}`}>
-          <div class="publishing-months">
-            {segment.months.map((month) => (
-              <span
-                style={`grid-column:${month.columnStart} / ${month.columnEnd}`}
-              >
-                {monthName.format(month.date)}
-              </span>
-            ))}
-          </div>
-          <div class="publishing-grid">
-            {segment.cells
-              .filter((cell) => cell.counted)
-              .map((cell) => (
+    <CalendarFrame
+      style={`--halves:${halves.map((half) => `${half.columns}fr`).join(" ")}`}
+    >
+      <div class="publishing-halves" aria-hidden="true">
+        {halves.map((half) => (
+          <div style={`--columns:${half.columns}`}>
+            <div class="publishing-months">
+              {half.months.map((month) => (
                 <span
-                  data-level={String(cell.level)}
-                  data-label={i18n._(
-                    msg({
-                      message:
-                        "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}",
-                      comment:
-                        "@context: Tooltip on one day of the publishing calendar; {date} is a date like Mar 14, or Mar 14, 2025 when the calendar spans two years",
-                    }),
-                    {
-                      date: dayName.format(utcDate(cell.date)),
-                      posts: cell.posts,
-                      words: cell.words,
-                    },
-                  )}
-                  style={`grid-row:${cell.row};grid-column:${cell.column}`}
-                />
+                  style={`grid-column:${month.columnStart} / ${month.columnEnd}`}
+                >
+                  {monthName.format(month.date)}
+                </span>
               ))}
+            </div>
+            <div class="publishing-grid">
+              {half.cells
+                .filter((cell) => cell.counted)
+                .map((cell) => (
+                  <span
+                    data-level={String(cell.level)}
+                    data-label={labels.formatDaySummary(
+                      dayName.format(utcDate(cell.date)),
+                      cell.posts,
+                      cell.words,
+                    )}
+                    style={`grid-row:${cell.row};grid-column:${cell.column}`}
+                  />
+                ))}
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </CalendarFrame>
   );
 }
 
 /**
- * All time as years × months: a row per year, January to December, in small
- * tiles like the day calendar's, and the year's post count at the end of the
- * row. A month before the first post's or after this one is left blank, so
- * it never reads as a month without posts; hovering a counted month reads
- * out its posts and words.
+ * All time as weeks: one row per year, oldest first, each one column per
+ * week like the year's calendar, so a year reads the same in both. A whole
+ * row stays on one line, on a phone too, so every year shows at a glance.
+ * Weeks after today are not drawn.
  */
-function MonthMatrix({ rows }: { rows: CalendarYearRow[] }) {
+function YearsCalendar({
+  columns,
+  rows,
+}: {
+  columns: number;
+  rows: CalendarYearWeeks[];
+}) {
   const { i18n } = useLingui();
   const labels = getPublishingLabels(i18n);
-  // "J", "F", "M" (or 1, 2, 3) fit over a tile; a phone keeps every third.
   const monthName = new Intl.DateTimeFormat(i18n.locale, {
-    month: "narrow",
-    timeZone: "UTC",
-  });
-  const monthYearName = new Intl.DateTimeFormat(i18n.locale, {
-    year: "numeric",
     month: "short",
     timeZone: "UTC",
   });
+  const dayName = new Intl.DateTimeFormat(i18n.locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const span = (start: string, end: string) =>
+    start === end
+      ? dayName.format(utcDate(start))
+      : dayName.formatRange(utcDate(start), utcDate(end));
   return (
-    <div class="publishing-matrix" aria-hidden="true">
-      <span />
-      {(rows[0]?.months ?? []).map((month, index) => (
-        <span
-          class="publishing-matrix-month"
-          data-minor={index % 3 === 0 ? undefined : ""}
-        >
-          {monthName.format(month.date)}
-        </span>
-      ))}
-      <span />
-      {rows.map((row) => (
-        <>
-          <span class="publishing-matrix-year">{row.year}</span>
-          {row.months.map((month) =>
-            month.counted ? (
-              <span
-                class="publishing-matrix-cell"
-                data-level={String(month.level)}
-                data-label={labels.formatMonthSummary(
-                  monthYearName.format(month.date),
-                  month.posts,
-                  month.words,
-                )}
-              />
-            ) : (
-              <span class="publishing-matrix-cell" data-future="" />
-            ),
-          )}
-          <span class="publishing-matrix-total">
-            {labels.formatPosts(row.posts)}
-          </span>
-        </>
-      ))}
-    </div>
+    <CalendarFrame heatmap="weeks" style={`--columns:${columns}`}>
+      <div class="publishing-years-calendar" aria-hidden="true">
+        <span />
+        <div class="publishing-months">
+          {(rows[0]?.months ?? []).map((month, index) => (
+            <span
+              data-minor={index % 2 === 0 ? undefined : ""}
+              style={`grid-column:${month.columnStart} / ${month.columnEnd}`}
+            >
+              {monthName.format(month.date)}
+            </span>
+          ))}
+        </div>
+        {rows.map((row) => (
+          <>
+            <span class="publishing-years-label">{row.year}</span>
+            <div class="publishing-weeks">
+              {row.weeks
+                .filter((week) => week.counted)
+                .map((week) => (
+                  <span
+                    data-level={String(week.level)}
+                    data-label={labels.formatDaySummary(
+                      span(week.start, week.end),
+                      week.posts,
+                      week.words,
+                    )}
+                    style={`grid-column:${week.column}`}
+                  />
+                ))}
+            </div>
+          </>
+        ))}
+      </div>
+    </CalendarFrame>
   );
 }
 
@@ -871,7 +863,10 @@ export function PublishingContent({
             </div>
           ))}
         </dl>
-        {heatmap && <Heatmap heatmap={heatmap} />}
+        {heatmap?.kind === "year" && <Calendar halves={heatmap.halves} />}
+        {heatmap?.kind === "weeks" && (
+          <YearsCalendar columns={heatmap.columns} rows={heatmap.rows} />
+        )}
         {report.posts > 0 && (
           <>
             <Highlights report={report} />

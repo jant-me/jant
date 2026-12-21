@@ -9,9 +9,8 @@
  * Narrative flow:
  * - centered tinted cover (optional avatar, "My {year} Blog in Review" or
  *   "My Blog Stats" title, site address and period, hero word count, pill)
- * - rounded heatmap card (the year's days; for all time, every day since the
- *   first post when that is within a year, else years × months) + 2×2
- *   highlight tiles + 24h rhythm
+ * - rounded calendar card (a year's days, or all time's weeks, a row per
+ *   year) + 2×2 highlight tiles + 24h rhythm
  * - segmented format proportion bar + 2×2 legend
  * - curated top lists (collections, shared sites, most quoted)
  * - archival timeline: 12-month mirror dual-bar chart (single year) or
@@ -38,8 +37,8 @@ import {
   type PublishingYear,
 } from "../../../services/publishing.js";
 import type {
-  CalendarSegment,
-  CalendarYearRow,
+  CalendarHalf,
+  CalendarYearWeeks,
 } from "../../../lib/publishing-calendar.js";
 import { getPublishingLabels } from "./publishing-labels.js";
 
@@ -76,20 +75,20 @@ function ratioOf(value: number, peak: number): string {
 }
 
 /**
- * Days in segments, one column per week, Monday on top. Every segment takes
- * the widest one's columns, so a day is the same size in each.
+ * The year in two halves, one column per week, Monday on top. Both halves
+ * share one column count, so a day is the same size in each.
  */
-const DaySegments: FC<{
-  segments: CalendarSegment[];
+const YearHalves: FC<{
+  halves: CalendarHalf[];
   monthName: Intl.DateTimeFormat;
-}> = ({ segments, monthName }) => {
-  const columns = Math.max(0, ...segments.map((segment) => segment.columns));
+}> = ({ halves, monthName }) => {
+  const columns = Math.max(0, ...halves.map((half) => half.columns));
   return (
     <div class="share-publishing-calendar" style={`--columns:${columns}`}>
-      {segments.map((segment) => (
+      {halves.map((half) => (
         <div class="share-publishing-half">
           <div class="share-publishing-months">
-            {segment.months.map((month) => (
+            {half.months.map((month) => (
               <span
                 style={`grid-column:${month.columnStart} / ${month.columnEnd}`}
               >
@@ -98,7 +97,7 @@ const DaySegments: FC<{
             ))}
           </div>
           <div class="share-publishing-grid">
-            {segment.cells.map((cell) => (
+            {half.cells.map((cell) => (
               <span
                 data-level={cell.counted ? String(cell.level) : undefined}
                 data-future={cell.counted ? undefined : ""}
@@ -113,37 +112,36 @@ const DaySegments: FC<{
 };
 
 /**
- * All time as years × months, a row per year in small tiles, with the
- * year's post count at the end of the row. Months before the first post's
- * and after this one are left blank: not counted, never a month without
- * posts.
+ * All time as weeks: one row per year, oldest first, a whole year on one
+ * line with the same week columns as the year's calendar. A week still to
+ * come is only an outline.
  */
-const MonthMatrix: FC<{
-  rows: CalendarYearRow[];
+const YearsWeeks: FC<{
+  columns: number;
+  rows: CalendarYearWeeks[];
   monthName: Intl.DateTimeFormat;
-  formatPosts: (count: number) => string;
-}> = ({ rows, monthName, formatPosts }) => (
-  <div class="share-publishing-matrix" aria-hidden="true">
+}> = ({ columns, rows, monthName }) => (
+  <div class="share-publishing-years" style={`--columns:${columns}`}>
     <span />
-    {(rows[0]?.months ?? []).map((month) => (
-      <span class="share-publishing-matrix-month">
-        {monthName.format(month.date)}
-      </span>
-    ))}
-    <span />
+    <div class="share-publishing-months">
+      {(rows[0]?.months ?? []).map((month) => (
+        <span style={`grid-column:${month.columnStart} / ${month.columnEnd}`}>
+          {monthName.format(month.date)}
+        </span>
+      ))}
+    </div>
     {rows.map((row) => (
       <>
-        <span class="share-publishing-matrix-year">{row.year}</span>
-        {row.months.map((month) => (
-          <span
-            class="share-publishing-matrix-cell"
-            data-level={month.counted ? String(month.level) : undefined}
-            data-future={month.counted ? undefined : ""}
-          />
-        ))}
-        <span class="share-publishing-matrix-total">
-          {formatPosts(row.posts)}
-        </span>
+        <span class="share-publishing-years-label">{row.year}</span>
+        <div class="share-publishing-weeks">
+          {row.weeks.map((week) => (
+            <span
+              data-level={week.counted ? String(week.level) : undefined}
+              data-future={week.counted ? undefined : ""}
+              style={`grid-column:${week.column}`}
+            />
+          ))}
+        </div>
       </>
     ))}
   </div>
@@ -469,10 +467,6 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
     month: "short",
     timeZone: "UTC",
   });
-  const narrowMonthName = new Intl.DateTimeFormat(i18n.locale, {
-    month: "narrow",
-    timeZone: "UTC",
-  });
   const dayName = new Intl.DateTimeFormat(i18n.locale, {
     month: "short",
     day: "numeric",
@@ -646,15 +640,15 @@ export const PublishingShareCard: FC<{ card: PublishingShareCardView }> = ({
                 </span>
               </div>
 
-              {card.heatmap.kind === "months" ? (
-                <MonthMatrix
-                  rows={card.heatmap.rows}
-                  monthName={narrowMonthName}
-                  formatPosts={labels.formatPosts}
+              {card.heatmap.kind === "year" ? (
+                <YearHalves
+                  halves={card.heatmap.halves}
+                  monthName={monthName}
                 />
               ) : (
-                <DaySegments
-                  segments={card.heatmap.segments}
+                <YearsWeeks
+                  columns={card.heatmap.columns}
+                  rows={card.heatmap.rows}
                   monthName={monthName}
                 />
               )}
