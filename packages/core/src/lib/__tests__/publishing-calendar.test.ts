@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { layoutPublishingCalendar } from "../publishing-calendar.js";
+import {
+  layoutPublishingCalendar,
+  layoutPublishingHeatmap,
+  layoutPublishingYears,
+} from "../publishing-calendar.js";
 
 describe("layoutPublishingCalendar", () => {
   it("splits a regular year into two Monday-first halves with month spans", () => {
@@ -129,5 +133,105 @@ describe("layoutPublishingCalendar", () => {
     expect(fourDistinct?.cells.slice(0, 4).map((c) => c.level)).toEqual([
       1, 2, 3, 4,
     ]);
+  });
+});
+
+describe("layoutPublishingYears", () => {
+  it("lays out a row per year with the year calendar's week columns", () => {
+    // First post 2024-06-12; today 2026-03-04.
+    const rows = layoutPublishingYears(
+      [
+        { date: "2024-06-12", posts: 1, words: 10 },
+        { date: "2025-09-23", posts: 2, words: 200 },
+        { date: "2025-09-25", posts: 2, words: 112 },
+      ],
+      "2026-03-04",
+    );
+
+    expect(rows.map((row) => row.year)).toEqual([2024, 2025, 2026]);
+    // 2024 starts on a Monday and has 366 days: 53 weeks, the last one
+    // Monday and Tuesday. 2025 starts on a Wednesday: 53 weeks as well.
+    const [y2024, y2025, y2026] = rows;
+    expect(y2024?.weeks).toHaveLength(53);
+    expect(y2024?.weeks.at(-1)).toMatchObject({
+      start: "2024-12-30",
+      end: "2024-12-31",
+      column: 53,
+    });
+    expect(y2025?.weeks[0]).toMatchObject({
+      start: "2025-01-01",
+      end: "2025-01-05",
+      column: 1,
+    });
+    expect(y2025?.months[8]).toMatchObject({ columnStart: 36 });
+
+    // Weeks before the first post are weeks without posts, not uncounted.
+    expect(y2024?.weeks[0]).toMatchObject({
+      posts: 0,
+      words: 0,
+      level: 0,
+      counted: true,
+    });
+    // A week sums its days.
+    expect(
+      y2025?.weeks.find((week) => week.start === "2025-09-22"),
+    ).toMatchObject({ end: "2025-09-28", posts: 4, words: 312 });
+
+    // This week ends today; later weeks are not counted.
+    const current = y2026?.weeks.find((week) => week.start === "2026-03-02");
+    expect(current).toMatchObject({ end: "2026-03-04", counted: true });
+    const next = y2026?.weeks.find((week) => week.start === "2026-03-09");
+    expect(next).toMatchObject({ counted: false, posts: 0, level: 0 });
+    expect(y2026?.weeks).toHaveLength(53);
+  });
+
+  it("spans 54 columns for a leap year that starts on a Sunday", () => {
+    const [row] = layoutPublishingYears(
+      [{ date: "2012-03-01", posts: 1, words: 1 }],
+      "2012-12-31",
+    );
+    expect(row?.weeks).toHaveLength(54);
+    expect(row?.weeks[0]).toMatchObject({
+      start: "2012-01-01",
+      end: "2012-01-01",
+    });
+  });
+
+  it("levels weeks by percentiles of active weeks", () => {
+    const [row] = layoutPublishingYears(
+      [
+        { date: "2026-01-05", posts: 1, words: 1 },
+        { date: "2026-01-12", posts: 3, words: 1 },
+      ],
+      "2026-02-01",
+    );
+    const levels = row?.weeks
+      .filter((week) => week.counted)
+      .map((week) => week.level);
+    expect(levels?.slice(0, 4)).toEqual([0, 2, 4, 0]);
+  });
+});
+
+describe("layoutPublishingHeatmap", () => {
+  const today = "2026-03-04";
+
+  it("draws a year as its two halves", () => {
+    const heatmap = layoutPublishingHeatmap({ year: 2026, days: [], today });
+    expect(heatmap?.kind).toBe("year");
+  });
+
+  it("draws all time as weeks, whatever the span", () => {
+    for (const first of ["2026-03-01", "2025-11-20", "2019-07-01"]) {
+      const heatmap = layoutPublishingHeatmap({
+        year: null,
+        days: [{ date: first, posts: 1, words: 1 }],
+        today,
+      });
+      expect(heatmap).toMatchObject({ kind: "weeks", columns: 53 });
+    }
+  });
+
+  it("has nothing to draw for all time without posts", () => {
+    expect(layoutPublishingHeatmap({ year: null, days: [], today })).toBeNull();
   });
 });

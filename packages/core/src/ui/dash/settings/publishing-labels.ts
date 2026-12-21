@@ -214,6 +214,16 @@ export function getPublishingLabels(i18n: Translator) {
         }),
         { hour: `${String(hour).padStart(2, "0")}:00`, count },
       ),
+    formatDaySummary: (date: string, posts: number, words: number) =>
+      i18n._(
+        msg({
+          message:
+            "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}",
+          comment:
+            "@context: Tooltip on one day of the publishing calendar, or on one week of the all-time calendar; {date} is a date like Mar 14, or a date range like Sep 22 – 28, 2025",
+        }),
+        { date, posts, words },
+      ),
     formatMonthSummary: (month: string, posts: number, words: number) =>
       i18n._(
         msg({

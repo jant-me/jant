@@ -1259,28 +1259,70 @@
   }
 
   .share-publishing-legend span[data-level="1"],
-  .share-publishing-grid span[data-level="1"] {
+  .share-publishing-grid span[data-level="1"],
+  .share-publishing-weeks span[data-level="1"] {
     background: var(--share-publishing-cal-1);
   }
 
   .share-publishing-legend span[data-level="2"],
-  .share-publishing-grid span[data-level="2"] {
+  .share-publishing-grid span[data-level="2"],
+  .share-publishing-weeks span[data-level="2"] {
     background: var(--share-publishing-cal-2);
   }
 
   .share-publishing-legend span[data-level="3"],
-  .share-publishing-grid span[data-level="3"] {
+  .share-publishing-grid span[data-level="3"],
+  .share-publishing-weeks span[data-level="3"] {
     background: var(--share-publishing-cal-3);
   }
 
   .share-publishing-legend span[data-level="4"],
-  .share-publishing-grid span[data-level="4"] {
+  .share-publishing-grid span[data-level="4"],
+  .share-publishing-weeks span[data-level="4"] {
     background: var(--share-publishing-cal-4);
   }
 
-  .share-publishing-grid span[data-future] {
+  .share-publishing-grid span[data-future],
+  .share-publishing-weeks span[data-future] {
     border: 1px solid var(--share-publishing-future);
     background: none;
+  }
+
+  /* All time: a row per year, a whole year on one line, each as many
+     columns as the year's weeks (`--columns`) in the same levels as the
+     year's calendar. */
+  .share-publishing-years {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 2px;
+  }
+
+  .share-publishing-years-label {
+    font-family: var(--font-ui);
+    font-size: 11px;
+    line-height: 1;
+    font-variant-numeric: lining-nums tabular-nums;
+    white-space: nowrap;
+    color: var(--site-text-secondary);
+  }
+
+  .share-publishing-years .share-publishing-months {
+    column-gap: 1.5px;
+    margin-bottom: 3px;
+  }
+
+  .share-publishing-weeks {
+    display: grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    column-gap: 1.5px;
+  }
+
+  .share-publishing-weeks span {
+    aspect-ratio: 1;
+    border-radius: 1.5px;
+    background: var(--share-publishing-cal-0);
   }
 
   /* Four rhythm highlights as soft rounded bento tiles. */

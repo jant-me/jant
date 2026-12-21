@@ -22,6 +22,7 @@ function sampleReport(
     year: 2025,
     firstYear: 2024,
     currentYear: 2026,
+    today: "2026-03-04",
     posts: 12,
     words: 4321,
     activeDays: 9,
@@ -98,9 +99,11 @@ describe("buildPublishingShareCard", () => {
       topDomains: [{ label: "github.com", posts: 2 }],
       topQuoteAuthors: [{ label: "Paul Graham", posts: 2 }],
     });
-    expect(card.calendar).toHaveLength(2);
-    expect(card.calendar[0]?.cells).toHaveLength(181);
-    expect(card.calendar[1]?.cells).toHaveLength(184);
+    expect(card.heatmap?.kind).toBe("year");
+    const segments = card.heatmap?.kind === "year" ? card.heatmap.halves : [];
+    expect(segments).toHaveLength(2);
+    expect(segments[0]?.cells).toHaveLength(181);
+    expect(segments[1]?.cells).toHaveLength(184);
     expect(card.qrSvg).toMatch(/^<svg[^>]*viewBox=/);
   });
 
@@ -200,7 +203,7 @@ describe("buildPublishingShareCard", () => {
     );
   });
 
-  it("builds an all-time card with cross-year streaks, busiest year, and no single-year calendar", () => {
+  it("builds an all-time card with cross-year streaks, busiest year, and a row of weeks per year", () => {
     const card = buildPublishingShareCard(
       sampleReport({
         year: null,
@@ -237,7 +240,7 @@ describe("buildPublishingShareCard", () => {
       currentYear: 2026,
       asOfDate: null,
       fileName: "publishing-stats-all",
-      calendar: [],
+      heatmap: { kind: "weeks" },
       months: [],
       highlights: {
         longestStreakDays: 3,
@@ -248,6 +251,21 @@ describe("buildPublishingShareCard", () => {
       },
     });
     expect(card.years).toHaveLength(3);
+    const rows = card.heatmap?.kind === "weeks" ? card.heatmap.rows : [];
+    expect(rows.map((row) => row.year)).toEqual([2024, 2025, 2026]);
+  });
+
+  it("has no heatmap for an all-time card without posts", () => {
+    const card = buildPublishingShareCard(
+      sampleReport({ year: null, posts: 0, words: 0, days: [], months: [] }),
+      {
+        siteName: "Field Notes",
+        siteAvatar: "",
+        siteOrigin: "https://notes.example.com",
+        sitePathPrefix: "",
+      },
+    );
+    expect(card.heatmap).toBeNull();
   });
 
   it("formats share percentages and compact chart counts cleanly", () => {

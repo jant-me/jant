@@ -82,6 +82,8 @@ export interface PublishingReport extends PublishingCounts {
   year: number | null;
   firstYear: number;
   currentYear: number;
+  /** `YYYY-MM-DD` in the site's time zone: the last day the report counts. */
+  today: string;
   /** Days in the selected period with at least one post. */
   activeDays: number;
   /**
@@ -522,6 +524,7 @@ export function createPublishingService(
           year: null,
           firstYear,
           currentYear,
+          today,
           activeDays: activeDaysList.length,
           days: activeDaysList,
           formats: allFormats,
@@ -561,6 +564,7 @@ export function createPublishingService(
         year,
         firstYear,
         currentYear,
+        today,
         activeDays,
         days,
         formats: formatsByYear.get(year) ?? zeroFormats(),

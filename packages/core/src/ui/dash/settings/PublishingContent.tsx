@@ -1,6 +1,11 @@
 import { msg } from "@lingui/core/macro";
+import type { Child } from "hono/jsx";
 import { useLingui } from "../../../i18n/context.js";
-import { layoutPublishingCalendar } from "../../../lib/publishing-calendar.js";
+import {
+  layoutPublishingHeatmap,
+  type CalendarHalf,
+  type CalendarYearWeeks,
+} from "../../../lib/publishing-calendar.js";
 import {
   buildPublishingHighlights,
   formatCompactCount,
@@ -71,20 +76,51 @@ function utcDate(day: string): Date {
 }
 
 /**
+ * The calendar's figure, shared by a year's days and all time's weeks: the
+ * title and level legend above, the legend's caption below.
+ */
+function CalendarFrame({
+  heatmap,
+  style,
+  children,
+}: {
+  heatmap?: "weeks";
+  style: string;
+  children: Child;
+}) {
+  const { i18n } = useLingui();
+  const labels = getPublishingLabels(i18n);
+  return (
+    <figure class="publishing-calendar" data-heatmap={heatmap} style={style}>
+      <div class="publishing-calendar-head">
+        <span class="publishing-calendar-title">{labels.calendar}</span>
+        <span class="publishing-calendar-legend" aria-hidden="true">
+          {LEGEND_LEVELS.map((level) => (
+            <span data-level={String(level)} />
+          ))}
+        </span>
+      </div>
+      {children}
+      <figcaption>
+        {i18n._(
+          msg({
+            message: "Darker squares show more posts.",
+            comment: "@context: Publishing calendar legend",
+          }),
+        )}
+      </figcaption>
+    </figure>
+  );
+}
+
+/**
  * A year of days, one column per week, Monday at the top. The year is drawn
  * as two halves, January to June and July to December, so a phone can stack
  * them and keep each day large enough to see; wider screens set them side by
  * side.
  */
-function Calendar({
-  year,
-  days,
-}: {
-  year: number;
-  days: PublishingReport["days"];
-}) {
+function Calendar({ halves }: { halves: CalendarHalf[] }) {
   const { i18n } = useLingui();
-  const halves = layoutPublishingCalendar(year, days);
   const monthName = new Intl.DateTimeFormat(i18n.locale, {
     month: "short",
     timeZone: "UTC",
@@ -96,18 +132,9 @@ function Calendar({
   });
   const labels = getPublishingLabels(i18n);
   return (
-    <figure
-      class="publishing-calendar"
+    <CalendarFrame
       style={`--halves:${halves.map((half) => `${half.columns}fr`).join(" ")}`}
     >
-      <div class="publishing-calendar-head">
-        <span class="publishing-calendar-title">{labels.calendar}</span>
-        <span class="publishing-calendar-legend" aria-hidden="true">
-          {LEGEND_LEVELS.map((level) => (
-            <span data-level={String(level)} />
-          ))}
-        </span>
-      </div>
       <div class="publishing-halves" aria-hidden="true">
         {halves.map((half) => (
           <div style={`--columns:${half.columns}`}>
@@ -126,18 +153,10 @@ function Calendar({
                 .map((cell) => (
                   <span
                     data-level={String(cell.level)}
-                    data-label={i18n._(
-                      msg({
-                        message:
-                          "{date}: {posts, plural, one {# post} other {# posts}}, {words, plural, one {# word} other {# words}}",
-                        comment:
-                          "@context: Tooltip on one day of the publishing calendar; {date} is a date like Mar 14",
-                      }),
-                      {
-                        date: dayName.format(utcDate(cell.date)),
-                        posts: cell.posts,
-                        words: cell.words,
-                      },
+                    data-label={labels.formatDaySummary(
+                      dayName.format(utcDate(cell.date)),
+                      cell.posts,
+                      cell.words,
                     )}
                     style={`grid-row:${cell.row};grid-column:${cell.column}`}
                   />
@@ -146,15 +165,75 @@ function Calendar({
           </div>
         ))}
       </div>
-      <figcaption>
-        {i18n._(
-          msg({
-            message: "Darker squares show more posts.",
-            comment: "@context: Publishing calendar legend",
-          }),
-        )}
-      </figcaption>
-    </figure>
+    </CalendarFrame>
+  );
+}
+
+/**
+ * All time as weeks: one row per year, oldest first, each one column per
+ * week like the year's calendar, so a year reads the same in both. A whole
+ * row stays on one line, on a phone too, so every year shows at a glance.
+ * Weeks after today are not drawn.
+ */
+function YearsCalendar({
+  columns,
+  rows,
+}: {
+  columns: number;
+  rows: CalendarYearWeeks[];
+}) {
+  const { i18n } = useLingui();
+  const labels = getPublishingLabels(i18n);
+  const monthName = new Intl.DateTimeFormat(i18n.locale, {
+    month: "short",
+    timeZone: "UTC",
+  });
+  const dayName = new Intl.DateTimeFormat(i18n.locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const span = (start: string, end: string) =>
+    start === end
+      ? dayName.format(utcDate(start))
+      : dayName.formatRange(utcDate(start), utcDate(end));
+  return (
+    <CalendarFrame heatmap="weeks" style={`--columns:${columns}`}>
+      <div class="publishing-years-calendar" aria-hidden="true">
+        <span />
+        <div class="publishing-months">
+          {(rows[0]?.months ?? []).map((month, index) => (
+            <span
+              data-minor={index % 2 === 0 ? undefined : ""}
+              style={`grid-column:${month.columnStart} / ${month.columnEnd}`}
+            >
+              {monthName.format(month.date)}
+            </span>
+          ))}
+        </div>
+        {rows.map((row) => (
+          <>
+            <span class="publishing-years-label">{row.year}</span>
+            <div class="publishing-weeks">
+              {row.weeks
+                .filter((week) => week.counted)
+                .map((week) => (
+                  <span
+                    data-level={String(week.level)}
+                    data-label={labels.formatDaySummary(
+                      span(week.start, week.end),
+                      week.posts,
+                      week.words,
+                    )}
+                    style={`grid-column:${week.column}`}
+                  />
+                ))}
+            </div>
+          </>
+        ))}
+      </div>
+    </CalendarFrame>
   );
 }
 
@@ -647,6 +726,7 @@ export function PublishingContent({
         : { ...filters, year: String(report.year) },
     )}`;
   const labels = getPublishingLabels(i18n);
+  const heatmap = layoutPublishingHeatmap(report);
   const hasArchive = report.years.some((year) => year.posts > 0);
   const previous =
     report.year !== null && report.year > report.firstYear
@@ -783,8 +863,9 @@ export function PublishingContent({
             </div>
           ))}
         </dl>
-        {report.year !== null && (
-          <Calendar year={report.year} days={report.days} />
+        {heatmap?.kind === "year" && <Calendar halves={heatmap.halves} />}
+        {heatmap?.kind === "weeks" && (
+          <YearsCalendar columns={heatmap.columns} rows={heatmap.rows} />
         )}
         {report.posts > 0 && (
           <>

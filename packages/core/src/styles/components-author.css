@@ -2036,29 +2036,85 @@
     background: var(--publishing-cal-0);
   }
   .publishing-calendar-legend span[data-level="1"],
-  .publishing-grid span[data-level="1"] {
+  .publishing-grid span[data-level="1"],
+  .publishing-weeks span[data-level="1"] {
     background: var(--publishing-cal-1);
   }
   .publishing-calendar-legend span[data-level="2"],
-  .publishing-grid span[data-level="2"] {
+  .publishing-grid span[data-level="2"],
+  .publishing-weeks span[data-level="2"] {
     background: var(--publishing-cal-2);
   }
   .publishing-calendar-legend span[data-level="3"],
-  .publishing-grid span[data-level="3"] {
+  .publishing-grid span[data-level="3"],
+  .publishing-weeks span[data-level="3"] {
     background: var(--publishing-cal-3);
   }
   .publishing-calendar-legend span[data-level="4"],
-  .publishing-grid span[data-level="4"] {
+  .publishing-grid span[data-level="4"],
+  .publishing-weeks span[data-level="4"] {
     background: var(--publishing-cal-4);
   }
-  .publishing-grid span:hover {
+  /* All time: a row per year, each as many columns as the year's weeks
+     (`--columns`), so a year reads as it does in the year's calendar. A
+     whole row stays on one line at every width; the figure is the
+     container, so a phone tightens the gaps and names every other month. */
+  .publishing-calendar[data-heatmap="weeks"] {
+    container-type: inline-size;
+  }
+  .publishing-years-calendar {
+    @apply grid items-center;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.5rem;
+    row-gap: 2px;
+  }
+  .publishing-years-label {
+    @apply whitespace-nowrap tabular-nums;
+  }
+  .publishing-years-calendar .publishing-months {
+    @apply mb-0.5;
+  }
+  .publishing-weeks {
+    @apply grid;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    column-gap: 2px;
+  }
+  .publishing-weeks span {
+    aspect-ratio: 1;
+    border-radius: 2px;
+    background: var(--publishing-cal-0);
+  }
+  @container (max-width: 30rem) {
+    .publishing-years-calendar {
+      column-gap: 0.375rem;
+      row-gap: 1px;
+    }
+    .publishing-years-calendar .publishing-months,
+    .publishing-weeks {
+      column-gap: 1px;
+    }
+    .publishing-weeks span {
+      border-radius: 1px;
+    }
+    /* Every other month is named, each free to run into the next. */
+    .publishing-years-calendar .publishing-months span {
+      @apply overflow-visible;
+    }
+    .publishing-years-calendar .publishing-months span[data-minor] {
+      visibility: hidden;
+    }
+  }
+  .publishing-grid span:hover,
+  .publishing-weeks span:hover {
     outline: 1px solid var(--foreground);
   }
-  /* The hovered day replaces the legend under the grid. */
-  .publishing-calendar:has(.publishing-grid span:hover) figcaption {
+  /* The hovered day or week replaces the legend under the grid. */
+  .publishing-calendar:has(.publishing-grid span:hover) figcaption,
+  .publishing-calendar:has(.publishing-weeks span:hover) figcaption {
     visibility: hidden;
   }
-  .publishing-grid span:hover::after {
+  .publishing-grid span:hover::after,
+  .publishing-weeks span:hover::after {
     @apply absolute text-foreground tabular-nums pointer-events-none;
     right: 1rem;
     bottom: 0.875rem;
