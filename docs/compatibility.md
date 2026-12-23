@@ -33,6 +33,8 @@ No release adds a top-level path that overrides an address your content already 
 
 A major release that changes any of these documents what to update in its upgrade notes. It may deprecate the old form in a prior minor release, but is not required to.
 
+One minor release made an exception. 1.7.0 swapped the two links on a Link post's feed entry: `alternate` is now the post and `related` the external URL. The old order was a mistake that sent readers off the blog when they clicked a title, and a major release would have kept the fix from Docker sites pinned to `owenyoung/jant:1`. [Reading a Jant feed](feed-reading.md) describes how to read both.
+
 Additions ship in minor releases: new endpoints, fields, options, feed elements, settings, and new values for closed-set fields such as a post's `format` or an error's `code`. Clients should ignore unrecognized fields or elements, treat an unrecognized `format` as `note`, and handle an unrecognized error `code` by its HTTP status.
 
 Requests are equally tolerant: the HTTP API and MCP ignore unrecognized request fields and parameters, so a client written for a newer release still works against an older server unless it depends on the new field. The one exception is a Smart Collection's `selection`, where an unknown condition returns `400`, since ignoring it would match more posts than requested.

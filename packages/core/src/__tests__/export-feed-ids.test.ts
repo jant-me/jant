@@ -159,13 +159,17 @@ describe.skipIf(!hugoAvailable)("feed entry IDs on an exported site", () => {
       const exportedCustom = exportedLatest.find(
         (entry) => entry.id === `${base}${CUSTOM_PATH}`,
       );
-      expect(exportedCustom?.alternate).toBe("https://other.example/article");
+      expect(exportedCustom?.alternate).toBe(`${base}/${CUSTOM_SLUG}/`);
       const exportedFeed = await readFile(
         join(siteDir, "public", "index.xml"),
         "utf8",
       );
+      // What the Link post links to, for a reader and in the text.
       expect(exportedFeed).toContain(
-        `<link href="${base}/${CUSTOM_SLUG}/" rel="related"/>`,
+        '<link href="https://other.example/article" rel="related"/>',
+      );
+      expect(exportedFeed).toContain(
+        '<p><a href="https://other.example/article">other.example</a></p>',
       );
       expect(
         exportedLatest.find((entry) => entry.id === `${base}/${plain.slug}`)

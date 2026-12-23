@@ -20,16 +20,15 @@
   Per-entry payload mirrors `buildSinglePostContent` + `buildFeedContent`:
     - Id: `feed_id` from front matter, the id Jant's feed used; see below
     - Title: empty for quote posts, else .Title
-    - Link rel=alternate: external URL for `link` format, else permalink;
-      link-format posts also get a <link rel="related"> back to the
-      permalink
+    - Link rel=alternate: the permalink; link-format posts also get a
+      <link rel="related"> to the external URL
     - Content (CDATA):
         quote   → <blockquote cite><p>{quote}</p></blockquote>
                   + <p>— <a href=url>{source}</a></p>
         body    → Hugo-rendered .Content (stripped of <script>/<style>)
         rating  → <p>★★★★☆ 4/5</p>
-        link    → trailing <p><a href=permalink> ★ </a></p>
-        replies → <hr/> + <p><small><time>{dt}</time></small></p>
+        link    → leading <p><a href=url>{domain}</a></p>
+        replies → <hr/> + <p><small><a href=permalink><time>{dt}</time></a></small></p>
                   + inline title/link metadata + content
 
   Hugo's default RSS media-type override (`[outputFormats.RSS]`) makes this
@@ -107,7 +106,6 @@
        A post written in Hugo has no `feed_id` and takes its page URL. */ -}}
   {{- $entryId := string (.Params.feed_id | default $permalink) -}}
   {{- $isLink := and (eq $format "link") .Params.link_url -}}
-  {{- $alternate := cond $isLink (string .Params.link_url) $permalink -}}
   {{- /* Atom <title>: empty for quotes (matches main site's getAtomTitle). */ -}}
   {{- $entryTitle := cond (eq $format "quote") "" (.Title | default "") -}}
   {{- /* <published>: from `date` frontmatter (= publishedAt).
@@ -160,9 +158,9 @@
   {{- end -}}
   <entry>
     <title>{{ $entryTitle | transform.XMLEscape }}</title>
-    <link href="{{ $alternate | transform.XMLEscape }}" rel="alternate"/>
+    <link href="{{ $permalink | transform.XMLEscape }}" rel="alternate"/>
     {{- if $isLink }}
-    <link href="{{ $permalink | transform.XMLEscape }}" rel="related"/>
+    <link href="{{ (string .Params.link_url) | transform.XMLEscape }}" rel="related"/>
     {{- end }}
     {{- /* Images carry no enclosure: the content already shows them full size
          inside a link to the original, so one would only ask an attachment

@@ -158,9 +158,9 @@ interface SinglePostContentOptions {
   inline?: boolean;
   /**
    * Render only what a summary carries: the timeline's truncated body, the
-   * quoted text, the rating. Media, link previews and the ★ permalink are the
-   * post's content, and a consumer reads those from `<content>` or from the
-   * Media RSS elements.
+   * quoted text, the rating. Media, link previews and a root Link post's
+   * source line are the post's content, and a consumer reads those from
+   * `<content>`, the entry's links or the Media RSS elements.
    */
   summary?: boolean;
   /**
@@ -178,8 +178,24 @@ function renderLinkedText(text: string, href?: string): string {
 }
 
 /**
+ * The linked domain a Link post's content opens with.
+ *
+ * A reader's title link opens the post on this site, so this line is the way
+ * to the page being linked: most readers draw nothing from `rel="related"`.
+ *
+ * @param post - The post being rendered
+ * @returns A `<p>` holding the linked domain, or "" when there is no URL
+ * @example
+ * renderSourceLine(linkPost); // '<p><a href="https://example.com/a">example.com</a></p>'
+ */
+function renderSourceLine(post: PostView): string {
+  if (post.format !== "link" || !post.url) return "";
+  return `<p>${renderLinkedText(extractDisplayDomain(post.url) || post.url, post.url)}</p>`;
+}
+
+/**
  * The title and source line a reply needs, since only the entry's own root has
- * `<title>` and `link[@rel="alternate"]` to carry them.
+ * `<title>` and its links to carry them.
  *
  * Wrapped in `<header>`, which is the whole point of the element here: a
  * consumer drawing its own card takes this post's title, target and preview
@@ -187,7 +203,8 @@ function renderLinkedText(text: string, href?: string): string {
  * print it twice. Removing one named element beats matching "a leading `<p>`
  * holding a link, then an `<h2>`" — a body's own first paragraph can be
  * exactly that. The rule ends up uniform: drop any `<header>`, draw the chrome
- * from the row. A root block has none to drop and needs no special case.
+ * from the row. A root Link post's source line is wrapped the same way in
+ * `<content>`, so the rule holds there too.
  *
  * A reader that knows nothing about any of this still sees the heading, which
  * is why the markup stays in `<summary>` rather than moving to the row alone.
@@ -216,14 +233,11 @@ function collectInlineHeaderParts(
   const parts: string[] = [];
 
   if (post.format === "link") {
-    const linkUrl = post.url || "";
-    const domain = linkUrl ? extractDisplayDomain(linkUrl) || linkUrl : "";
-    if (domain) {
-      parts.push(`<p>${renderLinkedText(domain, linkUrl)}</p>`);
-    }
+    const sourceLine = renderSourceLine(post);
+    if (sourceLine) parts.push(sourceLine);
     if (post.title) {
       parts.push(
-        `<h2>${renderLinkedText(post.title, linkUrl || permalinkUrl)}</h2>`,
+        `<h2>${renderLinkedText(post.title, post.url || permalinkUrl)}</h2>`,
       );
     }
     return parts;
@@ -544,6 +558,12 @@ function buildSinglePostContent(
   if (options.inline) {
     const header = renderInlinePostHeader(post, permalinkUrl);
     if (header) parts.push(header);
+  } else if (!options.summary) {
+    // The root's title is the entry's, so its header is the source line alone.
+    // The summary goes without: it is the author's words, and a consumer
+    // drawing its own card has the target from `rel="related"`.
+    const sourceLine = renderSourceLine(post);
+    if (sourceLine) parts.push(wrapInlineHeader([sourceLine]));
   }
 
   let quoteRendered = false;
@@ -616,22 +636,13 @@ function buildSinglePostContent(
     parts.push(renderRatingHtml(post.rating));
   }
 
-  // An entry's content cannot be empty, so a post with nothing but a title or
-  // a URL falls back to its plain-text projection. A summary can be empty —
+  // An entry's content cannot be empty, so a post with nothing but a title
+  // falls back to its plain-text projection. A summary can be empty —
   // that is what "there is no shorter rendering" looks like — and must be: a
   // post carrying only attachments has no text to summarise, and the fallback
   // would put a bare `Post #<id>` where a teaser belongs.
   if (parts.length === 0 && !options.summary) {
     parts.push(`<p>${escapeXml(getFeedSummaryText(post))}</p>`);
-  }
-
-  // For link posts, append a ★ permalink back to the blog post (Daring Fireball
-  // style). A feed convention, not something the site's card shows, so it stays
-  // out of the summary.
-  if (post.format === "link" && permalinkUrl && !options.summary) {
-    parts.push(
-      `<p><a href="${escapeXml(permalinkUrl)}" title="Permalink">&nbsp;★&nbsp;</a></p>`,
-    );
   }
 
   return parts.join("\n");
@@ -1205,21 +1216,19 @@ export function defaultFeedRenderer(data: FeedData): string {
       const { post } = entry;
       const permalinkUrl = new URL(post.permalink, siteUrl).toString();
       const escapedPermalink = escapeXml(permalinkUrl);
-      // Link-format posts point <link rel="alternate"> to the original URL
-      const alternateUrl = post.format === "link" ? post.url : null;
-      const alternateLink = alternateUrl
-        ? escapeXml(alternateUrl)
-        : escapedPermalink;
       const title = getAtomTitle(post);
       // Always the post's own date. A curated feed moves `<updated>` when it
       // takes a post in, never `<published>`.
       const publishedAt = post.publishedAt;
       const updatedAt = post.feedUpdatedAt ?? post.updatedAt;
 
-      // For link posts, add a <link rel="related"> back to the blog permalink
-      const relatedLink = alternateUrl
-        ? `\n    <link href="${escapedPermalink}" rel="related"/>`
-        : "";
+      // `rel="alternate"` is the permalink on every post: the entry is the
+      // post, and a reader opens this link from the title. What a Link post
+      // links to is `rel="related"`, and the first line of its content.
+      const relatedLink =
+        post.format === "link" && post.url
+          ? `\n    <link href="${escapeXml(post.url)}" rel="related"/>`
+          : "";
 
       // One <link rel="enclosure"> per attachment the content cannot already
       // show, so podcast/offline readers can fetch it. Atom omits length when
@@ -1350,7 +1359,7 @@ export function defaultFeedRenderer(data: FeedData): string {
       return `
   <entry>
     <title>${escapeXml(title)}</title>
-    <link href="${alternateLink}" rel="alternate"/>${relatedLink}${enclosureLinks}
+    <link href="${escapedPermalink}" rel="alternate"/>${relatedLink}${enclosureLinks}
     <id>${escapedPermalink}</id>${idElement}
     <published>${publishedAt}</published>
     <updated>${updatedAt}</updated>${formatElement}${iconElement}${threadElement}${truncatedElement}${categoryElements}${thumbnailElement}${mediaContentElements}${summaryElement}

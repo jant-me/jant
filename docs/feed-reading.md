@@ -57,11 +57,11 @@ An Atom reader that ignores both extensions still gets a valid feed. Everything 
 
 | Element                  | Count | Read it for                                                                                                                                                                                   |
 | ------------------------ | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                     | 1     | The post's permalink, so it changes if the URL changes. Always the permalink — even on a Link post whose `alternate` points to an external URL                                                |
+| `id`                     | 1     | The post's permalink, so it changes if the URL changes                                                                                                                                        |
 | `jant:id`                | 1     | The post's stable ID. Unlike `id`, it survives slug changes, custom URL additions/removals, domain changes, and `SITE_PATH_PREFIX` changes — key on this to deduplicate a post                |
 | `title`                  | 1     | The post title. **Empty, not absent**, on untitled Notes and all Quotes                                                                                                                       |
-| `link[@rel="alternate"]` | 1     | Primary target: the external URL for Link posts, the permalink for everything else                                                                                                            |
-| `link[@rel="related"]`   | 0–1   | Link posts only: the post's permalink, since `alternate` points to the external URL                                                                                                           |
+| `link[@rel="alternate"]` | 1     | The post's permalink, the same address as `id`                                                                                                                                                |
+| `link[@rel="related"]`   | 0–1   | Link posts only: the external URL the post links to. Before 1.7.0, a Link post had these two the other way round; `id` is the permalink in every version                                      |
 | `link[@rel="enclosure"]` | 0–n   | Non-image attachments for plain Atom parsers. Images are omitted because `<content>` already displays them                                                                                    |
 | `published` / `updated`  | 1     | `published` is when the post was published. `updated` is the latest of publish time, edit time, latest reply in its Thread, and (in a Collection feed) when the Thread joined that Collection |
 | `jant:format`            | 1     | `note`, `link`, or `quote` — the entry's format (the root post's format in a thread). Minor releases may add formats; treat unrecognized values as `note`                                     |
@@ -128,7 +128,7 @@ A thread arrives as a single entry containing the root post and its replies, kee
 | `folded`      | 0–1   | `"true"` when omitted behind the fold; absent when rendered in `<summary>` |
 | `truncated`   | 0–1   | `"true"` when `<summary>` truncated this post's block                      |
 
-**Read reply metadata from `<jant:post>`, not from the `<entry>`.** Entry-level elements describe the root post: `<jant:format>` stays `note` even if the newest reply is a Quote, and `<title>` and `link[@rel="alternate"]` do not reflect titled or Link replies. The root also has its own `<jant:post>` row, so consumers can iterate all rows uniformly.
+**Read reply metadata from `<jant:post>`, not from the `<entry>`.** Entry-level elements describe the root post: `<jant:format>` stays `note` even if the newest reply is a Quote, and `<title>` and `link[@rel="related"]` do not reflect titled or Link replies. The root also has its own `<jant:post>` row, so consumers can iterate all rows uniformly.
 
 Each `<jant:post>` row carries metadata (links, title, timestamp, `format`, `truncated`) — never the body text, which lives in `<summary>` and `<content>`.
 
@@ -150,7 +150,7 @@ Each marker closes the preceding block and identifies its post (root included), 
 
 A post with no text emits no block and no marker. A standalone post carries no marker because `<published>` already dates it.
 
-A reply's title and a Link reply's source line sit inside a `<header>` element within its block (the root's live in `<title>` and `link[@rel="alternate"]`). Render the `<header>` as provided, or strip it and rebuild the header from the `<jant:post>` row (which also includes `thumbnail` and `icon`).
+A reply's title and a Link reply's source line sit inside a `<header>` element within its block (the root's title lives in `<title>`). Render the `<header>` as provided, or strip it and rebuild the header from the `<jant:post>` row (which also includes `thumbnail` and `icon`).
 
 **Do not split posts on `<hr/>`.** `<hr/>` appears between thread posts, but it also separates a Quote from commentary and can be written by the author in Markdown.
 

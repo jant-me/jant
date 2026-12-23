@@ -67,6 +67,12 @@ function makeFeedData(post: FeedPostView): FeedData {
   };
 }
 
+function getContent(xml: string): string | undefined {
+  return /<content type="html"><!\[CDATA\[([\s\S]*?)\]\]><\/content>/.exec(
+    xml,
+  )?.[1];
+}
+
 describe("feed renderers", () => {
   // Stamping the render time on <updated> tells every reader the feed changed
   // on every poll, which is untrue and useless for change detection.
@@ -324,7 +330,7 @@ describe("feed renderers", () => {
     expect(xml).toContain("<p>A quote worth keeping</p>");
   });
 
-  it("link posts point <link> to original URL with ★ permalink back to blog", () => {
+  it("points a link post's title at the post and opens its content with the source", () => {
     const post = makePostView({
       format: "link",
       title: "Interesting Article",
@@ -334,20 +340,36 @@ describe("feed renderers", () => {
     const data = makeFeedData(post);
 
     const xml = defaultFeedRenderer(data);
-    // Atom <link rel="alternate"> should point to external URL
+    // Readers open `alternate` from the title, so it is the post, as `<id>` is.
     expect(xml).toContain(
-      '<link href="https://external.com/article" rel="alternate"/>',
+      '<link href="https://example.com/post-1" rel="alternate"/>',
     );
-    // Atom should have <link rel="related"> back to blog
-    expect(xml).toContain(
-      '<link href="https://example.com/post-1" rel="related"/>',
-    );
-    // Atom <id> should remain the blog permalink
     expect(xml).toContain("<id>https://example.com/post-1</id>");
-    // Should contain ★ permalink
     expect(xml).toContain(
-      '<a href="https://example.com/post-1" title="Permalink">&nbsp;★&nbsp;</a>',
+      '<link href="https://external.com/article" rel="related"/>',
     );
+    // Most readers draw nothing from `related`; this line is the way there.
+    expect(getContent(xml)).toBe(
+      '<header><p><a href="https://external.com/article">external.com</a></p></header>\n<p>My thoughts on this.</p>',
+    );
+  });
+
+  it("gives a link post with no URL no source to point at", () => {
+    const xml = defaultFeedRenderer(
+      makeFeedData(
+        makePostView({
+          format: "link",
+          title: "Nowhere",
+          bodyHtml: "<p>x</p>",
+        }),
+      ),
+    );
+
+    expect(xml).toContain(
+      '<link href="https://example.com/post-1" rel="alternate"/>',
+    );
+    expect(xml).not.toContain('rel="related"');
+    expect(getContent(xml)).toBe("<p>x</p>");
   });
 
   it("renders YouTube Link previews as a linked thumbnail with a provider-aware action", () => {
@@ -396,7 +418,7 @@ describe("feed renderers", () => {
     expect(xml).not.toContain("Watch on");
   });
 
-  it("keeps the text fallback when a Link post has no preview image", () => {
+  it("shows the source of a Link post that has nothing else to show", () => {
     const post = makePostView({
       format: "link",
       title: "Text-only link",
@@ -404,11 +426,13 @@ describe("feed renderers", () => {
     });
     const xml = defaultFeedRenderer(makeFeedData(post));
 
-    expect(xml).toContain("<![CDATA[<p>Text-only link</p>");
+    expect(getContent(xml)).toBe(
+      '<header><p><a href="https://external.com/text-only">external.com</a></p></header>',
+    );
     expect(xml).not.toContain("<figure>");
   });
 
-  it("note posts still link to blog permalink without ★", () => {
+  it("note posts link to the blog permalink and nowhere else", () => {
     const post = makePostView({
       format: "note",
       title: "A thought",
@@ -418,7 +442,7 @@ describe("feed renderers", () => {
     expect(xml).toContain(
       '<link href="https://example.com/post-1" rel="alternate"/>',
     );
-    expect(xml).not.toContain("★");
+    expect(xml).not.toContain('rel="related"');
   });
 
   // A curated feed moves an entry's <updated> when it takes a post in; the
@@ -516,8 +540,10 @@ describe("feed renderers", () => {
       '<h2><a href="https://www.jant.me/test-rss-title">test rss title</a></h2>',
     );
     expect(xml).toContain("<p>rss body</p>");
-    expect(xml).toContain(
-      '<a href="https://example.com/reply-1" title="Permalink">&nbsp;★&nbsp;</a>',
+    // The way back to the reply is its dated permalink, which every post in a
+    // thread closes with.
+    expect(getContent(xml)).toContain(
+      '<a href="https://example.com/reply-1" class="u-url">',
     );
   });
 
@@ -1153,12 +1179,6 @@ describe("feed entry summary", () => {
     )?.[1];
   }
 
-  function getContent(xml: string): string | undefined {
-    return /<content type="html"><!\[CDATA\[([\s\S]*?)\]\]><\/content>/.exec(
-      xml,
-    )?.[1];
-  }
-
   it("sends a truncated summary alongside the full content", () => {
     const xml = defaultFeedRenderer(
       makeFeedData(
@@ -1233,7 +1253,7 @@ describe("feed entry summary", () => {
     expect(getSummary(xml)).toBe("<p>Almost perfect.</p>\n<p>★★★★½ 4.5/5</p>");
   });
 
-  it("leaves a link post's preview and ★ permalink out of the summary", () => {
+  it("leaves a link post's preview and source line out of the summary", () => {
     const xml = defaultFeedRenderer(
       makeFeedData(
         makePostView({
@@ -1250,7 +1270,7 @@ describe("feed entry summary", () => {
     expect(getSummary(xml)).toBe("<p>My notes.</p>");
     const content = getContent(xml);
     expect(content).toContain("youtube.jpg");
-    expect(content).toContain("★");
+    expect(content).toContain(">youtube.com</a></p></header>");
   });
 
   // Missing says exactly one thing: this post has no text.
@@ -1907,12 +1927,6 @@ describe("feed entry thread segmentation", () => {
 
   function getSummary(xml: string): string | undefined {
     return /<summary type="html"><!\[CDATA\[([\s\S]*?)\]\]><\/summary>/.exec(
-      xml,
-    )?.[1];
-  }
-
-  function getContent(xml: string): string | undefined {
-    return /<content type="html"><!\[CDATA\[([\s\S]*?)\]\]><\/content>/.exec(
       xml,
     )?.[1];
   }

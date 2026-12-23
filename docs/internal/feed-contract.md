@@ -25,8 +25,9 @@ page. The entry carries both.
 - `<content type="html">` is the **whole post page**.
 
 `<summary>` holds the timeline's body, a quote post's quotation and attribution,
-the star rating, and a thread folded the way the timeline folds it. It does not hold media, a link post's preview image, or the `★`
-permalink — those are the post's content, not a summary of it.
+the star rating, and a thread folded the way the timeline folds it. It does not hold
+media, a link post's preview image, or its source line — those are the post's
+content, not a summary of it.
 
 Inside a thread both constructs close each post's block with that post's own
 dated permalink, so several posts in one field can still be told apart. See
@@ -79,8 +80,8 @@ every poll.
 | `id`                     | 1     | **Always the post's permalink.** It moves with the address — a renamed slug, a first custom URL added or removed, a new domain, a new `SITE_PATH_PREFIX`; `jant:id` does not. It stays the permalink anyway, because changing it would make every subscriber's reader show the feed again. For the same reason an exported feed keeps the permalink Jant served, not the Hugo page's URL; see Known Limits.                           |
 | `jant:id`                | 1     | The root post's TypeID (`pst_…`), which never changes. A consumer that has to recognise the same post across a change of address keys on this, and it is what the Discover status endpoint takes. Served feed only: an exported site no longer has Jant's IDs to answer for.                                                                                                                                                          |
 | `title`                  | 1     | **Empty**, not absent, for untitled notes and every quote. A quote's attribution is not its title.                                                                                                                                                                                                                                                                                                                                    |
-| `link[@rel="alternate"]` | 1     | The external URL on a link post. The permalink otherwise.                                                                                                                                                                                                                                                                                                                                                                             |
-| `link[@rel="related"]`   | 0–1   | Link posts only: the permalink.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `link[@rel="alternate"]` | 1     | The permalink, on every post. See Link Posts.                                                                                                                                                                                                                                                                                                                                                                                         |
+| `link[@rel="related"]`   | 0–1   | Link posts only: the external URL.                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `link[@rel="enclosure"]` | 0–n   | Non-image attachments. See below.                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `published` / `updated`  | 1     | `published` is always the post's own date. `updated` takes the Thread's edits and replies, and a collection's feed adds when the collection took the post (`feedUpdatedAt`).                                                                                                                                                                                                                                                          |
 | `jant:format`            | 1     | `note`, `link`, or `quote`, for the entry — which is the root. A reply's own format is on its `<jant:post>` row. Atom has no field for it, and `<category>` would show `quote` as a tag no author typed.                                                                                                                                                                                                                              |
@@ -91,6 +92,28 @@ every poll.
 | `media:content`          | 0–n   | One per attachment, root and replies together. See below.                                                                                                                                                                                                                                                                                                                                                                             |
 | `summary`                | 0–1   | See above.                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `content`                | 1     | Never empty: a post with only a title or a URL falls back to its plain-text projection.                                                                                                                                                                                                                                                                                                                                               |
+
+## Link Posts
+
+A link post has two addresses, and the entry is about the post:
+
+- `link[@rel="alternate"]` is the permalink. A reader opens it from the title,
+  and RFC 4287 defines it as an alternate version of the entry itself.
+- `link[@rel="related"]` is the external URL.
+- `<content>` opens with the external URL's domain, linked, in a `<header>`.
+  Most readers draw nothing from `related`, so without this line the page being
+  linked could not be reached from them.
+
+Until 1.7.0 the two were the other way round, with a `★` back to the post at
+the end of the content, after Daring Fireball. A reader's list shows a bare title
+with nothing to say it leaves the blog, and NetNewsWire, where Daring Fireball
+opens on its own page, does that by checking for daringfireball.net by name.
+Daring Fireball's own JSON Feed has the permalink in `url` and the source in
+`external_url`. The site's card still sends the title to the source, because
+there a domain and an arrow say so.
+
+A consumer that has to read both generations tells the links apart by `<id>`,
+which is the permalink in each.
 
 ## Threads
 
@@ -139,7 +162,7 @@ consumer a post that is on screen.
 | `format`    | 1     | `note`, `link`, or `quote`, for this post                                                            |
 | `published` | 1     | This post's own timestamp                                                                            |
 | `title`     | 0–1   | Absent when the post has none, and on every Quote — the entry's rule for `<title>`, applied per post |
-| `url`       | 0–1   | Link posts only: where it points. The row's `link[@rel="alternate"]`                                 |
+| `url`       | 0–1   | Link posts only: where it points. The row's `link[@rel="related"]`                                   |
 | `thumbnail` | 0–1   | Link posts only: the preview image. The row's `media:thumbnail`                                      |
 | `folded`    | 0–1   | `"true"` when the fold hid this post. Absence means the summary renders it                           |
 | `truncated` | 0–1   | `"true"` when the summary cut this post's block                                                      |
@@ -159,7 +182,7 @@ the only place the posts' words appear, and this stays a table of contents.
 
 The rule exists because every entry-level field describes the **root**.
 `<jant:format>` says `note` for a thread whose newest reply is a Quote;
-`<title>` and `link[@rel="alternate"]` say nothing about a titled reply or a
+`<title>` and `link[@rel="related"]` say nothing about a titled reply or a
 Link reply. In `<content>` those show up as an `<h2>` and a `<blockquote>` —
 renderings, not declarations a consumer laying the thread out itself can read.
 
@@ -210,7 +233,8 @@ segments and the attachments join on permalinks. See below.
 ### A reply's header
 
 Only a reply carries its title and, on a Link post, its source line inside the
-text — the root's live in the entry's `<title>` and `link[@rel="alternate"]`.
+text — the root's title lives in the entry's `<title>`, and its source line is
+in `<content>` alone.
 That chrome is wrapped in `<header>`:
 
 ```xml
@@ -222,7 +246,8 @@ A reader renders it and needs to know nothing more. A consumer drawing its own
 card drops the `<header>` and redraws from the row, which carries `title`,
 `url` and `thumbnail` — the last of which the text has no way to show. Matching
 the shape instead would be guesswork: a body's own first paragraph can be a
-link. The rule comes out uniform, since a root block has no `<header>` to drop.
+link. The rule comes out uniform: a root link post's `<header>` in `<content>`
+holds its source line, and any other root block has none to drop.
 
 ## Attachments
 
