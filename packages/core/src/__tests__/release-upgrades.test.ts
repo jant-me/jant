@@ -196,7 +196,8 @@ function readSnapshotRows(sqlite: Database.Database) {
   );
 }
 
-describe("release upgrades", () => {
+// Each test migrates two databases, which a busy machine does slowly.
+describe("release upgrades", { timeout: 30_000 }, () => {
   const tempDirs: string[] = [];
 
   beforeEach(() => {

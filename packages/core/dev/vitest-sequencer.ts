@@ -6,14 +6,15 @@ const CORE_DIR = resolve(import.meta.dirname, "..");
 
 /**
  * The test files that take far longer than the rest, because they run the CLI
- * and Wrangler as processes of their own. Shards take from this list in turn,
- * so neighbours never share one.
+ * and Wrangler as processes of their own, or migrate dozens of databases.
+ * Longest first: shards take from this list in turn, so each of the longest
+ * gets a machine of its own.
  */
 const SLOW_TESTS = [
   "src/db/__tests__/migration-rehearsal.test.ts",
   "src/__tests__/release-fixtures.test.ts",
-  "src/__tests__/release-upgrades.test.ts",
   "src/db/__tests__/demo-canonical-snapshot.test.ts",
+  "src/__tests__/release-upgrades.test.ts",
 ].map((path) => {
   const file = resolve(CORE_DIR, path);
   if (!existsSync(file)) {

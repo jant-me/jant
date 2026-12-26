@@ -40,7 +40,8 @@ import { importSiteExportIntoTempSite } from "./helpers/site-export-import.js";
  */
 const SEPARATELY_WRITTEN = new Set(["0.7.0", "0.7.1"]);
 
-describe("release fixtures", () => {
+// Each test migrates a database, which a busy machine does slowly.
+describe("release fixtures", { timeout: 30_000 }, () => {
   it("has at least one release to check", () => {
     expect(RELEASES.length).toBeGreaterThan(0);
   });

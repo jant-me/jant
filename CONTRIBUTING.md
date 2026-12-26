@@ -229,7 +229,7 @@ mise run auth-reset-token # Generate password reset link (local)
 ```bash
 mise run check-ci           # Run all CI checks, one group after another
 mise run check-static       # Only the format, lint, type, copy, i18n, and generated-file checks
-mise run check-vitest       # Only the @jant/core tests; `check-vitest 1/2` runs one shard
+mise run check-vitest       # Only the @jant/core tests; `check-vitest 1/3` runs one shard
 mise run check-docker-smoke # Build the Docker image and run the Compose quick start against it
 ```
 

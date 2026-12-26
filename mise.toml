@@ -141,7 +141,7 @@ pnpm --filter create-jant test
 """
 
 [tasks.check-vitest]
-description = "Run the @jant/core tests, all of them or one shard: mise run check-vitest [1/2]"
+description = "Run the @jant/core tests, all of them or one shard: mise run check-vitest [1/3]"
 usage = 'arg "[shard]" help="Part to run, as <index>/<count> (default: every test)"'
 run = """
 # CLI snapshot tests import dist/node.js via loadNodeRuntime().

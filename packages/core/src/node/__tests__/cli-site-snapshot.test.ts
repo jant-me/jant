@@ -59,7 +59,8 @@ function useLocalSnapshotRuntime(databaseUrl: string, storagePath: string) {
   process.env.STORAGE_DRIVER = "local";
 }
 
-describe("jant site snapshot export/import", () => {
+// Each test migrates databases of its own, which a busy machine does slowly.
+describe("jant site snapshot export/import", { timeout: 30_000 }, () => {
   const tempDirs: string[] = [];
   const originalEnv = Object.fromEntries(
     NODE_CLI_ENV_KEYS.map((key) => [key, process.env[key]]),
