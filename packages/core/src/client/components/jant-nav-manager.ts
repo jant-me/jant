@@ -1723,6 +1723,27 @@ export class JantNavManager extends LitElement {
     return nothing;
   }
 
+  /** Down when the panel it opens is closed, up when it is open. */
+  #renderToggleChevron(open: boolean) {
+    return html`<svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="14"
+      height="14"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+      style="transition: transform 0.15s; ${
+        open ? "transform: rotate(180deg);" : ""
+      }"
+    >
+      <path d="m6 9 6 6 6-6" />
+    </svg>`;
+  }
+
   #renderMoreEditPanel() {
     if (!this._editingMore) return nothing;
 
@@ -1808,22 +1829,7 @@ export class JantNavManager extends LitElement {
             @click=${() => this.#toggleEdit(item)}
             aria-label=${this.labels.toggleEdit}
           >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              style="transition: transform 0.15s; ${
-                isEditing ? "transform: rotate(180deg);" : ""
-              }"
-            >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
+            ${this.#renderToggleChevron(isEditing)}
           </button>
         </div>
         ${this.#renderEditPanel(item)}
@@ -3071,12 +3077,17 @@ export class JantNavManager extends LitElement {
           </div>
           <button
             type="button"
-            class="btn-sm-ghost"
+            class=${this._editingMore ? "nav-item-toggle mr-1" : "btn-sm-ghost"}
             data-rename-more-trigger
+            aria-label=${this.labels.renameMore}
             aria-expanded=${this._editingMore ? "true" : "false"}
             @click=${this.#toggleMoreEdit}
           >
-            ${this.labels.renameMore}
+            ${
+              this._editingMore
+                ? this.#renderToggleChevron(true)
+                : this.labels.renameMore
+            }
           </button>
         </div>
         ${

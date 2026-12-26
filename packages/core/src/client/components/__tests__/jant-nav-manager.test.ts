@@ -666,6 +666,26 @@ describe("JantNavManager", () => {
     expect(heading()).toEqual(["关于", null]);
   });
 
+  it("turns Rename into a chevron that closes the field again", async () => {
+    const el = await createElement();
+    const trigger = findRenameMoreTrigger(el);
+    expect(trigger.textContent?.trim()).toBe("Rename");
+    expect(trigger.getAttribute("aria-expanded")).toBe("false");
+
+    trigger.click();
+    await el.updateComplete;
+    expect(trigger.textContent?.trim()).toBe("");
+    expect(trigger.querySelector("svg")).not.toBeNull();
+    expect(trigger.getAttribute("aria-label")).toBe("Rename");
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+    trigger.click();
+    await el.updateComplete;
+    expect(el.querySelector("#nav-more-label")).toBeNull();
+    expect(trigger.textContent?.trim()).toBe("Rename");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("closes the More name field on Escape without saving", async () => {
     const el = await createElement();
     findRenameMoreTrigger(el).click();
