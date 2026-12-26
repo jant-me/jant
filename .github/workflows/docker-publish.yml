@@ -117,8 +117,12 @@ jobs:
             org.opencontainers.image.version=${{ steps.meta.outputs.version }}
             org.opencontainers.image.revision=${{ steps.meta.outputs.revision }}
             org.opencontainers.image.licenses=AGPL-3.0-or-later
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          # CI built this commit on a native machine of each platform (Docker
+          # Smoke in ci.yml), and those layers are reused here. Without them
+          # the arm64 half builds under QEMU, which works but takes ten minutes.
+          cache-from: |
+            type=gha,scope=docker-amd64
+            type=gha,scope=docker-arm64
 
       - name: Update Docker Hub description
         uses: peter-evans/dockerhub-description@e98e4d1628a5f3be2be7c231e50981aee98723ae # v4.0.0

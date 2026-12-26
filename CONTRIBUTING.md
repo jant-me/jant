@@ -227,9 +227,13 @@ mise run auth-reset-token # Generate password reset link (local)
 ### CI
 
 ```bash
-mise run check-ci           # Run all CI checks (lint + typecheck + test + build + i18n + template)
+mise run check-ci           # Run all CI checks, one group after another
+mise run check-static       # Only the format, lint, type, copy, i18n, and generated-file checks
+mise run check-vitest       # Only the @jant/core tests; `check-vitest 1/2` runs one shard
 mise run check-docker-smoke # Build the Docker image and run the Compose quick start against it
 ```
+
+GitHub runs the groups of `check-ci` as parallel jobs (the matrix in `.github/workflows/ci.yml`), and a deploy waits for all of them. Add a new check to one of those groups; a new group also needs an entry in the matrix, and `ci-checks.test.ts` fails until it has one.
 
 ## Development Workflow
 

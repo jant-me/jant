@@ -33,8 +33,13 @@ export default defineConfig({
     // DATABASE_URL, SITE_RESOLUTION_MODE or INTERNAL_ADMIN_TOKEN would decide
     // what these tests assert, and only on their machine. An empty
     // `JANT_ENV_FILE` turns the auto-load off for the whole suite.
+    //
+    // Wrangler holds each command open for about two seconds to report usage.
+    // The tests that migrate a local D1 run it dozens of times, so that wait
+    // was most of what they took.
     env: {
       JANT_ENV_FILE: "",
+      WRANGLER_SEND_METRICS: "false",
     },
     // happy-dom fetches an iframe's page when one is attached; embed previews
     // would reach YouTube and X from the test run. No test reads a frame's

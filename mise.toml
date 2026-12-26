@@ -136,10 +136,17 @@ description = "Run all tests (typecheck + lint + vitest)"
 run = """
 mise run check-types
 mise run check-lint
+mise run check-vitest
+pnpm --filter create-jant test
+"""
+
+[tasks.check-vitest]
+description = "Run the @jant/core tests, all of them or one shard: mise run check-vitest [1/2]"
+usage = 'arg "[shard]" help="Part to run, as <index>/<count> (default: every test)"'
+run = """
 # CLI snapshot tests import dist/node.js via loadNodeRuntime().
 pnpm --filter @jant/core build:lib
-pnpm --filter @jant/core test
-pnpm --filter create-jant test
+pnpm --filter @jant/core exec vitest run ${usage_shard:+--shard="$usage_shard"}
 """
 
 [tasks.check-tests-watch]
@@ -261,31 +268,38 @@ fi
 # =============================================================================
 # CI (full gate)
 # =============================================================================
+# CI runs each group below as a job of its own, side by side (the matrix in
+# .github/workflows/ci.yml); here they run one after another. A check added to
+# a group is in both. `ci-checks.test.ts` fails when a group is in only one.
 [tasks.check-ci]
-description = "Run all CI checks (format + lint + tests + i18n + template)"
+description = "Run all CI checks (static + tests + template)"
 run = """
-# Phase 1: Static checks. Cheapest signal first, and CI has to be the real gate
-# here: the pre-commit hook formats staged files but can fail to restage the
-# result, which lands unformatted code without failing the commit.
-mise run check-format
-mise run check-lint
-mise run check-site-tables
-
-# Phase 2: Core checks
-mise run check-tests
-mise run check-copy
-mise run i18n-check
-mise run check-site-bundle
-mise run check-sqlite-rehearsal
+mise run check-static
+mise run check-vitest
 if [[ -n "${PG_SMOKE_DATABASE_URL:-}" ]]; then
   mise run check-pg-smoke
 fi
 if [[ -n "${PG_REHEARSAL_DATABASE_URL:-}" ]]; then
   mise run check-pg-rehearsal
 fi
-
-# Phase 3: Template integration
 mise run check-template
+"""
+
+[tasks.check-static]
+description = "Run the checks that need no test suite (format + lint + types + copy + i18n + generated files)"
+run = """
+# Cheapest signal first, and CI has to be the real gate for formatting: the
+# pre-commit hook formats staged files but can fail to restage the result,
+# which lands unformatted code without failing the commit.
+mise run check-format
+mise run check-lint
+mise run check-types
+mise run check-site-tables
+mise run check-copy
+mise run i18n-check
+mise run check-site-bundle
+mise run check-sqlite-rehearsal
+pnpm --filter create-jant test
 """
 
 # =============================================================================

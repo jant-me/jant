@@ -124,7 +124,7 @@ The official Docker image lives at `owenyoung/jant`.
 - Automatic publish happens after a successful package release that includes `@jant/core`
 - The pushed tags are the exact package version, such as `owenyoung/jant:0.3.38`, and `owenyoung/jant:latest`
 - From 1.0.1, a release also moves the major tag, such as `owenyoung/jant:1`, to itself. A compose file pinned to it gets every 1.x release and never a 2.0. Pre-releases and 0.x releases don't move it
-- If a release's Docker job fails, use **Re-run failed jobs** on that Release run. It builds the release commit again; the arm64 image is built only here, since CI's Docker smoke test is amd64 only, so this is the step most likely to fail first
+- If a release's Docker job fails, use **Re-run failed jobs** on that Release run. It builds the release commit again. CI's Docker smoke test has already built and run that commit on amd64 and arm64, and the job reuses those layers. If GitHub no longer has them, arm64 builds under emulation and the job takes about ten minutes instead
 - Maintainers can manually backfill or republish the current `main` version from the **Docker Publish** workflow using `workflow_dispatch`. It leaves `:latest` and the major tag alone unless you tick **push_latest**, so republishing an older version doesn't move them back
 - The workflow also syncs the Docker Hub overview from `docs/docker-hub-overview.md`
 
