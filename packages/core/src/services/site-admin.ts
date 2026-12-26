@@ -1211,6 +1211,7 @@ export function createSiteAdminService(
           timeZone: appConfig.timeZone,
           siteFooter: appConfig.siteFooter,
           showHeaderAvatar: appConfig.showHeaderAvatar,
+          navMoreLabel: appConfig.navMoreLabel,
           siteAvatarUrl: appConfig.siteAvatarUrl,
           faviconIcoBase64: allSettings[SETTINGS_KEYS.SITE_FAVICON_ICO],
           appleTouchIconStorageKey: appleTouchKey || undefined,

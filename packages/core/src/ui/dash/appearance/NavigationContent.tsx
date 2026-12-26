@@ -31,8 +31,8 @@ import {
 } from "../../shared/collection-management-labels.js";
 import {
   getNavItemDisplayLabel,
+  getNavMoreDisplayLabel,
   getSystemNavDisplayLabel,
-  NAV_MORE_LABEL,
 } from "../../shared/navigation-labels.js";
 
 // =============================================================================
@@ -46,6 +46,7 @@ export function NavigationContent({
   mainRssFeed,
   rssFeedsEnabled,
   siteName,
+  navMoreLabel = "",
   sitePathPrefix = "",
 }: {
   navItems: NavItem[];
@@ -54,6 +55,7 @@ export function NavigationContent({
   mainRssFeed: string;
   rssFeedsEnabled: boolean;
   siteName: string;
+  navMoreLabel?: string;
   sitePathPrefix?: string;
 }) {
   const { i18n } = useLingui();
@@ -75,7 +77,7 @@ export function NavigationContent({
       comment: "@context: Label for nav preview section",
     }),
   );
-  const moreLabel = i18n._(NAV_MORE_LABEL);
+  const moreLabel = getNavMoreDisplayLabel(navMoreLabel, i18n);
   const createCollectionLabel = i18n._(
     msg({
       message: "Create Collection",
@@ -430,7 +432,21 @@ export function NavigationContent({
           "@context: Section label for nav items hidden under More dropdown",
       }),
     ),
-    previewMore: moreLabel,
+    moreDefaultLabel: getNavMoreDisplayLabel("", i18n),
+    renameMore: i18n._(
+      msg({
+        message: "Rename",
+        comment:
+          "@context: Button beside the More section heading in nav settings; opens a field to rename the header's More menu",
+      }),
+    ),
+    moreOverflowHint: i18n._(
+      msg({
+        message: "Links that don't fit a narrow header also move here.",
+        comment:
+          "@context: Note under the More section heading in nav settings, shown when the section is empty but the header has enough links for the More menu to appear on narrow screens",
+      }),
+    ),
     moreEmptyHint: i18n._(
       msg({
         message: "Drag links here to show them under the More menu",
@@ -849,6 +865,7 @@ export function NavigationContent({
         collections={escapeJson(collectionsData)}
         suggested-links={escapeJson(suggestedLinksData)}
         site-name={siteName}
+        more-label={navMoreLabel}
         rss-feeds-enabled={rssFeedsEnabled || undefined}
       >
         {/* SSR fallback: static preview until JS hydrates */}

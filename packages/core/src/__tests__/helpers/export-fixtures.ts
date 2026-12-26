@@ -97,6 +97,7 @@ export function makeSiteConfig(over: Partial<SiteConfig> = {}): SiteConfig {
     timeZone: "UTC",
     siteFooter: "",
     showHeaderAvatar: false,
+    navMoreLabel: "",
     siteAvatarUrl: "",
     themeId: "paper",
     defaultThemeId: "paper",

@@ -248,6 +248,14 @@ export function ConfigEditorContent({
         }),
       ),
     },
+    NAV_MORE_LABEL: {
+      description: i18n._(
+        msg({
+          message: "Name the More menu in the public header.",
+          comment: "@context: Config Editor linked setting description",
+        }),
+      ),
+    },
     FONT_THEME: {
       description: i18n._(
         msg({

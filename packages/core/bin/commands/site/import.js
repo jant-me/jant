@@ -29,7 +29,7 @@ const parseFrontMatter = parseFrontMatterShared;
  * writes `SITE_EXPORT_FORMAT_VERSION` from `src/services/export.ts`; a test
  * keeps the two equal.
  */
-export const SUPPORTED_SITE_EXPORT_VERSION = 4;
+export const SUPPORTED_SITE_EXPORT_VERSION = 5;
 
 /**
  * Refuse an export written in a format newer than this importer reads.
@@ -902,6 +902,10 @@ async function loadSiteConfig(rootDir) {
         show_header_avatar: coerceBoolean(
           jantData.show_header_avatar ?? params.show_header_avatar,
         ),
+        nav_more_label:
+          typeof jantData.nav_more_label === "string"
+            ? jantData.nav_more_label
+            : undefined,
         noindex: coerceBoolean(jantData.noindex ?? params.noindex),
         public_api_enabled: coerceBoolean(
           jantData.public_api_enabled ?? params.public_api_enabled ?? true,
@@ -1005,6 +1009,10 @@ function buildSettingsUpdatesFromConfig(siteConfig, customCss = "") {
     THEME_MODE:
       themeMode === "light" || themeMode === "dark" ? themeMode : "auto",
     CUSTOM_CSS: customCss,
+    // Absent before format version 5: leave the site's own name for it alone.
+    ...(typeof jant.nav_more_label === "string"
+      ? { NAV_MORE_LABEL: jant.nav_more_label }
+      : {}),
     ...(typeof jant.time_zone === "string" && jant.time_zone
       ? { TIME_ZONE: jant.time_zone }
       : {}),
@@ -1031,6 +1039,7 @@ const APPEARANCE_SETTING_KEYS = new Set([
   "THEME_MODE",
   "CUSTOM_CSS",
   "SHOW_HEADER_AVATAR",
+  "NAV_MORE_LABEL",
 ]);
 
 /**

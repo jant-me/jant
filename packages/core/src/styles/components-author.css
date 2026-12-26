@@ -1311,6 +1311,11 @@
     border-top: 0.5px solid var(--site-hairline);
   }
 
+  /* No row above it to be ruled off from. */
+  .nav-item-edit-standalone {
+    border-top: 0;
+  }
+
   .nav-suggestions-list {
     @apply flex flex-col gap-2;
   }

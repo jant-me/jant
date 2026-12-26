@@ -24,7 +24,10 @@ import {
   responsiveSortableOptions,
   revertSortableDomMove,
 } from "../sortable-list.js";
-import { isFeedNavKey } from "../../types/constants.js";
+import {
+  isFeedNavKey,
+  MAX_NAV_MORE_LABEL_LENGTH,
+} from "../../types/constants.js";
 import { showConfirmDialog } from "../confirm.js";
 import { showToast } from "../toast.js";
 import { publicPath, sitePathPrefix } from "../runtime-paths.js";
@@ -54,6 +57,9 @@ import type {
   NavManagerSuggestedLink,
   SystemNavConfig,
 } from "./nav-manager-types.js";
+
+/** Links the site header never collapses; `SiteHeader` moves the rest into More. */
+const HEADER_LINKS_ALWAYS_SHOWN = 2;
 
 const SITE_HEADER_REQUEST_HEADER = "X-Jant-Site-Header";
 const INCLUDE_SITE_HEADER_RESPONSE = "include";
@@ -87,12 +93,15 @@ export class JantNavManager extends LitElement {
     collections: { type: Array },
     suggestedLinks: { type: Array, attribute: "suggested-links" },
     siteName: { type: String, attribute: "site-name" },
+    moreLabel: { type: String, attribute: "more-label" },
     rssFeedsEnabled: { type: Boolean, attribute: "rss-feeds-enabled" },
 
     _items: { state: true },
     _editingId: { state: true },
     _editLabel: { state: true },
     _editUrl: { state: true },
+    _editingMore: { state: true },
+    _editMoreLabel: { state: true },
     _togglingKeys: { state: true },
     _showLinkForm: { state: true },
     _newLinkLabel: { state: true },
@@ -132,12 +141,16 @@ export class JantNavManager extends LitElement {
   declare collections: NavManagerCollection[];
   declare suggestedLinks: NavManagerSuggestedLink[];
   declare siteName: string;
+  /** The author's name for the More menu; empty for the default. */
+  declare moreLabel: string;
   declare rssFeedsEnabled: boolean;
 
   declare _items: NavManagerItem[];
   declare _editingId: string | null;
   declare _editLabel: string;
   declare _editUrl: string;
+  declare _editingMore: boolean;
+  declare _editMoreLabel: string;
   /** Keys currently mid-request (to disable switch during toggle) */
   declare _togglingKeys: Set<SystemNavConfig["key"]>;
   declare _showLinkForm: boolean;
@@ -242,12 +255,15 @@ export class JantNavManager extends LitElement {
     this.collections = [];
     this.suggestedLinks = [];
     this.siteName = "";
+    this.moreLabel = "";
     this.rssFeedsEnabled = false;
 
     this._items = [];
     this._editingId = null;
     this._editLabel = "";
     this._editUrl = "";
+    this._editingMore = false;
+    this._editMoreLabel = "";
     this._togglingKeys = new Set();
     this._showLinkForm = false;
     this._newLinkLabel = "";
@@ -1041,6 +1057,54 @@ export class JantNavManager extends LitElement {
     }
   }
 
+  #toggleMoreEdit = async () => {
+    if (this._editingMore) {
+      this.#closeMoreEdit();
+      return;
+    }
+    this._editMoreLabel = this.moreLabel;
+    this._editingMore = true;
+    await this.updateComplete;
+    this.querySelector<HTMLInputElement>("#nav-more-label")?.focus();
+  };
+
+  #closeMoreEdit() {
+    this._editingMore = false;
+    this.querySelector<HTMLElement>("[data-rename-more-trigger]")?.focus();
+  }
+
+  #handleMoreEditKeydown = (event: KeyboardEvent) => {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void this.#handleMoreUpdate();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      this.#closeMoreEdit();
+    }
+  };
+
+  async #handleMoreUpdate() {
+    try {
+      const res = await fetch("/api/settings", {
+        method: "PUT",
+        headers: this.#jsonMutationHeaders(),
+        body: JSON.stringify({ NAV_MORE_LABEL: this._editMoreLabel.trim() }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+      const response = (await res.json()) as NavManagerMutationResponse<{
+        settings: { NAV_MORE_LABEL: string };
+      }>;
+      this.moreLabel = response.settings.NAV_MORE_LABEL;
+      this.#closeMoreEdit();
+      applySiteHeaderHtml(response.headerHtml);
+    } catch {
+      showToast(this.labels.saveFailed, "error");
+    }
+  }
+
   async #handleDelete(item: NavManagerItem) {
     const message =
       item.type === "collection"
@@ -1425,7 +1489,7 @@ export class JantNavManager extends LitElement {
                           }
                           @click=${this.#togglePreviewMore}
                         >
-                          ${this.labels.previewMore}
+                          ${this.moreLabel || this.labels.moreDefaultLabel}
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
                             width="12"
@@ -1657,6 +1721,44 @@ export class JantNavManager extends LitElement {
     }
 
     return nothing;
+  }
+
+  #renderMoreEditPanel() {
+    if (!this._editingMore) return nothing;
+
+    // The same field and rule as a built-in link: empty means the default.
+    return html`
+      <div class="nav-item nav-item-editing mb-3">
+        <div class="nav-item-edit nav-item-edit-standalone">
+          <div class="field">
+            <label class="label" for="nav-more-label"
+              >${this.labels.label}</label
+            >
+            <input
+              id="nav-more-label"
+              type="text"
+              class="input"
+              maxlength=${MAX_NAV_MORE_LABEL_LENGTH}
+              placeholder=${this.labels.moreDefaultLabel}
+              .value=${this._editMoreLabel}
+              @input=${(e: Event) => {
+                this._editMoreLabel = (e.target as HTMLInputElement).value;
+              }}
+              @keydown=${this.#handleMoreEditKeydown}
+            />
+          </div>
+          <div class="flex items-center justify-end">
+            <button
+              type="button"
+              class="btn-sm"
+              @click=${() => this.#handleMoreUpdate()}
+            >
+              ${this.labels.save}
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
   }
 
   #renderItem(item: NavManagerItem) {
@@ -2952,7 +3054,27 @@ export class JantNavManager extends LitElement {
       </section>
 
       <section class="mt-8">
-        <h2 class="text-lg font-semibold mb-3">${this.labels.moreSection}</h2>
+        <div class="flex items-center justify-between gap-3 mb-3">
+          <h2 class="text-lg font-semibold">${this.labels.moreSection}</h2>
+          <button
+            type="button"
+            class="btn-sm-ghost"
+            data-rename-more-trigger
+            aria-expanded=${this._editingMore ? "true" : "false"}
+            @click=${this.#toggleMoreEdit}
+          >
+            ${this.labels.renameMore}
+          </button>
+        </div>
+        ${
+          this.#moreItems.length === 0 &&
+          this.#previewHeaderItems.length > HEADER_LINKS_ALWAYS_SHOWN
+            ? html`<p class="text-sm text-muted-foreground mb-3">
+                ${this.labels.moreOverflowHint}
+              </p>`
+            : nothing
+        }
+        ${this.#renderMoreEditPanel()}
         <div id="nav-items-more" class="nav-items-list nav-items-list-drop">
           ${
             this.#moreItems.length > 0

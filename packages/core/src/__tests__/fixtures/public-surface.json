@@ -321,6 +321,7 @@
         "false",
         "true"
       ],
+      "NAV_MORE_LABEL": [],
       "NOINDEX": [
         "false",
         "true"
@@ -417,6 +418,7 @@
       "nav.system_key",
       "nav.type",
       "nav.url",
+      "nav_more_label",
       "noindex",
       "public_api_enabled",
       "rss_feeds_enabled",

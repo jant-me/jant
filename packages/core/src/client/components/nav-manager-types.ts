@@ -185,11 +185,15 @@ export interface NavManagerLabels {
   headerSection: string;
   moreSection: string;
   /**
-   * Label on the preview's overflow button. Mirrors the real site header, so it
-   * comes from the public nav catalog (untranslated) rather than `moreSection`,
-   * which is the translated settings section heading.
+   * What the header's More button says until the author names it. Comes from
+   * the public nav catalog (untranslated) rather than `moreSection`, which is
+   * the translated settings section heading.
    */
-  previewMore: string;
+  moreDefaultLabel: string;
+  /** Button that opens the field naming the More menu. */
+  renameMore: string;
+  /** Why the More menu still matters while its section is empty. */
+  moreOverflowHint: string;
   moreEmptyHint: string;
   placementSaved: string;
   cancel: string;

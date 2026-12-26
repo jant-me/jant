@@ -1836,6 +1836,11 @@ msgstr "Links"
 msgid "Links straight to /feed — the raw Atom file, currently your {feed} feed. Best for readers who already use a feed reader."
 msgstr "Links straight to /feed — the raw Atom file, currently your {feed} feed. Best for readers who already use a feed reader."
 
+#. @context: Note under the More section heading in nav settings, shown when the section is empty but the header has enough links for the More menu to appear on narrow screens
+#: src/ui/dash/appearance/NavigationContent.tsx
+msgid "Links that don't fit a narrow header also move here."
+msgstr "Links that don't fit a narrow header also move here."
+
 #. @context: Description for the Subscribe system navigation toggle. Pairs with the RSS toggle's description.
 #: src/ui/dash/appearance/system-nav-descriptions.ts
 msgid "Links to /subscribe, a page listing your feeds with copy buttons. Best for readers who don't already use one."
@@ -2017,6 +2022,11 @@ msgstr "My Collection"
 #: src/routes/dash/settings.tsx
 msgid "Name prefilled as {name}. The list refreshes when you return."
 msgstr "Name prefilled as {name}. The list refreshes when you return."
+
+#. @context: Config Editor linked setting description
+#: src/ui/dash/settings/ConfigEditorContent.tsx
+msgid "Name the More menu in the public header."
+msgstr "Name the More menu in the public header."
 
 #. @context: Settings item description for general
 #: src/ui/dash/settings/SettingsRootContent.tsx
@@ -2591,6 +2601,11 @@ msgstr "Remove this collection from navigation? The collection itself won't be d
 #: src/ui/dash/appearance/NavigationContent.tsx
 msgid "Remove this page from navigation? The page itself won't be deleted."
 msgstr "Remove this page from navigation? The page itself won't be deleted."
+
+#. @context: Button beside the More section heading in nav settings; opens a field to rename the header's More menu
+#: src/ui/dash/appearance/NavigationContent.tsx
+msgid "Rename"
+msgstr "Rename"
 
 #. @context: GitHub sync picker — repo dropdown label
 #. @context: Label for GitHub repository input on GitHub Sync settings

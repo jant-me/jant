@@ -22,7 +22,7 @@ import { ComposeDialog } from "../compose/ComposeDialog.js";
 import { ComposePrompt } from "../compose/ComposePrompt.js";
 import {
   getNavItemDisplayLabel,
-  NAV_MORE_LABEL,
+  getNavMoreDisplayLabel,
 } from "../shared/navigation-labels.js";
 import { HomePageBranding } from "../shared/HomePageBranding.js";
 
@@ -134,6 +134,8 @@ export interface SiteHeaderProps {
   basePath?: string;
   siteAvatarThumbUrl?: string;
   showHeaderAvatar?: boolean;
+  /** The author's name for the More menu; empty for the default. */
+  navMoreLabel?: string;
   /** Languages this site publishes in. Empty on a single-language site. */
   languageSwitcher?: LanguageSwitcherOption[];
 }
@@ -168,6 +170,7 @@ export const SiteHeader: FC<SiteHeaderProps> = ({
   basePath = sitePathPrefix,
   siteAvatarThumbUrl,
   showHeaderAvatar,
+  navMoreLabel,
   languageSwitcher = [],
 }) => {
   const { i18n } = useLingui();
@@ -198,7 +201,7 @@ export const SiteHeader: FC<SiteHeaderProps> = ({
       comment: "@context: Close drawer button label",
     }),
   );
-  const moreLabel = i18n._(NAV_MORE_LABEL);
+  const moreLabel = getNavMoreDisplayLabel(navMoreLabel, i18n);
 
   // The switcher is a "take me to this language's site" control, so it names
   // each language in that language — a reader looking for their own language
@@ -641,6 +644,7 @@ export const SiteLayout: FC<PropsWithChildren<SiteLayoutProps>> = ({
   collections,
   siteAvatarThumbUrl,
   showHeaderAvatar,
+  navMoreLabel,
   siteDescriptionHtml,
   siteFooterHtml,
   showHomeBranding = false,
@@ -697,6 +701,7 @@ export const SiteLayout: FC<PropsWithChildren<SiteLayoutProps>> = ({
           basePath={basePath}
           siteAvatarThumbUrl={siteAvatarThumbUrl}
           showHeaderAvatar={showHeaderAvatar}
+          navMoreLabel={navMoreLabel}
           languageSwitcher={languageSwitcher}
         />
       )}

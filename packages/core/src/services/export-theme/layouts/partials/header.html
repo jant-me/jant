@@ -4,6 +4,9 @@
 {{- $avatarUrl := "" -}}
 {{- with $jant -}}{{- with .site_avatar_url -}}{{- $avatarUrl = . -}}{{- end -}}{{- end -}}
 
+{{- $moreLabel := "More" -}}
+{{- with $jant -}}{{- with .nav_more_label -}}{{- $moreLabel = . -}}{{- end -}}{{- end -}}
+
 {{- /* Split nav items by placement: "header" (inline) vs "more" (supplemental dropdown).
      `settings` is exported for an import back into Jant; the static site has no page for it. */ -}}
 {{- $headerItems := slice -}}
@@ -67,7 +70,7 @@
           {{- if $showMoreMenu -}}
             <div class="{{ $moreWrapClass }}">
               <button type="button" class="site-header-more-btn" aria-haspopup="menu" aria-expanded="false">
-                More
+                {{ $moreLabel }}
                 <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
               </button>
               <div class="site-header-more-popover" aria-hidden="true">

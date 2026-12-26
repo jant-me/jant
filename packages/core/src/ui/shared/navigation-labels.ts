@@ -76,13 +76,24 @@ const BUILTIN_NAV_LABELS = {
 } as const;
 
 /**
- * Shared message descriptor for the nav "More" dropdown button. Re-exported
- * so the real site header (public) and the nav preview inside settings resolve
- * to the same Lingui hash in the public catalog — the preview would otherwise
- * produce a colliding hash in the settings catalog and leak a translation
- * back onto the real header.
+ * The text on the header's More button.
+ *
+ * The site header and the preview in navigation settings both read it from
+ * here, so the preview shows what readers see. The author's own name wins; an
+ * empty one means the built-in default, as with a nav item's label.
+ *
+ * @param label - The stored `NAV_MORE_LABEL` value
+ * @param i18n - Translator for the default
+ * @returns Label to render
+ * @example
+ * getNavMoreDisplayLabel("", i18n); // "More"
  */
-export const NAV_MORE_LABEL = BUILTIN_NAV_LABELS.more;
+export function getNavMoreDisplayLabel(
+  label: string | undefined,
+  i18n: Translator,
+): string {
+  return label || i18n._(BUILTIN_NAV_LABELS.more);
+}
 
 /**
  * The default label for every system nav entry.

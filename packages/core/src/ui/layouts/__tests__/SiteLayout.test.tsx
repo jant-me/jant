@@ -57,6 +57,25 @@ function renderLayout(props: Partial<SiteLayoutProps> = {}): string {
 }
 
 describe("SiteHeader", () => {
+  it("shows the author's name for the More menu, and the default without one", () => {
+    const links = [
+      {
+        id: "nav-1",
+        type: "link" as const,
+        label: "Docs",
+        url: "/docs",
+        placement: "more" as const,
+      },
+    ] as Parameters<typeof SiteHeader>[0]["links"];
+    const moreText = (html: string) =>
+      /id="site-nav-more-trigger"[^>]*>([^<]*)</.exec(html)?.[1]?.trim();
+
+    expect(moreText(renderHeader({ links, navMoreLabel: "更多" }))).toBe(
+      "更多",
+    );
+    expect(moreText(renderHeader({ links, navMoreLabel: "" }))).toBe("More");
+  });
+
   it("keeps the logo and search inside a language view", () => {
     const html = renderHeader({ basePath: "/ja", currentPath: "/ja" });
 

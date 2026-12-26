@@ -120,7 +120,7 @@ import {
  * importing the export and silently dropping what it doesn't know.
  * `export-format-version.test.ts` freezes the fields each version reads.
  */
-export const SITE_EXPORT_FORMAT_VERSION = 4;
+export const SITE_EXPORT_FORMAT_VERSION = 5;
 
 /** A file of the exported Hugo site whose text or bytes the export holds. */
 export interface ExportContentFile {
@@ -213,6 +213,8 @@ export interface SiteConfig {
   timeZone: string;
   siteFooter: string;
   showHeaderAvatar: boolean;
+  /** The author's name for the header's More menu; empty for the default. */
+  navMoreLabel: string;
   siteAvatarUrl: string;
   faviconIcoBase64?: string;
   appleTouchIconStorageKey?: string;
@@ -2026,6 +2028,7 @@ function buildJantDataToml(
     `rss_feeds_enabled = ${config.rssFeedsEnabled}`,
     `show_jant_branding_on_home = ${config.showJantBrandingOnHome}`,
     `show_header_avatar = ${config.showHeaderAvatar}`,
+    `nav_more_label = "${escapeTomlString(config.navMoreLabel)}"`,
     `noindex = ${config.noindex}`,
     `site_avatar_mode = "${config.siteAvatarUrl ? "custom" : "none"}"`,
     `favicon_mode = "${iconAssets.faviconMode}"`,

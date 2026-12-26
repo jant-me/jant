@@ -37,6 +37,8 @@ export interface NavigationData {
   /** Header/drawer mark, already sized down — not the canonical asset. */
   siteAvatarThumbUrl?: string;
   showHeaderAvatar?: boolean;
+  /** The author's name for the header's More menu; empty for the default. */
+  navMoreLabel?: string;
   siteFooterHtml?: string;
 }
 
@@ -208,6 +210,7 @@ export async function getNavigationData(
     collections,
     siteAvatarThumbUrl,
     showHeaderAvatar: showHeaderAvatar && !!siteAvatarThumbUrl,
+    navMoreLabel: appConfig.navMoreLabel,
     siteFooterHtml,
   };
 }

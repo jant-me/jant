@@ -2502,14 +2502,15 @@ Notes:
 
 Each has its own screen under Settings rather than a Config Editor row. `PUT /api/settings` checks a value the way that screen would.
 
-| Key                  | Meaning                                          | Example value            |
-| -------------------- | ------------------------------------------------ | ------------------------ |
-| `THEME`              | Color theme ID; `""` follows `DEFAULT_THEME`     | `"paper"`                |
-| `FONT_THEME`         | Font theme ID; `""` follows `DEFAULT_FONT_THEME` | `"literary"`             |
-| `THEME_MODE`         | `auto`, `light`, or `dark`                       | `"dark"`                 |
-| `CODE_THEME`         | `github` (default), `solarized`, or `monochrome` | `"solarized"`            |
-| `CUSTOM_CSS`         | Custom CSS, trimmed; locked on the demo site     | `"body { color: red; }"` |
-| `SHOW_HEADER_AVATAR` | Avatar in the site header, `"true"` or `"false"` | `"true"`                 |
+| Key                  | Meaning                                                                 | Example value            |
+| -------------------- | ----------------------------------------------------------------------- | ------------------------ |
+| `THEME`              | Color theme ID; `""` follows `DEFAULT_THEME`                            | `"paper"`                |
+| `FONT_THEME`         | Font theme ID; `""` follows `DEFAULT_FONT_THEME`                        | `"literary"`             |
+| `THEME_MODE`         | `auto`, `light`, or `dark`                                              | `"dark"`                 |
+| `CODE_THEME`         | `github` (default), `solarized`, or `monochrome`                        | `"solarized"`            |
+| `CUSTOM_CSS`         | Custom CSS, trimmed; locked on the demo site                            | `"body { color: red; }"` |
+| `SHOW_HEADER_AVATAR` | Avatar in the site header, `"true"` or `"false"`                        | `"true"`                 |
+| `NAV_MORE_LABEL`     | Name of the header's More menu, up to 100 characters; `""` shows `More` | `"更多"`                 |
 
 An unknown theme ID returns `400`.
 
@@ -2548,6 +2549,7 @@ Response:
     "CODE_THEME": "github",
     "CUSTOM_CSS": "",
     "SHOW_HEADER_AVATAR": "false",
+    "NAV_MORE_LABEL": "",
     "MULTILINGUAL_ENABLED": "false",
     "ADDITIONAL_LANGUAGES": ""
   }
@@ -2652,7 +2654,7 @@ Auth: `Session or token`
 
 Removes the database override for one resettable Config Editor setting. This
 includes directly editable values and the safe scalar linked settings `THEME`,
-`FONT_THEME`, `THEME_MODE`, and `SHOW_HEADER_AVATAR`.
+`FONT_THEME`, `THEME_MODE`, `SHOW_HEADER_AVATAR`, and `NAV_MORE_LABEL`.
 
 The successful response is what `GET /api/settings` returns, with the value the
 setting falls back to:

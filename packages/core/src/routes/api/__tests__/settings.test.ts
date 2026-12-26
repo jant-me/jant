@@ -17,6 +17,36 @@ describe("Settings API Routes", () => {
     vi.useRealTimers();
   });
 
+  it("renames the More menu and returns a header that already shows it", async () => {
+    const { app, services } = createTestApp({ authenticated: true });
+    app.route("/api/settings", settingsApiRoutes);
+    await services.navItems.create({
+      type: "link",
+      label: "Docs",
+      url: "/docs",
+      placement: "more",
+    });
+    const put = (value: string) =>
+      app.request("/api/settings", {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Jant-Site-Header": "include",
+        },
+        body: JSON.stringify({ NAV_MORE_LABEL: value }),
+      });
+
+    const body = await (await put(" 更多 ")).json();
+    expect(body.settings.NAV_MORE_LABEL).toBe("更多");
+    expect(body.headerHtml).toContain("更多");
+
+    const cleared = await (await put("")).json();
+    expect(cleared.settings.NAV_MORE_LABEL).toBe("");
+    expect(cleared.headerHtml).not.toContain("更多");
+
+    expect((await put("x".repeat(101))).status).toBe(400);
+  });
+
   describe("GET /api/settings", () => {
     it("returns 401 when not authenticated", async () => {
       const { app } = createTestApp({ authenticated: false });

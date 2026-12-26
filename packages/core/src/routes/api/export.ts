@@ -33,6 +33,7 @@ exportApiRoutes.post("/hugo", requireAuthApi(), async (c) => {
       timeZone: appConfig.timeZone,
       siteFooter: appConfig.siteFooter,
       showHeaderAvatar: appConfig.showHeaderAvatar,
+      navMoreLabel: appConfig.navMoreLabel,
       siteAvatarUrl: appConfig.siteAvatarUrl,
       faviconIcoBase64: allSettings["SITE_FAVICON_ICO"] ?? undefined,
       appleTouchIconStorageKey: appleTouchKey || undefined,

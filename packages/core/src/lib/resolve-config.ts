@@ -427,6 +427,7 @@ export function resolveConfig(
     // Site appearance (DB internal)
     siteAvatar,
     showHeaderAvatar: allSettings["SHOW_HEADER_AVATAR"] === "true",
+    navMoreLabel: (allSettings["NAV_MORE_LABEL"] ?? "").trim(),
     siteAvatarUrl,
     siteAvatarThumbUrl,
     faviconVersion: allSettings["SITE_FAVICON_VERSION"] ?? "",

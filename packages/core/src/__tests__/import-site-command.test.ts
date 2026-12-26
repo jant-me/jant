@@ -193,6 +193,10 @@ describe("Hugo import CLI helpers", () => {
       PUBLIC_API_ENABLED: "false",
       RSS_FEEDS_ENABLED: "false",
     });
+    // Written before the name existed: say nothing rather than clear it.
+    expect(buildSettingsUpdatesFromConfig(siteConfig)).not.toHaveProperty(
+      "NAV_MORE_LABEL",
+    );
     expect(siteConfig.extra.jant).not.toHaveProperty("home_default_view");
     expect(siteConfig.extra.jant.nav_exported).toBe(true);
     expect(siteConfig.extra.jant.nav).toHaveLength(1);
@@ -242,6 +246,7 @@ describe("Hugo import CLI helpers", () => {
           'site_language = "en"',
           `show_jant_branding_on_home = ${flag}`,
           `show_header_avatar = ${flag}`,
+          'nav_more_label = "更多"',
           `noindex = ${flag}`,
           `public_api_enabled = ${flag}`,
           `rss_feeds_enabled = ${flag}`,
@@ -259,6 +264,7 @@ describe("Hugo import CLI helpers", () => {
 
       const siteConfig = await loadSiteConfig(tempDir);
       expect(buildSettingsUpdatesFromConfig(siteConfig)).toMatchObject({
+        NAV_MORE_LABEL: "更多",
         TIME_ZONE: "Asia/Shanghai",
         MAIN_RSS_FEED: "latest",
         ADDITIONAL_LANGUAGES: "ja",

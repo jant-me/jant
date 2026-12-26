@@ -339,6 +339,8 @@ export interface SiteLayoutProps {
   collections?: Collection[];
   siteAvatarThumbUrl?: string;
   showHeaderAvatar?: boolean;
+  /** The author's name for the header's More menu; empty for the default. */
+  navMoreLabel?: string;
   siteDescriptionHtml?: string;
   siteFooterHtml?: string;
   showHomeBranding?: boolean;

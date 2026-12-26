@@ -191,6 +191,7 @@ export function renderPublicPage(c: Context, options: RenderPublicPageOptions) {
     collections: navData.collections,
     siteAvatarThumbUrl: navData.siteAvatarThumbUrl,
     showHeaderAvatar: navData.showHeaderAvatar,
+    navMoreLabel: navData.navMoreLabel,
     siteDescriptionHtml: navData.siteDescriptionHtml,
     siteFooterHtml: navData.siteFooterHtml,
     showHomeBranding,

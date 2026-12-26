@@ -16,6 +16,8 @@ import {
   ExternalServiceError,
   ValidationError,
 } from "../../lib/errors.js";
+import { resolveConfig } from "../../lib/resolve-config.js";
+import { withSiteHeaderHtml } from "../../lib/site-header-fragment.js";
 import { requireStorage } from "../../lib/storage.js";
 import { FormFileSchema } from "../../lib/schemas.js";
 import { syncHostedControlPlaneSiteAvatar } from "../../lib/hosted-control-plane-sync.js";
@@ -70,15 +72,22 @@ settingsApiRoutes.put(
 
     // Return updated state
     const allSettings = await c.var.services.settings.getAll();
-
-    return c.json({
+    const body = {
       settings: buildApiSettingsResponse(
         allSettings,
         c.var.appConfig.demoMode,
         c.env,
       ),
       ...(rejectedKeys.length > 0 && { rejectedKeys }),
-    });
+    };
+
+    // The header is drawn from the request's config, which was resolved before
+    // the write above.
+    c.set(
+      "appConfig",
+      resolveConfig(c.env, allSettings, { siteUrl: c.var.appConfig.siteUrl }),
+    );
+    return c.json(await withSiteHeaderHtml(c, body));
   },
 );
 

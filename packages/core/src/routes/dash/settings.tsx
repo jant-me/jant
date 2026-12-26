@@ -1628,6 +1628,7 @@ settingsRoutes.get("/navigation", async (c) => {
           mainRssFeed={c.var.appConfig.mainRssFeed}
           rssFeedsEnabled={c.var.appConfig.rssFeedsEnabled}
           siteName={navData.siteName}
+          navMoreLabel={c.var.appConfig.navMoreLabel}
           sitePathPrefix={c.var.appConfig.sitePathPrefix}
         />
       </>

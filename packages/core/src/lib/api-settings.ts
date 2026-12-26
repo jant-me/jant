@@ -17,6 +17,7 @@ import { getTimeZoneOptions } from "./timezones.js";
 import { getAvailableThemes } from "./theme.js";
 import { BUILTIN_FONT_THEMES } from "../ui/font-themes.js";
 import { THEME_MODES } from "../types/config.js";
+import { MAX_NAV_MORE_LABEL_LENGTH } from "../types/constants.js";
 import { ValidationError } from "./errors.js";
 import { codeThemeSchema, resolveCodeTheme } from "./code-theme.js";
 
@@ -266,6 +267,7 @@ export const appearanceSettingKeys = [
   "CODE_THEME",
   "CUSTOM_CSS",
   "SHOW_HEADER_AVATAR",
+  "NAV_MORE_LABEL",
 ] as const satisfies readonly ConfigKey[];
 type AppearanceSettingKey = (typeof appearanceSettingKeys)[number];
 
@@ -313,6 +315,7 @@ function readScreenSetting(
     case "MULTILINGUAL_ENABLED":
       return String(stored === "true");
     case "CUSTOM_CSS":
+    case "NAV_MORE_LABEL":
     case "ADDITIONAL_LANGUAGES":
       return stored;
   }
@@ -374,6 +377,13 @@ export function normalizeAppearanceSettingValue(
       }
       return trimmed;
     case "CUSTOM_CSS":
+      return trimmed;
+    case "NAV_MORE_LABEL":
+      if (trimmed.length > MAX_NAV_MORE_LABEL_LENGTH) {
+        throw new ValidationError(
+          `NAV_MORE_LABEL must be at most ${MAX_NAV_MORE_LABEL_LENGTH} characters.`,
+        );
+      }
       return trimmed;
   }
 }

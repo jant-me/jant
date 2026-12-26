@@ -395,6 +395,20 @@ export const CONFIG_FIELDS = {
       resettable: true,
     },
   },
+  // The author's name for the header's More menu. Empty means the built-in
+  // "More", the same rule an empty nav item label follows.
+  NAV_MORE_LABEL: {
+    defaultValue: "",
+    envOnly: false,
+    internal: true,
+    configEditorLink: {
+      type: "string",
+      settingsPath: "/settings/navigation",
+      display: "value",
+      fallbackValue: "More",
+      resettable: true,
+    },
+  },
   SITE_FAVICON_ICO: {
     defaultValue: "",
     envOnly: false,
@@ -927,6 +941,8 @@ export interface AppConfig {
   // Site appearance (DB internal)
   siteAvatar: string;
   showHeaderAvatar: boolean;
+  /** The author's name for the header's More menu; empty for the default. */
+  navMoreLabel: string;
   /** Derived: getMediaUrl(siteAvatar, publicUrl) — full resolution, for the
    *  social card, the settings editor, and anything that syncs the canonical
    *  asset. */

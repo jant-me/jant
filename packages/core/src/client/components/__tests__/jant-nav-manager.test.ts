@@ -129,7 +129,9 @@ const labels: NavManagerLabels = {
   back: "Back",
   headerSection: "Header",
   moreSection: "More",
-  previewMore: "More",
+  moreDefaultLabel: "More",
+  renameMore: "Rename",
+  moreOverflowHint: "Links that don't fit a narrow header also move here.",
   moreEmptyHint: "Move links here to hide them under More.",
   placementSaved: "Navigation placement updated.",
   cancel: "Cancel",
@@ -235,6 +237,13 @@ function requireElement<T>(value: T | null, message: string): T {
   }
 
   return value;
+}
+
+function findRenameMoreTrigger(el: HTMLElement): HTMLButtonElement {
+  return requireElement(
+    el.querySelector<HTMLButtonElement>("[data-rename-more-trigger]"),
+    "expected the Rename button",
+  );
 }
 
 function findButton(
@@ -561,19 +570,98 @@ describe("JantNavManager", () => {
 
   it("labels the preview overflow button with the site header's own wording", async () => {
     const el = await createElement();
-    el.labels = { ...labels, moreSection: "Overflow", previewMore: "More" };
+    el.labels = { ...labels, moreSection: "Overflow" };
     await el.updateComplete;
 
     const trigger = requireElement(
       el.querySelector<HTMLElement>("[data-preview-more-trigger]"),
       "expected preview more trigger",
     );
-    const sectionHeading = Array.from(el.querySelectorAll("section > h2")).map(
+    const sectionHeading = Array.from(el.querySelectorAll("section h2")).map(
       (heading) => heading.textContent?.trim(),
     );
 
     expect(trigger.textContent?.trim()).toBe("More");
     expect(sectionHeading).toContain("Overflow");
+  });
+
+  it("renames the More menu and updates the preview and the site header", async () => {
+    installCurrentHeaderFragment();
+    const el = await createElement();
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          settings: { NAV_MORE_LABEL: "更多" },
+          headerHtml: renderHeaderFragment("New"),
+        }),
+        { status: 200 },
+      ),
+    );
+
+    findRenameMoreTrigger(el).click();
+    await el.updateComplete;
+    const input = requireElement(
+      el.querySelector<HTMLInputElement>("#nav-more-label"),
+      "expected the More name field",
+    );
+    expect(input.placeholder).toBe("More");
+    input.value = " 更多 ";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+
+    // Enter that picks an IME candidate must not save.
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", isComposing: true }),
+    );
+    expect(fetch).not.toHaveBeenCalled();
+
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    await vi.waitFor(() =>
+      expect(el.querySelector("#nav-more-label")).toBeNull(),
+    );
+
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/settings",
+      expect.objectContaining({
+        method: "PUT",
+        headers: expect.objectContaining({ "X-Jant-Site-Header": "include" }),
+        body: JSON.stringify({ NAV_MORE_LABEL: "更多" }),
+      }),
+    );
+    expect(
+      el.querySelector("[data-preview-more-trigger]")?.textContent?.trim(),
+    ).toBe("更多");
+    expect(
+      document.querySelector("header.site-header .site-header-link")
+        ?.textContent,
+    ).toBe("New");
+  });
+
+  it("closes the More name field on Escape without saving", async () => {
+    const el = await createElement();
+    findRenameMoreTrigger(el).click();
+    await el.updateComplete;
+
+    requireElement(
+      el.querySelector<HTMLInputElement>("#nav-more-label"),
+      "expected the More name field",
+    ).dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await el.updateComplete;
+
+    expect(el.querySelector("#nav-more-label")).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("says why an empty More section still matters once the header can overflow", async () => {
+    const el = await createElement();
+    expect(el.textContent).not.toContain(labels.moreOverflowHint);
+
+    el.items = items.map((item) => ({ ...item, placement: "header" as const }));
+    await el.updateComplete;
+    expect(el.textContent).toContain(labels.moreOverflowHint);
+
+    el.items = el.items.slice(0, 2);
+    await el.updateComplete;
+    expect(el.textContent).not.toContain(labels.moreOverflowHint);
   });
 
   it("opens and dismisses the preview More popover", async () => {

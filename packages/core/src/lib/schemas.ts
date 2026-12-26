@@ -26,6 +26,7 @@ import {
   MAX_COLLECTION_DESCRIPTION_LENGTH,
   MAX_SITE_NAME_LENGTH,
   MAX_SITE_DESCRIPTION_LENGTH,
+  MAX_NAV_MORE_LABEL_LENGTH,
   MAX_SITE_FOOTER_LENGTH,
   TEXT_ATTACHMENT_CONTENT_FORMATS,
   CONFIG_FIELDS,
@@ -942,6 +943,10 @@ export const SiteFooterSettingSchema = sanitizeSettingText(
   MAX_SITE_FOOTER_LENGTH,
 );
 
+export const NavMoreLabelSettingSchema = sanitizeSettingText(
+  MAX_NAV_MORE_LABEL_LENGTH,
+);
+
 export const UpdateSiteSettingsSchema = z.object({
   siteName: SiteNameSettingSchema,
   siteDescription: SiteDescriptionSettingSchema,
@@ -954,6 +959,7 @@ const EDITABLE_SETTING_VALUE_SCHEMAS: Partial<
   SITE_NAME: SiteNameSettingSchema,
   SITE_DESCRIPTION: SiteDescriptionSettingSchema,
   SITE_FOOTER: SiteFooterSettingSchema,
+  NAV_MORE_LABEL: NavMoreLabelSettingSchema,
 };
 
 /**

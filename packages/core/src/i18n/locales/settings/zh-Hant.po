@@ -1836,6 +1836,11 @@ msgstr "連結"
 msgid "Links straight to /feed — the raw Atom file, currently your {feed} feed. Best for readers who already use a feed reader."
 msgstr "直接指向 /feed（Atom 原始檔案，目前回傳 {feed}），適合已在用 RSS 閱讀器的讀者。"
 
+#. @context: Note under the More section heading in nav settings, shown when the section is empty but the header has enough links for the More menu to appear on narrow screens
+#: src/ui/dash/appearance/NavigationContent.tsx
+msgid "Links that don't fit a narrow header also move here."
+msgstr "視窗較窄時，頁首放不下的連結也會收進這裡。"
+
 #. @context: Description for the Subscribe system navigation toggle. Pairs with the RSS toggle's description.
 #: src/ui/dash/appearance/system-nav-descriptions.ts
 msgid "Links to /subscribe, a page listing your feeds with copy buttons. Best for readers who don't already use one."
@@ -2017,6 +2022,11 @@ msgstr "我的選集"
 #: src/routes/dash/settings.tsx
 msgid "Name prefilled as {name}. The list refreshes when you return."
 msgstr "名稱預填為 {name}。返回後清單會重新整理。"
+
+#. @context: Config Editor linked setting description
+#: src/ui/dash/settings/ConfigEditorContent.tsx
+msgid "Name the More menu in the public header."
+msgstr "設定公開頁首中「更多」選單的名稱。"
 
 #. @context: Settings item description for general
 #: src/ui/dash/settings/SettingsRootContent.tsx
@@ -2591,6 +2601,11 @@ msgstr "要從導覽移除這個選集嗎？選集本身不會被刪除。"
 #: src/ui/dash/appearance/NavigationContent.tsx
 msgid "Remove this page from navigation? The page itself won't be deleted."
 msgstr "從導覽中移除此頁面？頁面本身不會被刪除。"
+
+#. @context: Button beside the More section heading in nav settings; opens a field to rename the header's More menu
+#: src/ui/dash/appearance/NavigationContent.tsx
+msgid "Rename"
+msgstr "重新命名"
 
 #. @context: GitHub sync picker — repo dropdown label
 #. @context: Label for GitHub repository input on GitHub Sync settings

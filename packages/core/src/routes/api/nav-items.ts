@@ -4,7 +4,6 @@
 
 import { Hono } from "hono";
 import { toApiNavItem } from "../../lib/api-nav-items.js";
-import type { Context } from "hono";
 import { z } from "zod";
 import type { Bindings } from "../../types.js";
 import type { AppVariables } from "../../types/app-context.js";
@@ -20,14 +19,11 @@ import { assertFound, parseIdParam, NotFoundError } from "../../lib/errors.js";
 import { AddressQuerySchema, requestInternalPath } from "../../lib/address.js";
 import { toPublicPath } from "../../lib/url.js";
 import { ID_PREFIX } from "../../lib/ids.js";
-import { renderSiteHeaderHtml } from "../../lib/site-header-fragment.js";
+import { withSiteHeaderHtml } from "../../lib/site-header-fragment.js";
 
 type Env = { Bindings: Bindings; Variables: AppVariables };
 
 export const navItemsApiRoutes = new Hono<Env>();
-
-const INCLUDE_SITE_HEADER_RESPONSE = "include";
-const SITE_HEADER_RESPONSE_HEADER = "x-jant-site-header";
 
 const MoveSchema = z.object({
   after: NavItemIdSchema.nullable().optional(),
@@ -38,22 +34,6 @@ const PageCandidatesQuerySchema = z.object({
   q: z.string().trim().max(200).optional(),
   limit: pageLimitSchema(50, 20),
 });
-
-async function withSiteHeaderHtml<T extends object>(
-  c: Context<Env>,
-  body: T,
-): Promise<T | (T & { headerHtml: string })> {
-  if (
-    c.req.header(SITE_HEADER_RESPONSE_HEADER) !== INCLUDE_SITE_HEADER_RESPONSE
-  ) {
-    return body;
-  }
-
-  return {
-    ...body,
-    headerHtml: await renderSiteHeaderHtml(c),
-  };
-}
 
 // List nav items
 navItemsApiRoutes.get("/", requireAuthApi(), async (c) => {
