@@ -636,6 +636,36 @@ describe("JantNavManager", () => {
     ).toBe("New");
   });
 
+  it("heads the More section with the author's name, keeping the section's own beside it", async () => {
+    const el = await createElement();
+    const heading = () => {
+      const h2 = requireElement(
+        requireElement(
+          el.querySelector("#nav-items-more"),
+          "expected the More list",
+        )
+          .closest("section")
+          ?.querySelector("h2") ?? null,
+        "expected the More heading",
+      );
+      return [
+        h2.textContent?.trim(),
+        h2.parentElement?.querySelector(".badge-secondary")?.textContent ??
+          null,
+      ];
+    };
+    expect(heading()).toEqual(["More", null]);
+
+    el.moreLabel = "关于";
+    await el.updateComplete;
+    expect(heading()).toEqual(["关于", "More"]);
+
+    // A dashboard whose own word for it is the author's says it once.
+    el.labels = { ...labels, moreSection: "关于" };
+    await el.updateComplete;
+    expect(heading()).toEqual(["关于", null]);
+  });
+
   it("closes the More name field on Escape without saving", async () => {
     const el = await createElement();
     findRenameMoreTrigger(el).click();

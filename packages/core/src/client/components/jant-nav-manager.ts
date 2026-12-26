@@ -3055,7 +3055,20 @@ export class JantNavManager extends LitElement {
 
       <section class="mt-8">
         <div class="flex items-center justify-between gap-3 mb-3">
-          <h2 class="text-lg font-semibold">${this.labels.moreSection}</h2>
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 class="text-lg font-semibold truncate">
+              ${this.moreLabel || this.labels.moreSection}
+            </h2>
+            ${
+              // Other copy on this page still says "More menu", so a renamed
+              // section keeps that name beside its own.
+              this.moreLabel && this.moreLabel !== this.labels.moreSection
+                ? html`<span class="badge-secondary"
+                    >${this.labels.moreSection}</span
+                  >`
+                : nothing
+            }
+          </div>
           <button
             type="button"
             class="btn-sm-ghost"
