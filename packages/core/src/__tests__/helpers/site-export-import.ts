@@ -9,7 +9,7 @@
  * failed to find in the export.
  */
 
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -37,7 +37,7 @@ export interface SiteExportImportResult {
  * @returns The script's result and the database it wrote
  * @example
  * ```ts
- * const result = importSiteExportIntoTempSite(fixtureDir);
+ * const result = await importSiteExportIntoTempSite(fixtureDir);
  * try {
  *   expect(result.status, result.output).toBe(0);
  * } finally {
@@ -45,9 +45,9 @@ export interface SiteExportImportResult {
  * }
  * ```
  */
-export function importSiteExportIntoTempSite(
+export async function importSiteExportIntoTempSite(
   exportDir?: string,
-): SiteExportImportResult {
+): Promise<SiteExportImportResult> {
   const dir = mkdtempSync(join(tmpdir(), "jant-load-demo-"));
   const databasePath = join(dir, "jant.sqlite");
 
@@ -76,22 +76,44 @@ export function importSiteExportIntoTempSite(
     delete env[name];
   }
 
-  const result = spawnSync(
+  // Not spawnSync: that would hold the worker, and imports that run side by
+  // side (release-fixtures.test.ts) would queue instead.
+  const child = spawn(
     process.execPath,
     [
       "dev/run-script.mjs",
       "dev/scripts/import-node-demo-site-export.ts",
       ...(exportDir ? ["--path", exportDir] : []),
     ],
-    { cwd: CORE_DIR, encoding: "utf8", env, timeout: 120_000 },
+    {
+      cwd: CORE_DIR,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: 120_000,
+    },
   );
+  let stdout = "";
+  let stderr = "";
+  let error: Error | undefined;
+  child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+    stdout += chunk;
+  });
+  child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+    stderr += chunk;
+  });
+  child.on("error", (cause) => {
+    error = cause;
+  });
+  const status = await new Promise<number | null>((done) => {
+    child.on("close", done);
+  });
 
   return {
     databasePath,
-    status: result.status,
-    stdout: result.stdout,
-    output: `${result.stdout}\n${result.stderr}`,
-    error: result.error,
+    status,
+    stdout,
+    output: `${stdout}\n${stderr}`,
+    error,
     cleanup: () => rmSync(dir, { recursive: true, force: true }),
   };
 }

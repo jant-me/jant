@@ -14,10 +14,7 @@ import { parseFrontMatter } from "../lib/hugo-markdown.js";
 import { createExportService } from "../services/export.js";
 import { createTestApp } from "./helpers/app.js";
 import { makeSiteConfig } from "./helpers/export-fixtures.js";
-import {
-  importSiteExportIntoTempSite,
-  type SiteExportImportResult,
-} from "./helpers/site-export-import.js";
+import { importSiteExportIntoTempSite } from "./helpers/site-export-import.js";
 
 describe("collection custom URLs in a site export", () => {
   const cleanups: Array<() => Promise<void> | void> = [];
@@ -53,7 +50,7 @@ describe("collection custom URLs in a site export", () => {
       await writeFile(path, file.content);
     }
 
-    const result: SiteExportImportResult = importSiteExportIntoTempSite(dir);
+    const result = await importSiteExportIntoTempSite(dir);
     cleanups.push(() => result.cleanup());
     expect(result.status, result.output).toBe(0);
 

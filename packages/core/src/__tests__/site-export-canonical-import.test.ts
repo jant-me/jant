@@ -50,7 +50,7 @@ describe("canonical demo site-export", () => {
     "imports through `jant site import` into a local Node database at head",
     { timeout: 150_000 },
     async () => {
-      const result = importSiteExportIntoTempSite();
+      const result = await importSiteExportIntoTempSite();
       imports.push(result);
       const { databasePath, output } = result;
 

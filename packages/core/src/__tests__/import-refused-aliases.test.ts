@@ -41,7 +41,7 @@ describe("site import with a refused alias", () => {
   it(
     "imports the rest and names the alias it skipped",
     { timeout: 120_000 },
-    () => {
+    async () => {
       const exportDir = writeExport({
         "hugo.toml": 'baseURL = "https://old.example/"\ntitle = "Old site"\n',
         "data/jant.toml": [
@@ -72,7 +72,7 @@ describe("site import with a refused alias", () => {
         ].join("\n"),
       });
 
-      const result = importSiteExportIntoTempSite(exportDir);
+      const result = await importSiteExportIntoTempSite(exportDir);
       imports.push(result);
 
       expect(result.error).toBeUndefined();

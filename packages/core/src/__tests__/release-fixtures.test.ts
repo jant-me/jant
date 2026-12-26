@@ -21,7 +21,7 @@
 
 import { join } from "node:path";
 import Database from "better-sqlite3";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { __test__ as importSite } from "../../bin/commands/site/import.js";
 import { DEFAULT_TEST_SITE_ID } from "./helpers/db.js";
 import {
@@ -31,10 +31,7 @@ import {
   describeSite,
   restoreSnapshot,
 } from "./helpers/release-fixtures.js";
-import {
-  importSiteExportIntoTempSite,
-  type SiteExportImportResult,
-} from "./helpers/site-export-import.js";
+import { importSiteExportIntoTempSite } from "./helpers/site-export-import.js";
 
 /**
  * Releases whose snapshot and site export weren't taken from one site: they
@@ -49,13 +46,10 @@ describe("release fixtures", () => {
   });
 
   for (const release of RELEASES) {
-    describe(release, () => {
+    // Side by side: each import starts a server and the CLI, and every release
+    // adds one.
+    describe.concurrent(release, () => {
       const releaseDir = join(RELEASES_DIR, release);
-      const imports: SiteExportImportResult[] = [];
-
-      afterEach(() => {
-        for (const result of imports.splice(0)) result.cleanup();
-      });
 
       it("restores its snapshot into a database migrated to head", () => {
         const sqlite = restoreSnapshot(releaseDir);
@@ -71,10 +65,10 @@ describe("release fixtures", () => {
       it(
         "imports its site export through `jant site import` at head",
         { timeout: 150_000 },
-        async () => {
+        async ({ onTestFinished }) => {
           const exportDir = join(releaseDir, "site-export");
-          const result = importSiteExportIntoTempSite(exportDir);
-          imports.push(result);
+          const result = await importSiteExportIntoTempSite(exportDir);
+          onTestFinished(() => result.cleanup());
 
           expect(result.error).toBeUndefined();
           expect(result.status, result.output).toBe(0);

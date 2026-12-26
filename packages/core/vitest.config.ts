@@ -41,6 +41,10 @@ export default defineConfig({
       JANT_ENV_FILE: "",
       WRANGLER_SEND_METRICS: "false",
     },
+    // Concurrent tests here start whole processes. Vitest's default of five
+    // would crowd out the other workers on a four-core CI machine, whose tests
+    // have five seconds each.
+    maxConcurrency: 3,
     // happy-dom fetches an iframe's page when one is attached; embed previews
     // would reach YouTube and X from the test run. No test reads a frame's
     // document, so frames stay empty.
