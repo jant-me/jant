@@ -46,4 +46,64 @@ describe("custom URLs settings page", () => {
     expect(html).toContain('data-custom-url-action="delete"');
     expect(html).not.toContain('data-custom-url-action="upgrade"');
   });
+
+  // Datastar posts every signal of the form, so the fields of the types that
+  // weren't chosen arrive empty.
+  it("creates each type from what the form sends", async () => {
+    const { app, services } = createCustomUrlsTestApp();
+    const post = await services.posts.create({
+      format: "note",
+      title: "你好",
+      bodyMarkdown: "正文",
+      status: "published",
+    });
+    const collection = await services.collections.create({
+      slug: "reading",
+      title: "Reading",
+    });
+    const submit = (fields: Record<string, string>) =>
+      app.request("/settings/custom-urls", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Datastar-Request": "true",
+        },
+        body: JSON.stringify({
+          path: "",
+          targetType: "redirect",
+          targetId: "",
+          toPath: "",
+          redirectType: "301",
+          archiveQuery: "",
+          ...fields,
+        }),
+      });
+
+    for (const fields of [
+      { path: "posts/你好", targetType: "post", targetId: post.slug },
+      { path: "阅读", targetType: "collection", targetId: "reading" },
+      { path: "旧文章", targetType: "redirect", toPath: "/posts/你好" },
+    ]) {
+      expect((await submit(fields)).status, fields.path).toBe(200);
+    }
+    expect(await (await submit({ path: "nowhere" })).text()).toContain(
+      "Redirect target path is required",
+    );
+
+    expect(
+      (await services.customUrls.list()).map(({ path, targetId, toPath }) => ({
+        path,
+        targetId,
+        toPath,
+      })),
+    ).toEqual(
+      expect.arrayContaining([
+        { path: "posts/你好", targetId: post.id, toPath: null },
+        { path: "阅读", targetId: collection.id, toPath: null },
+        { path: "旧文章", targetId: null, toPath: "/posts/你好" },
+      ]),
+    );
+    const html = await (await app.request("/settings/custom-urls")).text();
+    expect(html).toContain("/posts/你好");
+  });
 });

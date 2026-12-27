@@ -1123,7 +1123,9 @@ export const CreateCustomUrlSchema = z.object({
       message:
         "Enter a path on this site, such as /new-path, or a full http:// or https:// address.",
     })
-    .optional(),
+    .optional()
+    // The settings form sends its destination field for every type.
+    .or(z.literal("").transform(() => undefined)),
   redirectType: RedirectTypeSchema.optional(),
 });
 
