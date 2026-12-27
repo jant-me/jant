@@ -1,0 +1,7 @@
+# Ignored local files shared by every Delta checkout on this machine (symlinks, not copies).
+.env.repo
+packages/core/.dev.vars
+packages/core/.env.hosted
+packages/core/.env.node
+sites/demo/.dev.vars
+sites/demo-source/.dev.vars

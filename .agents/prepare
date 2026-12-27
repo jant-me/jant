@@ -1,0 +1,5 @@
+#!/bin/sh
+# Delta runs this in each new checkout, before the agent starts. Keep it fast: no builds.
+set -eu
+
+pnpm install --frozen-lockfile --prefer-offline
