@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  decodeNonAscii,
+  encodeNonAscii,
   extractDisplayDomain,
   extractDomain,
   isFullUrl,
@@ -13,6 +15,7 @@ import {
   sanitizeUrl,
   stripSitePathPrefix,
   toInternalPath,
+  toPublicPath,
   toSameSitePath,
   withRequestQuery,
 } from "../url.js";
@@ -120,6 +123,48 @@ describe("normalizePath", () => {
   it("handles empty input", () => {
     expect(normalizePath("")).toBe("");
     expect(normalizePath("  ")).toBe("");
+  });
+
+  it("stores one form however the characters were written", () => {
+    const stored = "posts/你好";
+    expect(normalizePath("/posts/你好/")).toBe(stored);
+    expect(normalizePath("/posts/%E4%BD%A0%E5%A5%BD")).toBe(stored);
+    expect(normalizePath("/posts/%e4%bd%a0%e5%a5%bd")).toBe(stored);
+
+    expect(normalizePath("/CAFÉ".normalize("NFD"))).toBe("café");
+    expect(normalizePath("/caf%C3%89")).toBe("café");
+    expect(normalizePath("/ガイド".normalize("NFD"))).toBe("ガイド");
+  });
+});
+
+describe("encodeNonAscii and decodeNonAscii", () => {
+  it("convert between the readable and the encoded form", () => {
+    expect(encodeNonAscii("/posts/你好")).toBe("/posts/%E4%BD%A0%E5%A5%BD");
+    expect(decodeNonAscii("/posts/%E4%BD%A0%E5%A5%BD")).toBe("/posts/你好");
+  });
+
+  it("leave what is ASCII alone, escapes included", () => {
+    const address = "/a%20b/%2Fc?q=%25&r=1#d";
+    expect(encodeNonAscii(address)).toBe(address);
+    expect(decodeNonAscii(address)).toBe(address);
+    expect(encodeNonAscii(encodeNonAscii("/你好?q=%20"))).toBe(
+      "/%E4%BD%A0%E5%A5%BD?q=%20",
+    );
+  });
+
+  it("leave what has no other form alone", () => {
+    // Not UTF-8, and half of a surrogate pair.
+    expect(decodeNonAscii("/%C4%E3")).toBe("/%C4%E3");
+    expect(encodeNonAscii("/\ud83d")).toBe("/\ud83d");
+    expect(encodeNonAscii("/😀")).toBe("/%F0%9F%98%80");
+  });
+});
+
+describe("toPublicPath", () => {
+  it("adds the site prefix once and percent-encodes", () => {
+    const publicPath = "/blog/posts/%E4%BD%A0";
+    expect(toPublicPath("/posts/你", "/blog")).toBe(publicPath);
+    expect(toPublicPath(publicPath, "/blog")).toBe(publicPath);
   });
 });
 

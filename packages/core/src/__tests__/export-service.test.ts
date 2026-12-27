@@ -897,6 +897,11 @@ describe("createExportService (Hugo)", () => {
               redirectType: 302,
             }),
             record({
+              path: "旧文",
+              redirectToPath: "新文",
+              redirectType: 301,
+            }),
+            record({
               path: "links",
               kind: "archive",
               archiveQuery: "format=link",
@@ -920,6 +925,13 @@ describe("createExportService (Hugo)", () => {
     );
     expect(redirects).toMatch(/^\/atom\.xml\s+\/feed\s+301$/m);
     expect(redirects).toMatch(/^\/inspires\s+\/inspired\s+302$/m);
+    // Readable in the data an import reads, encoded in the rules a host does.
+    expect(data).toContain(
+      'path = "/旧文"\nkind = "redirect"\nto = "/新文"\nstatus = 301',
+    );
+    expect(redirects).toMatch(
+      /^\/%E6%97%A7%E6%96%87\s+\/%E6%96%B0%E6%96%87\s+301$/m,
+    );
     expect(redirects).not.toContain("/links");
   });
 

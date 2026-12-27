@@ -64,6 +64,9 @@ describe("site import with a refused alias", () => {
           "root_aliases:",
           '  - "/~me/"',
           '  - "/hello-again/"',
+          // Two spellings of one address, as a moved site can list them.
+          '  - "/posts/你好/"',
+          '  - "/posts/%e4%bd%a0%e5%a5%bd/"',
           'language: "en"',
           "---",
           "",
@@ -85,11 +88,11 @@ describe("site import with a refused alias", () => {
         expect(
           sqlite
             .prepare(
-              `SELECT "path" FROM "path_registry" WHERE "path" IN ('hello', 'hello-again', '~me') ORDER BY "path"`,
+              `SELECT "path" FROM "path_registry" WHERE "kind" = 'alias' ORDER BY "path"`,
             )
             .pluck()
             .all(),
-        ).toEqual(["hello", "hello-again"]);
+        ).toEqual(["hello-again", "posts/你好"]);
       } finally {
         sqlite.close();
       }

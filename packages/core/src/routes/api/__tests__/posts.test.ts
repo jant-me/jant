@@ -634,7 +634,7 @@ describe("Posts API Routes", () => {
 
     // A first segment that starts with `_` or `.` is Jant's, so a post stored
     // there would answer 404 at its own address.
-    it.each(["_notes/plan", ".plan", "~me", "日记/第一篇"])(
+    it.each(["_notes/plan", ".plan", "~me", "日记/第 一 篇"])(
       "refuses the path %s",
       async (path) => {
         const { app } = createTestApp({ authenticated: true });
@@ -652,6 +652,28 @@ describe("Posts API Routes", () => {
         });
       },
     );
+
+    it("keeps a path outside ASCII as the address, beside a slug", async () => {
+      const { app, services } = createTestApp({ authenticated: true });
+      app.route("/api/posts", postsApiRoutes);
+
+      const res = await app.request("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          format: "note",
+          bodyMarkdown: "x",
+          path: "/日记/第一篇",
+        }),
+      });
+
+      expect(res.status).toBe(201);
+      const created = await res.json();
+      expect(created.slug).toBe("ri-ji-di-yi-pian");
+      expect(
+        (await services.paths.getPostAliases([created.id])).get(created.id),
+      ).toEqual(["/日记/第一篇"]);
+    });
 
     it("takes a path that starts with a letter or digit", async () => {
       const { app, services } = createTestApp({ authenticated: true });

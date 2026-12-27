@@ -257,6 +257,14 @@ async function readMediaSpecAsset(media, field = "src") {
   });
 }
 
+/**
+ * The form a site stores a path in, so two spellings of one address compare
+ * equal here as they do there: `normalizePath` in `src/lib/url.ts`, which the
+ * published CLI can't import.
+ *
+ * @param {unknown} value - A path from front matter or `data/jant.toml`
+ * @returns {string | null} The path without outer slashes, or null when empty
+ */
 function normalizeImportPathKey(value) {
   if (typeof value !== "string") {
     return null;
@@ -268,7 +276,15 @@ function normalizeImportPathKey(value) {
   }
 
   return trimmed
+    .replace(/(?:%[89a-f][0-9a-f])+/gi, (bytes) => {
+      try {
+        return decodeURIComponent(bytes);
+      } catch {
+        return bytes;
+      }
+    })
     .toLowerCase()
+    .normalize("NFC")
     .replace(/^\/+|\/+$/g, "")
     .replace(/\/+/g, "/");
 }

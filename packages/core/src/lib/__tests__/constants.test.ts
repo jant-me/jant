@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createApp } from "../../app.js";
 import { RESERVED_PATHS, isReservedPath } from "../constants.js";
+import { AUTHOR_PATH_PATTERN } from "../schemas.js";
 
 describe("RESERVED_PATHS", () => {
   it("contains expected critical paths", () => {
@@ -62,9 +63,9 @@ describe("isReservedPath", () => {
 describe("reserved paths and the app's routes", () => {
   /**
    * A first segment a post, collection, or custom URL could claim. Slugs are
-   * stricter; custom URL paths start with a letter or digit and may hold dots.
+   * stricter than a custom URL's path.
    */
-  const ADDRESSABLE = /^[a-z0-9][a-z0-9.-]*$/;
+  const ADDRESSABLE = AUTHOR_PATH_PATTERN;
 
   it("reserves every first segment the app routes at the root", () => {
     // A route at the root answers before the page catch-all, so an address

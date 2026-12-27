@@ -341,13 +341,31 @@ const NavItemIdSchema = createTypeIdSchema(ID_PREFIX.navItem);
 const PathIdSchema = createTypeIdSchema(ID_PREFIX.path);
 
 /**
- * An address the author picks, without its leading slash. It starts with a
- * letter or digit because a first segment that starts with `_` or `.` belongs
- * to Jant (`isReservedPath`).
+ * An address the author picks, in the form `normalizePath` stores: the
+ * characters RFC 3987 lets an address hold with no meaning of their own.
+ * That is letters and digits, `-`, `.`, `_`, `~`, and everything outside
+ * ASCII except spaces and invisible characters. The two joiners stay in,
+ * because Persian, Indic scripts, and emoji are spelled with them.
+ *
+ * ASCII punctuation can't come first, because a first segment that starts
+ * with `_` or `.` belongs to Jant (`isReservedPath`).
  */
-const AUTHOR_PATH_PATTERN = /^[a-z0-9][a-z0-9\-/.]*$/;
-const AUTHOR_PATH_MESSAGE =
-  "Path must start with a letter or digit and contain only lowercase letters, digits, hyphens, slashes, and dots";
+export const AUTHOR_PATH_PATTERN =
+  /^(?:[a-z0-9]|[^\p{ASCII}\p{Z}\p{C}])(?:[a-z0-9\-._~/]|[^\p{ASCII}\p{Z}\p{C}]|\u200c|\u200d)*$/u;
+
+const AuthorPathSchema = z
+  .string()
+  .min(1)
+  .transform(normalizePath)
+  .pipe(
+    z
+      .string()
+      .min(1)
+      .regex(
+        AUTHOR_PATH_PATTERN,
+        "Path can't contain spaces or symbols such as ? # % & +, and can't start with - . _ or ~",
+      ),
+  );
 
 /**
  * Base post fields (shared between create and update schemas)
@@ -366,13 +384,9 @@ const PostFieldsSchema = z.object({
     )
     .optional()
     .or(z.literal("").transform(() => undefined)),
-  path: z
-    .string()
-    .min(1)
-    .transform(normalizePath)
-    .pipe(z.string().min(1).regex(AUTHOR_PATH_PATTERN, AUTHOR_PATH_MESSAGE))
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
+  path: AuthorPathSchema.optional().or(
+    z.literal("").transform(() => undefined),
+  ),
   title: sanitizeText(300)
     .optional()
     .or(z.literal("").transform(() => undefined)),
@@ -1096,15 +1110,7 @@ export function normalizeEditableSettingValue(
  * API request body schema for creating a custom URL
  */
 export const CreateCustomUrlSchema = z.object({
-  path: z
-    .string()
-    .min(1)
-    .max(512)
-    .refine(
-      (p) => AUTHOR_PATH_PATTERN.test(p.replace(/^\//, "")),
-      AUTHOR_PATH_MESSAGE,
-    )
-    .transform((p) => (p.startsWith("/") ? p : `/${p}`)),
+  path: AuthorPathSchema.pipe(z.string().max(512)).transform((p) => `/${p}`),
   targetType: CreatableCustomUrlTargetTypeSchema,
   targetId: z.string().optional(),
   // A path on the site, or an http(s) URL. A path keeps its query string.

@@ -312,7 +312,13 @@ Top-level paths used by Jant (such as `archive`, `feed`, and `search`) cannot be
 
 The `/preview` prefix is reserved for authenticated draft previews. Any pre-existing post or custom URL at `/preview` or below `/preview/` stays in the database but returns 404; edit it manually if you need a new public path.
 
-Custom paths may only contain lowercase letters, digits, hyphens (`-`), slashes (`/`), and dots (`.`), and must start with a letter or digit.
+### Allowed characters
+
+Custom paths can contain letters and digits in any language, non-ASCII punctuation, and `-`, `.`, `_`, `~`, and `/`. For example, `posts/你好，世界` is valid. Spaces and other ASCII symbols (such as `?`, `#`, `%`, `&`, and `+`) are not allowed, and a path can't start with `-`, `.`, `_`, or `~`. Uppercase letters are saved as lowercase.
+
+You can type a path as it reads or paste it percent-encoded (`posts/%E4%BD%A0%E5%A5%BD`). Links, feeds, and the sitemap always use the percent-encoded form, which browsers show as the original characters.
+
+Slugs still use only lowercase `a-z`, digits, and hyphens. To give a post or Collection a non-ASCII address, add a custom URL.
 
 ## Quick entry point
 

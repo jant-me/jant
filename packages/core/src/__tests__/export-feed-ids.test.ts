@@ -34,7 +34,6 @@ import type { AppVariables } from "../types/app-context.js";
 type Env = { Bindings: Bindings; Variables: AppVariables };
 
 const ORIGIN = "https://example.com";
-const CUSTOM_PATH = "/blog/links/2024-06-09-4";
 const CUSTOM_SLUG = "blog-links-2024-06-09-4";
 const at = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 
@@ -62,11 +61,24 @@ describe.skipIf(!hugoAvailable)("feed entry IDs on an exported site", () => {
   });
 
   it.each([
-    { where: "at the domain root", prefix: "" },
-    { where: "under a site path prefix", prefix: "/journal" },
+    {
+      where: "at the domain root",
+      prefix: "",
+      customPath: "/blog/links/2024-06-09-4",
+    },
+    {
+      where: "under a site path prefix",
+      prefix: "/journal",
+      customPath: "/blog/links/2024-06-09-4",
+    },
+    {
+      where: "at a path outside ASCII",
+      prefix: "",
+      customPath: "/日记/你好，世界",
+    },
   ])(
     "match what Jant's feed served, $where",
-    async ({ prefix }) => {
+    async ({ prefix, customPath }) => {
       const { db: testDb } = createTestDatabase();
       const db = testDb as unknown as Database;
       const siteId = DEFAULT_TEST_SITE_ID;
@@ -94,7 +106,7 @@ describe.skipIf(!hugoAvailable)("feed entry IDs on an exported site", () => {
         publishedAt: at("2024-06-09T00:00:00Z"),
       });
       await paths.create({
-        path: CUSTOM_PATH,
+        path: customPath,
         kind: "alias",
         postId: custom.id,
       });
@@ -147,9 +159,8 @@ describe.skipIf(!hugoAvailable)("feed entry IDs on an exported site", () => {
       // What Jant serves: the random slug, and the custom path in place of
       // the slug, neither with a trailing slash.
       const base = `${ORIGIN}${prefix}`;
-      expect(ids(served)).toEqual(
-        [`${base}/${plain.slug}`, `${base}${CUSTOM_PATH}`].sort(),
-      );
+      const customId = `${base}${encodeURI(customPath)}`;
+      expect(ids(served)).toEqual([`${base}/${plain.slug}`, customId].sort());
 
       expect(ids(exportedLatest)).toEqual(ids(served));
       expect(ids(exportedArchive)).toEqual(ids(served));
@@ -157,7 +168,7 @@ describe.skipIf(!hugoAvailable)("feed entry IDs on an exported site", () => {
       // The entry still links to the page the post now lives on, not to the
       // alias page that redirects there.
       const exportedCustom = exportedLatest.find(
-        (entry) => entry.id === `${base}${CUSTOM_PATH}`,
+        (entry) => entry.id === customId,
       );
       expect(exportedCustom?.alternate).toBe(`${base}/${CUSTOM_SLUG}/`);
       const exportedFeed = await readFile(
@@ -179,7 +190,7 @@ describe.skipIf(!hugoAvailable)("feed entry IDs on an exported site", () => {
       // its visitor on to the post.
       expect(
         await readFile(
-          join(siteDir, "public", CUSTOM_PATH, "index.html"),
+          join(siteDir, "public", customPath, "index.html"),
           "utf8",
         ),
       ).toContain(`${base}/${CUSTOM_SLUG}/`);

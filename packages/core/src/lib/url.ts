@@ -45,26 +45,77 @@ export function extractDomain(url: string): string | null {
   }
 }
 
+/** A run of percent-encoded bytes above ASCII: UTF-8, when it decodes. */
+const ENCODED_NON_ASCII_RE = /(?:%[89a-f][0-9a-f])+/gi;
+
+/** Characters a URL has to percent-encode; an unpaired surrogate can't be. */
+const NON_ASCII_RE = /[^\p{ASCII}\p{Cs}]+/gu;
+
 /**
- * Normalizes a path by removing slashes and converting to lowercase.
+ * Percent-encode the characters of an address that are not ASCII, as RFC 3987
+ * §3.1 turns the form a person reads into the one HTTP carries.
  *
- * Trims whitespace, converts to lowercase, removes leading and trailing slashes,
- * and collapses multiple consecutive slashes into single slashes. Used to create
- * consistent path representations for routing and storage.
+ * ASCII is left alone, escapes included, so an address that is already
+ * encoded, or that has a query string, comes back unchanged.
+ *
+ * @param address - A path or URL
+ * @returns The same address in ASCII
+ * @example
+ * ```ts
+ * encodeNonAscii("/posts/你好"); // "/posts/%E4%BD%A0%E5%A5%BD"
+ * encodeNonAscii("/posts/%E4%BD%A0?q=a%20b"); // unchanged
+ * ```
+ */
+export function encodeNonAscii(address: string): string {
+  return address.replace(NON_ASCII_RE, encodeURIComponent);
+}
+
+/**
+ * The inverse of {@link encodeNonAscii}: percent-encoded UTF-8 back to the
+ * characters it stands for. Escapes for ASCII stay, since `%2F` and `%20` do
+ * not mean what `/` and a space do, and so do bytes that are not UTF-8.
+ *
+ * @param address - A path or URL
+ * @returns The same address with its non-ASCII characters readable
+ * @example
+ * ```ts
+ * decodeNonAscii("/posts/%E4%BD%A0%E5%A5%BD"); // "/posts/你好"
+ * decodeNonAscii("/a%20b"); // "/a%20b"
+ * ```
+ */
+export function decodeNonAscii(address: string): string {
+  return address.replace(ENCODED_NON_ASCII_RE, (bytes) => {
+    try {
+      return decodeURIComponent(bytes);
+    } catch {
+      return bytes;
+    }
+  });
+}
+
+/**
+ * The one form a path is stored and looked up in.
+ *
+ * Trims whitespace, converts to lowercase, removes leading and trailing
+ * slashes, and collapses repeated slashes. Characters outside ASCII are
+ * stored readable and in Unicode NFC, so the percent-encoded path a request
+ * carries, the readable one an author types, and the decomposed one a macOS
+ * file name yields all find the same row.
  *
  * @param path - The path string to normalize
  * @returns The normalized path string
  *
  * @example
  * ```ts
- * const normalized = normalizePath("  /About/Contact//  ");
- * // Returns: "about/contact"
+ * normalizePath("  /About/Contact//  "); // "about/contact"
+ * normalizePath("/posts/%E4%BD%A0%E5%A5%BD/"); // "posts/你好"
  * ```
  */
 export function normalizePath(path: string): string {
-  return path
+  return decodeNonAscii(path)
     .trim()
     .toLowerCase()
+    .normalize("NFC")
     .replace(/^\/+|\/+$/g, "")
     .replace(/\/+/g, "/");
 }
@@ -549,13 +600,24 @@ export function buildSiteUrl(siteOrigin: string, sitePathPrefix = ""): string {
  * Internal paths are always rooted at `/` and never include the deployment
  * prefix. This helper converts them to public-facing paths.
  *
+ * A stored path is readable, and a public one is percent-encoded: it goes
+ * into `Location` and `Link` headers, which can't hold other characters, and
+ * is compared with the pathname a browser reports.
+ *
  * @param path - Internal app path, such as `/settings`
  * @param sitePathPrefix - Public site path prefix, such as `/blog`
  * @returns Public path
+ * @example
+ * ```ts
+ * toPublicPath("/settings", "/blog"); // "/blog/settings"
+ * toPublicPath("/posts/你好"); // "/posts/%E4%BD%A0%E5%A5%BD"
+ * ```
  */
 export function toPublicPath(path: string, sitePathPrefix = ""): string {
   if (!path) return sitePathPrefix || "/";
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const normalizedPath = encodeNonAscii(
+    path.startsWith("/") ? path : `/${path}`,
+  );
   if (!sitePathPrefix) return normalizedPath;
   if (
     normalizedPath === sitePathPrefix ||

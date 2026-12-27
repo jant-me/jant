@@ -493,7 +493,7 @@ new, static, assets, _assets, healthz, readyz, skill.md, robots.txt,
 manifest.webmanifest, favicon.ico, apple-touch-icon.png, sites
 ```
 
-`sitemap.xml` and `sitemap-*.xml` are also reserved. Because content addresses start with a letter or digit, any first segment beginning with `_` or `.` (including `/.well-known/`) belongs to Jant. When [multilingual content](multilingual.md) is enabled, each additional language prefix (such as `ja`) is reserved as well.
+`sitemap.xml` and `sitemap-*.xml` are also reserved. Because content addresses never start with `_` or `.`, any first segment beginning with `_` or `.` (including `/.well-known/`) belongs to Jant. When [multilingual content](multilingual.md) is enabled, each additional language prefix (such as `ja`) is reserved as well.
 
 ## Config files
 

@@ -92,6 +92,7 @@ import PARTIAL_FEED_POST_CONTENT from "./export-theme/layouts/partials/feed-post
 
 import { suggestSyncRepoName } from "../lib/github-sync-repo-name.js";
 import {
+  encodeNonAscii,
   getPostPath,
   redirectTargetHref,
   toAbsoluteSiteUrl,
@@ -2175,8 +2176,9 @@ function buildCustomUrlRedirects(
     .map(
       (record) =>
         [
-          `/${record.path}`,
-          redirectTargetHref(record.redirectToPath as string),
+          // Hosts match rules against the pathname as a request carries it.
+          encodeNonAscii(`/${record.path}`),
+          encodeNonAscii(redirectTargetHref(record.redirectToPath as string)),
           record.redirectType ?? 301,
         ] as const,
     );

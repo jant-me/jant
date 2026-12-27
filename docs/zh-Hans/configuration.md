@@ -493,7 +493,7 @@ new, static, assets, _assets, healthz, readyz, skill.md, robots.txt,
 manifest.webmanifest, favicon.ico, apple-touch-icon.png, sites
 ```
 
-`sitemap.xml` 及所有 `sitemap-*.xml` 同样保留。由于内容地址始终以字母或数字开头，第一段以 `_` 或 `.` 开头的路径（包括 `/.well-known/`）均归 Jant 使用。开启[多语言内容](multilingual.md)后，每个附加语言的前缀（如 `ja`）也会被保留。
+`sitemap.xml` 及所有 `sitemap-*.xml` 同样保留。由于内容地址不会以 `_` 或 `.` 开头，第一段以 `_` 或 `.` 开头的路径（包括 `/.well-known/`）均归 Jant 使用。开启[多语言内容](multilingual.md)后，每个附加语言的前缀（如 `ja`）也会被保留。
 
 ## 配置文件
 

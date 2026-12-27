@@ -15,7 +15,7 @@ Older address spellings also keep working, including links and feed subscription
 
 An entry's `<id>` is the post's address, so it changes when the address changes; [Feeds](feeds.md) lists which actions change it. `<jant:id>` never changes.
 
-No release adds a top-level path that overrides an address your content already uses. First path segments starting with `_` or `.` are reserved for Jant (content addresses always start with a letter or digit), so new system routes go there: `/_assets` and `/__sso` already use `_`, and `/.well-known/` is reserved for standard discovery routes. Any new top-level path outside those prefixes yields to existing content if your site already uses that path.
+No release adds a top-level path that overrides an address your content already uses. First path segments starting with `_` or `.` are reserved for Jant (content addresses never start with them), so new system routes go there: `/_assets` and `/__sso` already use `_`, and `/.well-known/` is reserved for standard discovery routes. Any new top-level path outside those prefixes yields to existing content if your site already uses that path.
 
 ## Changed only in a major release
 

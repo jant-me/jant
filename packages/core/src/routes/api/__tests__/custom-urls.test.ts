@@ -57,6 +57,59 @@ describe("Custom URLs API", () => {
     }
   });
 
+  // The characters RFC 3987 gives no meaning of their own, in any script.
+  it.each([
+    ["/posts/你好，世界", "/posts/你好，世界"],
+    ["/posts/%E4%BD%A0%E5%A5%BD", "/posts/你好"],
+    ["《三体》读后感", "/《三体》读后感"],
+    ["/2024/My_Post~v1.html", "/2024/my_post~v1.html"],
+    ["/ガイド/はじめに".normalize("NFD"), "/ガイド/はじめに"],
+    ["/می\u200cخواهم", "/می\u200cخواهم"],
+    ["/👩\u200d💻", "/👩\u200d💻"],
+  ])("takes the path %s", async (path, stored) => {
+    const { post } = setup();
+
+    const res = await post({ path, targetType: "redirect", toPath: "/" });
+
+    expect(res.status).toBe(201);
+    expect((await res.json()).path).toBe(stored);
+  });
+
+  it.each([
+    "/",
+    "/_notes",
+    "/.plan",
+    "/~me",
+    "/-draft",
+    "/hello world",
+    "/hello%20world",
+    "/你好\u3000世界",
+    // Would show as another address than the one it is.
+    "/abc\u202Efed",
+    "/a\u200Bb",
+    "/what?",
+    "/a#b",
+    "/a+b",
+    "/%C4%E3",
+    `/${"长".repeat(513)}`,
+  ])("refuses the path %j", async (path) => {
+    const { post } = setup();
+
+    const res = await post({ path, targetType: "redirect", toPath: "/" });
+
+    expect(res.status).toBe(400);
+  });
+
+  it("holds a path in either form to one address", async () => {
+    const { post } = setup();
+    const body = { targetType: "redirect", toPath: "/" };
+
+    expect((await post({ ...body, path: "/关于" })).status).toBe(201);
+    expect((await post({ ...body, path: "/%E5%85%B3%E4%BA%8E" })).status).toBe(
+      409,
+    );
+  });
+
   it("pages newest first with nextCursor", async () => {
     const { app, post } = setup();
     for (const path of ["/one", "/two", "/three"]) {
