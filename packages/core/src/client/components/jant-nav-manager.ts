@@ -1107,15 +1107,13 @@ export class JantNavManager extends LitElement {
 
   async #handleDelete(item: NavManagerItem) {
     const message =
-      item.type === "collection"
+      item.type === "collection" || item.type === "smart_collection"
         ? this.labels.confirmDeleteCollection
         : item.type === "page"
           ? this.labels.confirmDeletePage
           : this.labels.confirmDeleteLink;
     const confirmLabel =
-      item.type === "collection" || item.type === "page"
-        ? this.labels.remove
-        : this.labels.delete;
+      item.type === "link" ? this.labels.delete : this.labels.remove;
     const confirmed = await showConfirmDialog({
       message,
       confirmLabel,
@@ -1531,16 +1529,16 @@ export class JantNavManager extends LitElement {
     `;
   }
 
-  #renderTypeBadge(type: string) {
-    const label =
-      type === "system"
-        ? this.labels.system
-        : type === "collection"
-          ? this.labels.collection
-          : type === "page"
-            ? this.labels.page
-            : this.labels.link;
-    return html`<span class="badge-secondary">${label}</span>`;
+  #renderTypeBadge(type: NavManagerItem["type"]) {
+    // One entry per type, so a new type can't pass for a link.
+    const labels: Record<NavManagerItem["type"], string> = {
+      system: this.labels.system,
+      collection: this.labels.collection,
+      smart_collection: this.labels.smartCollection,
+      page: this.labels.page,
+      link: this.labels.link,
+    };
+    return html`<span class="badge-secondary">${labels[type]}</span>`;
   }
 
   #renderEditPanel(item: NavManagerItem) {
@@ -1589,7 +1587,7 @@ export class JantNavManager extends LitElement {
       `;
     }
 
-    if (item.type === "collection") {
+    if (item.type === "collection" || item.type === "smart_collection") {
       return html`
         <div class="nav-item-edit">
           <div class="field">
@@ -1673,54 +1671,53 @@ export class JantNavManager extends LitElement {
       `;
     }
 
-    if (item.type === "link") {
-      return html`
-        <div class="nav-item-edit">
-          <div class="field">
-            <label class="label">${this.labels.label}</label>
-            <input
-              type="text"
-              class="input"
-              required
-              .value=${this._editLabel}
-              @input=${(e: Event) => {
-                this._editLabel = (e.target as HTMLInputElement).value;
-              }}
-            />
-          </div>
-          <div class="field">
-            <label class="label">${this.labels.url}</label>
-            <input
-              type="text"
-              class="input"
-              required
-              .value=${this._editUrl}
-              @input=${(e: Event) => {
-                this._editUrl = (e.target as HTMLInputElement).value;
-              }}
-            />
-          </div>
-          <div class="flex items-center justify-between">
-            <button
-              type="button"
-              class="btn-sm-ghost text-destructive"
-              @click=${() => void this.#handleDelete(item)}
-            >
-              ${this.labels.delete}
-            </button>
-            <button
-              type="button"
-              class="btn-sm"
-              @click=${() => this.#handleUpdate(item)}
-            >
-              ${this.labels.save}
-            </button>
-          </div>
+    // Only a link is left. A new type fails here rather than opening empty,
+    // which leaves the author nothing to rename or remove it with.
+    item.type satisfies "link";
+    return html`
+      <div class="nav-item-edit">
+        <div class="field">
+          <label class="label">${this.labels.label}</label>
+          <input
+            type="text"
+            class="input"
+            required
+            .value=${this._editLabel}
+            @input=${(e: Event) => {
+              this._editLabel = (e.target as HTMLInputElement).value;
+            }}
+          />
         </div>
-      `;
-    }
-
-    return nothing;
+        <div class="field">
+          <label class="label">${this.labels.url}</label>
+          <input
+            type="text"
+            class="input"
+            required
+            .value=${this._editUrl}
+            @input=${(e: Event) => {
+              this._editUrl = (e.target as HTMLInputElement).value;
+            }}
+          />
+        </div>
+        <div class="flex items-center justify-between">
+          <button
+            type="button"
+            class="btn-sm-ghost text-destructive"
+            @click=${() => void this.#handleDelete(item)}
+          >
+            ${this.labels.delete}
+          </button>
+          <button
+            type="button"
+            class="btn-sm"
+            @click=${() => this.#handleUpdate(item)}
+          >
+            ${this.labels.save}
+          </button>
+        </div>
+      </div>
+    `;
   }
 
   /** Down when the panel it opens is closed, up when it is open. */

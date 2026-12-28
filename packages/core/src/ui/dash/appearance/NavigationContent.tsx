@@ -757,6 +757,12 @@ export function NavigationContent({
         comment: "@context: Nav item type badge for collection items",
       }),
     ),
+    smartCollection: i18n._(
+      msg({
+        message: "smart collection",
+        comment: "@context: Nav item type badge for smart collection items",
+      }),
+    ),
     addCollection: i18n._(
       msg({
         message: "Add Collection",

@@ -136,6 +136,7 @@ const labels: NavManagerLabels = {
   placementSaved: "Navigation placement updated.",
   cancel: "Cancel",
   collection: "collection",
+  smartCollection: "smart collection",
   addCollection: "Add Collection",
   addCollectionToNavigation: "Add collection to navigation",
   addCollectionDescription:
@@ -925,6 +926,69 @@ describe("JantNavManager", () => {
         ?.textContent?.trim(),
     ).toContain("Links");
   });
+
+  // Smart collections joined the menu without a panel or badge of their own:
+  // they read "link" and opened empty, so nothing could rename or remove them.
+  it.each([
+    { type: "link", badge: "Link", action: "Delete" },
+    { type: "page", badge: "Page", action: "Remove" },
+    { type: "collection", badge: "collection", action: "Remove" },
+    { type: "smart_collection", badge: "smart collection", action: "Remove" },
+  ] as const)(
+    "names a $type item and removes it from its panel",
+    async ({ type, badge, action }) => {
+      const el = await createElement();
+      el.items = [
+        {
+          id: "nav-target",
+          type,
+          label: "",
+          targetTitle: "Best reads",
+          displayLabel: "Best reads",
+          url: "/best-reads",
+          placement: "header",
+        },
+      ];
+      await el.updateComplete;
+      const fetchMock = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: true }),
+      });
+      vi.stubGlobal("fetch", fetchMock);
+
+      const row = requireElement(
+        el.querySelector<HTMLElement>('[data-nav-id="nav-target"]'),
+        "expected the nav item",
+      );
+      expect(row.querySelector(".badge-secondary")?.textContent?.trim()).toBe(
+        badge,
+      );
+      requireElement(
+        row.querySelector<HTMLButtonElement>(".nav-item-toggle"),
+        "expected the edit toggle",
+      ).click();
+      await el.updateComplete;
+      findButton(row, "Save");
+      findButton(row, action).click();
+      await flushAsyncWork();
+      findButton(
+        requireElement(
+          document.querySelector<HTMLElement>("jant-confirm-dialog"),
+          "expected the confirm dialog",
+        ),
+        action,
+      ).click();
+      await flushAsyncWork();
+      await el.updateComplete;
+
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/nav-items/nav-target",
+        expect.objectContaining({ method: "DELETE" }),
+      );
+      expect(el.querySelector('[data-nav-id="nav-target"]')).toBeNull();
+    },
+  );
 
   it("does not delete when confirmation is canceled", async () => {
     const el = await createElement();

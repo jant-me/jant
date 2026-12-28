@@ -166,6 +166,7 @@ export interface NavManagerLabels {
   pageAdded: string;
   back: string;
   collection: string;
+  smartCollection: string;
   addCollection: string;
   /** Tooltip on the icon marking a smart collection in the picker. */
   smartCollectionLabel?: string;

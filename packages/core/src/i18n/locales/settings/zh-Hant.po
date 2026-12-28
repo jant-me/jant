@@ -2929,6 +2929,11 @@ msgstr "網站可見性已更新。"
 msgid "Site-wide HTML for analytics and widgets"
 msgstr "用於分析與小工具的網站全域 HTML"
 
+#. @context: Nav item type badge for smart collection items
+#: src/ui/dash/appearance/NavigationContent.tsx
+msgid "smart collection"
+msgstr "智慧選集"
+
 #. @context: Linen color theme preview body
 #: src/ui/dash/appearance/ColorThemeContent.tsx
 msgid "Soft cream background with a muted green accent."
