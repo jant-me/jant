@@ -421,6 +421,16 @@
     var(--site-text-primary) 92%,
     black
   );
+  /* Callouts (`> [!NOTE]`): a hairline and a small label, grey for the kinds
+     that only inform. Warning and Caution tint both. */
+  --site-callout-rail: color-mix(
+    in srgb,
+    var(--site-text-secondary) 45%,
+    transparent
+  );
+  --site-callout-label: var(--site-reading-meta);
+  --site-callout-warning: oklch(0.54 0.11 65);
+  --site-callout-caution: oklch(0.53 0.15 27);
   --site-summary-blockquote-bg: color-mix(
     in srgb,
     var(--site-feed-quote-tint) 42%,
@@ -612,6 +622,8 @@
     --site-reading-link: var(--site-reading-body);
     --site-search-mark-bg: oklch(0.45 0.1 85 / 0.5);
     --site-search-mark-color: oklch(0.92 0.08 90);
+    --site-callout-warning: oklch(0.79 0.1 75);
+    --site-callout-caution: oklch(0.74 0.12 25);
     --dash-bg: oklch(0.2 0.005 80);
     --site-raised-bg: color-mix(
       in oklab,
@@ -677,6 +689,8 @@
   --site-reading-link: var(--site-reading-body);
   --site-search-mark-bg: oklch(0.45 0.1 85 / 0.5);
   --site-search-mark-color: oklch(0.92 0.08 90);
+  --site-callout-warning: oklch(0.79 0.1 75);
+  --site-callout-caution: oklch(0.74 0.12 25);
   --dash-bg: oklch(0.2 0.005 80);
   /* 12% of the foreground mixed into the page. The headroom here is small and
      bounded: `--site-divider` sits 1.36:1 above the page, and a surface lifted

@@ -64,6 +64,7 @@ import LAYOUT_BASEOF from "./export-theme/layouts/_default/baseof.html?raw";
 import LAYOUT_SINGLE from "./export-theme/layouts/_default/single.html?raw";
 import LAYOUT_LIST from "./export-theme/layouts/_default/list.html?raw";
 import LAYOUT_ALIAS from "./export-theme/layouts/_default/alias.html?raw";
+import MARKUP_BLOCKQUOTE from "./export-theme/layouts/_default/_markup/render-blockquote.html?raw";
 import LAYOUT_INDEX from "./export-theme/layouts/index.html?raw";
 import LAYOUT_POST_LIST from "./export-theme/layouts/post/list.html?raw";
 import LAYOUT_FEATURED_LIST from "./export-theme/layouts/featured/list.html?raw";
@@ -697,6 +698,10 @@ export function createExportService(
       exportFiles.push({
         path: "themes/jant/layouts/_default/alias.html",
         content: LAYOUT_ALIAS,
+      });
+      exportFiles.push({
+        path: "themes/jant/layouts/_default/_markup/render-blockquote.html",
+        content: MARKUP_BLOCKQUOTE,
       });
       exportFiles.push({
         path: "themes/jant/layouts/index.html",

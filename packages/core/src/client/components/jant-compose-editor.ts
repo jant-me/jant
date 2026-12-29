@@ -1141,6 +1141,7 @@ export class JantComposeEditor extends LitElement {
       },
       imageNodeLabels: getInlineImageNodeLabels(this.labels),
       codeBlockLabels: this.labels.codeBlock,
+      detailsCalloutLabels: this.labels.detailsCallout,
       tableControlLabels: this.labels.tableControls,
       highlightLabel: this.labels.highlight,
       insertParagraphLabel: this.labels.insertParagraph,

@@ -27,6 +27,15 @@ import {
 } from "./code-block-node.js";
 import { MoreBreak } from "./more-break.js";
 import { EmbedNode } from "./embed-node.js";
+import {
+  DetailsCalloutEditing,
+  EditorCallout,
+  EditorDetails,
+} from "./details-callout-node.js";
+import {
+  DEFAULT_DETAILS_CALLOUT_LABELS,
+  type DetailsCalloutLabels,
+} from "../../lib/details-callout.js";
 import { HtmlBlockNode } from "./html-block-node.js";
 import { EmbedPaste } from "./embed-paste.js";
 import { RehostImages } from "./rehost-images.js";
@@ -50,6 +59,16 @@ export interface EditorExtensionOptions {
   imageNodeLabels?: Partial<ImageNodeLabels>;
   codeBlockLabels?: Partial<CodeBlockNodeLabels>;
   tableControlLabels?: TableControlLabels;
+  detailsCalloutLabels?: Partial<DetailsCalloutLabels>;
+}
+
+/** The section and callout nodes with their controls, in one language. */
+function detailsCalloutNodes(labels?: Partial<DetailsCalloutLabels>) {
+  const options = { labels: { ...DEFAULT_DETAILS_CALLOUT_LABELS, ...labels } };
+  return {
+    detailsExtension: EditorDetails.configure(options),
+    calloutExtension: EditorCallout.configure(options),
+  };
 }
 
 /**
@@ -85,7 +104,7 @@ export function createSettingsEditorExtensions(
   options: Pick<EditorExtensionOptions, "placeholder"> = {},
 ): Extensions {
   return [
-    ...createMarkdownContentExtensions(),
+    ...createMarkdownContentExtensions(detailsCalloutNodes()),
     Markdown.configure({
       markedOptions: MARKDOWN_MARKED_OPTIONS,
     }),
@@ -97,6 +116,7 @@ export function createSettingsEditorExtensions(
     MarkdownClipboard,
     InsertParagraphAround,
     BlockGapInserter,
+    DetailsCalloutEditing,
     StructuralKeymap,
     ContinuousLists,
     BubbleMenu.configure({
@@ -125,6 +145,7 @@ export function createEditorExtensions(
       moreBreakExtension: MoreBreak,
       embedExtension: EmbedNode,
       htmlBlockExtension: HtmlBlockNode,
+      ...detailsCalloutNodes(options.detailsCalloutLabels),
     }),
     ReclaimModEnter,
     Markdown.configure({
@@ -157,6 +178,7 @@ export function createEditorExtensions(
         ? { label: options.insertParagraphLabel }
         : {},
     ),
+    DetailsCalloutEditing,
     StructuralKeymap,
     ContinuousLists,
     CodeBlockIndent,

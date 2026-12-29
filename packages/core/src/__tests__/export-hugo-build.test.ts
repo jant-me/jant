@@ -17,6 +17,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { parseMarkdownDocument } from "../lib/markdown-manager.js";
+import { renderTiptapDocument } from "../lib/tiptap-render.js";
 import { createExportService } from "../services/export.js";
 import {
   makeCollection,
@@ -393,6 +395,89 @@ describe("Hugo smoke build", () => {
       expect(feed).not.toContain('alt="The \\"');
 
       expect(feed).toContain("<jant:truncated/>");
+    } finally {
+      await rm(siteDir, { recursive: true, force: true });
+    }
+  }, 60_000);
+
+  it("draws collapsible sections and callouts as the live site does", async () => {
+    if (!hugoOk) {
+      console.log("hugo binary not found on PATH — skipping hugo build test");
+      return;
+    }
+
+    const body = parseMarkdownDocument(
+      [
+        "<details>\n<summary>Title <strong>b</strong></summary>\n\nfolded *text*\n\n<details open>\n<summary>Inner</summary>\n\n- one\n\n</details>\n\n</details>",
+        ...["NOTE", "tip", "Important", "WARNING", "CAUTION"].map(
+          (kind) => `> [!${kind}]\n> body of ${kind}`,
+        ),
+        "> [!note]- My *own* title\n> hidden",
+        "> [!tip]+\n> shown",
+        "> \\[!NOTE\\] written out",
+        "> [!info] other\n> word",
+        "> plain",
+      ].join("\n\n"),
+    );
+    const post = makePost({
+      id: "pst_blocks",
+      slug: "blocks",
+      title: "Blocks",
+      threadId: "pst_blocks",
+      body: JSON.stringify(body),
+    });
+    const services = {
+      posts: { listPage: async () => ({ posts: [post], nextCursor: null }) },
+      paths: {
+        getPostSlugMap: async () => new Map([["pst_blocks", "blocks"]]),
+        listStandalonePaths: async () => [],
+        getPostAliases: async () => new Map(),
+        getCollectionSlugMap: async () => new Map(),
+        getCollectionAliases: async () => new Map(),
+      },
+      collections: {
+        list: async () => [],
+        listDirectoryData: async () => ({
+          collections: [],
+          items: [],
+          directoryItems: [],
+        }),
+        getCollectionsByThreadIds: async () => new Map(),
+        getCollectionEntriesByThreadIds: async () => new Map(),
+      },
+      media: { getByPostIds: async () => new Map() },
+    } as unknown as ServicesArg;
+
+    const siteDir = await mkdtemp(join(tmpdir(), "jant-hugo-blocks-"));
+    try {
+      const files = await createExportService(
+        services,
+        makeSiteConfig(),
+      ).generateHugoFiles();
+      for (const file of files) {
+        const target = join(siteDir, file.path);
+        await mkdir(dirname(target), { recursive: true });
+        await writeFile(target, file.content);
+      }
+      const { code, stderr } = await runHugo(siteDir);
+      expect(stderr).not.toMatch(/\bERROR\b/);
+      expect(code).toBe(0);
+
+      // Hugo minifies its output: no optional quotes, end tags, or whitespace.
+      const normalize = (html: string): string =>
+        html
+          .replace(/"/g, "")
+          .replace(/<\/?p>|<\/li>/g, "")
+          .replace(/\s*(<[^>]*>)\s*/g, "$1");
+      const page = normalize(
+        await readFile(join(siteDir, "public/blocks/index.html"), "utf-8"),
+      );
+      for (const block of body.content ?? []) {
+        const live = normalize(
+          renderTiptapDocument({ type: "doc", content: [block] }),
+        );
+        expect(page).toContain(live);
+      }
     } finally {
       await rm(siteDir, { recursive: true, force: true });
     }

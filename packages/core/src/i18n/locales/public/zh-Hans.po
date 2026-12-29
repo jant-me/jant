@@ -571,6 +571,11 @@ msgstr ""
 msgid "Buttons can stay steady, but links, thread markers, and subtle emphasis should feel closer to ink on paper than dashboard chrome."
 msgstr ""
 
+#. @context: Accessible label for the picker that sets a callout to note, tip, important, warning, or caution
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Callout type"
+msgstr "提示框类型"
+
 #. @context: Back out of the attached-text sub-editor, paired with Done. Leaving the composer itself says Close instead — it may keep the work as a draft, so nothing is being cancelled.
 #. @context: Button label to dismiss a dialog or action
 #. @context: Button to cancel form
@@ -2603,6 +2608,21 @@ msgstr ""
 msgid "Start here"
 msgstr ""
 
+#. @context: Accessible label for the picker that sets whether a collapsible block starts open or collapsed for readers
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Starts as"
+msgstr "初始状态"
+
+#. @context: Option for a collapsible block in the compose editor. Readers see only its title at first
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Starts collapsed"
+msgstr "默认收起"
+
+#. @context: Option for a collapsible block in the compose editor. Readers see it open at first
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Starts open"
+msgstr "默认展开"
+
 #. @context: Table cell in the sample detail article
 #: src/ui/pages/ThemeSamplePage.tsx
 msgid "Stay sturdy and readable."
@@ -2869,6 +2889,7 @@ msgstr ""
 #. @context: Collection form field
 #. @context: Compose toolbar - show or hide the title field
 #. @context: Input label on sample page
+#. @context: Placeholder for the title line of a collapsible section in the compose editor
 #. @context: Post filter dimension name - whether a post is titled
 #. @context: Smart collection dialog field
 #: src/lib/filter-dimensions.ts
@@ -2877,7 +2898,7 @@ msgstr ""
 #: src/ui/shared/collection-management-labels.ts
 #: src/ui/shared/smart-collection-labels.ts
 msgid "Title"
-msgstr ""
+msgstr "标题"
 
 #. @context: Archive filter - notes that have a title
 #. @context: Archive filter - notes that have a title

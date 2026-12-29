@@ -158,3 +158,11 @@ terms:
   - source: Slug
     target: slug
     note: 保持 slug 不翻译。
+
+  - source: collapsible section
+    target: 折叠块
+    note: "Markdown 的 <details>。可收起的提示框仍叫提示框。"
+
+  - source: callout
+    target: 提示框
+    note: "Markdown 的 > [!NOTE]，GitHub 叫 alert。不要译成标注或警告框。"

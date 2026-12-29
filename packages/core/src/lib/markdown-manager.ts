@@ -13,7 +13,7 @@ import {
 import { Fragment, type Schema } from "@tiptap/pm/model";
 import { MarkdownManager } from "@tiptap/markdown";
 import CodeBlock from "@tiptap/extension-code-block";
-import { OrderedList } from "@tiptap/extension-list";
+import { ListItem, OrderedList } from "@tiptap/extension-list";
 import HardBreak from "@tiptap/extension-hard-break";
 import Paragraph from "@tiptap/extension-paragraph";
 import Heading from "@tiptap/extension-heading";
@@ -28,6 +28,13 @@ import {
   TableCell,
   TableHeader,
 } from "@tiptap/extension-table";
+import {
+  isDetailsOrCallout,
+  MarkdownCallout,
+  MarkdownCalloutTitle,
+  MarkdownDetails,
+  MarkdownDetailsSummary,
+} from "./details-callout.js";
 import {
   getFootnoteDefinitionLabelText,
   getFootnoteLabelKey,
@@ -670,6 +677,43 @@ const CommonMarkOrderedList = OrderedList.extend({
   },
 });
 
+/** Blocks that run on into the next line unless a blank one ends them. */
+const RUN_ON_BLOCK_TYPES = new Set(["blockquote", "callout", "details"]);
+
+const renderListItemMarkdown = ListItem.config.renderMarkdown;
+
+/**
+ * List items that end a quote, callout or section before the next block.
+ *
+ * Tiptap puts one line break between an item's blocks, two before a paragraph.
+ * A quote then absorbed the quote after it, and a CommonMark parser read
+ * whatever followed `</details>` as more HTML.
+ */
+const MarkdownListItem = ListItem.extend({
+  renderMarkdown(node, helpers, context) {
+    const blocks = node.content ?? [];
+    return (
+      renderListItemMarkdown?.call(
+        this,
+        node,
+        {
+          ...helpers,
+          renderChild: (child, index) => {
+            const next = blocks[index + 1];
+            const rendered = helpers.renderChild?.(child, index) ?? "";
+            return next &&
+              next.type !== "paragraph" &&
+              RUN_ON_BLOCK_TYPES.has(child.type ?? "")
+              ? `${rendered}\n`
+              : rendered;
+          },
+        },
+        context,
+      ) ?? ""
+    );
+  },
+});
+
 const MarkdownFigureImageSupport = Extension.create({
   name: "markdownFigureImageSupport",
 
@@ -1261,6 +1305,8 @@ interface MarkdownContentExtensionOptions {
   moreBreakExtension?: AnyExtension;
   embedExtension?: AnyExtension;
   htmlBlockExtension?: AnyExtension;
+  detailsExtension?: AnyExtension;
+  calloutExtension?: AnyExtension;
 }
 
 export function createMarkdownContentExtensions(
@@ -1272,6 +1318,7 @@ export function createMarkdownContentExtensions(
       link: false,
       codeBlock: false,
       orderedList: false,
+      listItem: false,
       paragraph: false,
       hardBreak: false,
       bold: false,
@@ -1288,6 +1335,7 @@ export function createMarkdownContentExtensions(
     MarkdownHighlight,
     MarkdownHtmlEmphasis,
     CommonMarkOrderedList,
+    MarkdownListItem,
     SemanticLink.configure({
       openOnClick: false,
       autolink: false,
@@ -1306,6 +1354,10 @@ export function createMarkdownContentExtensions(
     options.moreBreakExtension ?? MarkdownMoreBreak,
     options.embedExtension ?? MarkdownEmbedNode,
     options.htmlBlockExtension ?? MarkdownHtmlBlockNode,
+    options.detailsExtension ?? MarkdownDetails,
+    MarkdownDetailsSummary,
+    options.calloutExtension ?? MarkdownCallout,
+    MarkdownCalloutTitle,
     MarkdownInlineFootnote,
     MarkdownFootnoteReference,
     MarkdownFootnoteDefinition,
@@ -1389,6 +1441,34 @@ function expandInlineFootnotes(doc: JSONContent): JSONContent {
     ...expanded,
     content: [...(expanded.content ?? []), ...definitions],
   };
+}
+
+/**
+ * Move footnote definitions written inside a section or callout to the end of
+ * the document, the only place the renderer and the editor keep them.
+ */
+function hoistFootnoteDefinitions(doc: JSONContent): JSONContent {
+  const hoisted: JSONContent[] = [];
+  const visit = (node: JSONContent, insideContainer: boolean): JSONContent => {
+    if (!node.content) return node;
+    const inside = insideContainer || isDetailsOrCallout(node);
+    const content = node.content.flatMap((child) => {
+      const visited = visit(child, inside);
+      if (!inside || visited.type !== "footnoteDefinition") return [visited];
+      hoisted.push(visited);
+      return [];
+    });
+    // A body that held nothing but notes still needs a block.
+    if (isDetailsOrCallout(node) && content.length === 1) {
+      content.push({ type: "paragraph" });
+    }
+    return { ...node, content };
+  };
+
+  const result = visit(doc, false);
+  return hoisted.length > 0
+    ? { ...result, content: [...(result.content ?? []), ...hoisted] }
+    : doc;
 }
 
 /**
@@ -1488,7 +1568,7 @@ export function normalizeMarkdownDocument(node: JSONContent): JSONContent {
   }
 
   return normalized.type === "doc"
-    ? expandInlineFootnotes(normalized)
+    ? hoistFootnoteDefinitions(expandInlineFootnotes(normalized))
     : normalized;
 }
 
@@ -1534,6 +1614,8 @@ class JantMarkdownManager extends MarkdownManager {
       const code =
         insideCode ||
         node.type === "codeBlock" ||
+        // Written as HTML, where a backslash is not an escape.
+        node.type === "detailsSummary" ||
         node.marks?.some((mark) => mark.type === "code");
       return {
         ...node,

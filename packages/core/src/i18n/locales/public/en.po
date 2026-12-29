@@ -571,6 +571,11 @@ msgstr "Built-in background"
 msgid "Buttons can stay steady, but links, thread markers, and subtle emphasis should feel closer to ink on paper than dashboard chrome."
 msgstr "Buttons can stay steady, but links, thread markers, and subtle emphasis should feel closer to ink on paper than dashboard chrome."
 
+#. @context: Accessible label for the picker that sets a callout to note, tip, important, warning, or caution
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Callout type"
+msgstr "Callout type"
+
 #. @context: Back out of the attached-text sub-editor, paired with Done. Leaving the composer itself says Close instead — it may keep the work as a draft, so nothing is being cancelled.
 #. @context: Button label to dismiss a dialog or action
 #. @context: Button to cancel form
@@ -2605,6 +2610,21 @@ msgstr "Square tile"
 msgid "Start here"
 msgstr "Start here"
 
+#. @context: Accessible label for the picker that sets whether a collapsible block starts open or collapsed for readers
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Starts as"
+msgstr "Starts as"
+
+#. @context: Option for a collapsible block in the compose editor. Readers see only its title at first
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Starts collapsed"
+msgstr "Starts collapsed"
+
+#. @context: Option for a collapsible block in the compose editor. Readers see it open at first
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Starts open"
+msgstr "Starts open"
+
 #. @context: Table cell in the sample detail article
 #: src/ui/pages/ThemeSamplePage.tsx
 msgid "Stay sturdy and readable."
@@ -2871,6 +2891,7 @@ msgstr "Threads can include up to {count} posts."
 #. @context: Collection form field
 #. @context: Compose toolbar - show or hide the title field
 #. @context: Input label on sample page
+#. @context: Placeholder for the title line of a collapsible section in the compose editor
 #. @context: Post filter dimension name - whether a post is titled
 #. @context: Smart collection dialog field
 #: src/lib/filter-dimensions.ts

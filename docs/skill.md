@@ -215,6 +215,7 @@ Send `bodyMarkdown`, not `body`. The `body` field expects TipTap JSON and is int
 
 - Convert HTML with a real HTML-to-Markdown tool such as Turndown or Pandoc. Do not strip tags with regular expressions.
 - Preserve headings, lists, tables, fenced code blocks, blockquotes, and inline formatting.
+- Keep `<details>` sections as `<details>` with a `<summary>`, a blank line, and a Markdown body. Write notes and warnings as `> [!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, or `[!CAUTION]`; other types are read as ordinary quotes.
 - A blank line starts a new paragraph. Use two trailing spaces or a backslash for a hard line break.
 - Preserve `<!--more-->` when the source has an intentional excerpt break.
 - Upload embedded media to Jant instead of leaving remote `<img>` references that may disappear with the old site.

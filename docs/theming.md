@@ -83,6 +83,10 @@ Built-in themes set `--site-accent` independently; when overriding only the core
 | `--site-search-mark-color`      | Built-in dark text                   | Search result highlight text                                                                                   |
 | `--site-highlight-bg`           | `var(--site-search-mark-bg)`         | Post highlight (`==text==`) background                                                                         |
 | `--site-highlight-color`        | `var(--site-search-mark-color)`      | Post highlight text                                                                                            |
+| `--site-callout-rail`           | Derived from `--site-text-secondary` | Line beside a callout                                                                                          |
+| `--site-callout-label`          | `var(--site-reading-meta)`           | Callout title                                                                                                  |
+| `--site-callout-warning`        | Built-in amber                       | Title and line of a Warning callout                                                                            |
+| `--site-callout-caution`        | Built-in red                         | Title and line of a Caution callout                                                                            |
 
 ### Example: custom primary and site accent
 
@@ -186,6 +190,20 @@ Customize rail geometry and colors with theme tokens:
 
 In rail mode, backlink arrows are visually hidden (while remaining in the DOM for assistive technology and keyboard focus). Target `.footnote-endnotes`, `.footnote-list`, `.footnote`, `.footnote-ref`, `.footnote-backlinks`, and `.footnote-backref` in CSS; do not style or parse generated fragment IDs, which may change between releases.
 
+### Callouts
+
+A callout (`> [!NOTE]`) is `.callout` with a `.callout-title` inside, and `data-callout` holds its type: `note`, `tip`, `important`, `warning`, or `caution`. The element is a `<section>`, or a `<details>` when the callout is collapsible, so select by class. For example, to give Tip its own color:
+
+```css
+.callout[data-callout="tip"] {
+  border-left-color: oklch(0.6 0.1 150);
+}
+
+.callout[data-callout="tip"] > .callout-title {
+  color: oklch(0.5 0.1 150);
+}
+```
+
 ## Media and avatars
 
 | Variable          | Default  | Controls                      |
@@ -275,7 +293,7 @@ Keep the exact selectors above so specificity matches the built-in theme (a bare
 
 ## Notes
 
-- **Prefer variables over selectors**: the variables, data attributes, and footnote classes on this page are the public theming hooks (changes are noted in release notes; see [Compatibility](compatibility.md)). Other custom properties and class names in Jant's stylesheets are internal and may change without notice.
+- **Prefer variables over selectors**: the variables, data attributes, and footnote and callout classes on this page are the public theming hooks (changes are noted in release notes; see [Compatibility](compatibility.md)). Other custom properties and class names in Jant's stylesheets are internal and may change without notice.
 - **Color tuning**: `oklch()` works well for maintaining consistent contrast—keep `--primary` saturated for controls, use a softer `--site-accent` for quotes and Thread connectors, and tune links with `--site-content-link`.
 - **Check both modes**: any variable overridden only in `:root` also applies in dark mode if neither the theme nor Jant sets a dark value for it.
 

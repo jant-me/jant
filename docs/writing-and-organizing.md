@@ -22,6 +22,30 @@ For citing a passage or line from another source.
 
 The quoted text is required; the author and source URL are optional. Quotes render in a dedicated typographic style.
 
+## Collapsible sections and callouts
+
+Type `/` in the editor and choose **Collapsible Section** or **Callout**. The picker in the block's top-right corner sets whether a section starts open and which kind of callout it is. In the title, `Enter` moves to the body, and `Backspace` at the very start removes the block and keeps its content.
+
+The same blocks work wherever Jant reads Markdown, including paste, the API, and GitHub Sync:
+
+```markdown
+<details>
+<summary>Packing list</summary>
+
+Any **Markdown** works here.
+
+</details>
+
+> [!WARNING]
+> The last bus leaves at 22:00.
+```
+
+- **Collapsible sections** use `<details>` with a `<summary>` title. Write `<details open>` to start it open. Sections can contain other sections. Other attributes on the tag are dropped.
+- **Callouts** use the [GitHub alert](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts) syntax with one of five types: `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, or `CAUTION`, in either case. Any other type stays an ordinary quote.
+- As in Obsidian, text after the type is a custom title (`> [!TIP] Before you go`). A `-` right after the bracket makes the callout collapsible and starts it collapsed; `+` starts it open (`> [!NOTE]- Spoiler`).
+
+Collapsed content is included in search and feeds, and left out of plain-text excerpts such as link previews.
+
 ## Attachments
 
 Posts support attachments, which can be reordered by dragging:

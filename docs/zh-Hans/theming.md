@@ -83,6 +83,10 @@
 | `--site-search-mark-color`      | 内置深字                        | 搜索结果高亮文字                                                         |
 | `--site-highlight-bg`           | `var(--site-search-mark-bg)`    | 帖子高亮（`==文字==`）背景                                               |
 | `--site-highlight-color`        | `var(--site-search-mark-color)` | 帖子高亮文字                                                             |
+| `--site-callout-rail`           | 由 `--site-text-secondary` 派生 | 提示框左侧的细线                                                         |
+| `--site-callout-label`          | `var(--site-reading-meta)`      | 提示框标题                                                               |
+| `--site-callout-warning`        | 内置琥珀色                      | Warning 提示框的标题和细线                                               |
+| `--site-callout-caution`        | 内置红色                        | Caution 提示框的标题和细线                                               |
 
 ### 示例：自定义主色和站点强调色
 
@@ -186,6 +190,20 @@
 
 侧栏模式在视觉上隐藏返回箭头，但保留在 HTML 中供底部尾注、辅助技术和键盘焦点使用。自定义样式请使用 `.footnote-endnotes`、`.footnote-list`、`.footnote`、`.footnote-ref`、`.footnote-backlinks` 和 `.footnote-backref`；不要依赖自动生成的片段 ID，其格式可能随版本变化。
 
+### 提示框
+
+提示框（`> [!NOTE]`）的 class 是 `.callout`，标题是其中的 `.callout-title`，`data-callout` 是类型：`note`、`tip`、`important`、`warning` 或 `caution`。元素通常是 `<section>`，可收起时是 `<details>`，选择器请用 class。例如给 Tip 单独配色：
+
+```css
+.callout[data-callout="tip"] {
+  border-left-color: oklch(0.6 0.1 150);
+}
+
+.callout[data-callout="tip"] > .callout-title {
+  color: oklch(0.5 0.1 150);
+}
+```
+
 ## 媒体与头像
 
 | 变量              | 默认值   | 作用            |
@@ -275,7 +293,7 @@
 
 ## 注意事项
 
-- **优先覆盖变量，再写选择器**：本页列出的变量、数据属性与脚注 class 为公开定制接口，变动会在发布说明中标注（见[兼容性](compatibility.md)）。样式表中的其余自定义属性与 class 属于内部实现，可能随版本调整。
+- **优先覆盖变量，再写选择器**：本页列出的变量、数据属性，以及脚注和提示框的 class 为公开定制接口，变动会在发布说明中标注（见[兼容性](compatibility.md)）。样式表中的其余自定义属性与 class 属于内部实现，可能随版本调整。
 - **配色建议**：使用 `oklch()` 更容易控制明度与对比度；常见搭配为 `--primary` 保持饱和用于按钮，`--site-accent` 取柔和色调用于引号与 Thread 连线，正文链接通过 `--site-content-link` 调整。
 - **同时检查浅色与深色**：仅在 `:root` 中覆盖的变量，若主题未单独指定深色值，也会一并作用于深色模式。
 

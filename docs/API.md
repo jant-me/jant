@@ -273,7 +273,7 @@ Jant renders stored content into:
 - `bodyHtml`
 - `bodyText`
 
-Markdown support includes headings, lists, links, images, tables, fenced code blocks, blockquotes, and `<!--more-->` excerpt breaks.
+Markdown support includes headings, lists, links, images, tables, fenced code blocks, blockquotes, collapsible sections (`<details>` with a `<summary>`), callouts (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, or `CAUTION`), and `<!--more-->` excerpt breaks. See [Collapsible sections and callouts](writing-and-organizing.md#collapsible-sections-and-callouts) for the syntax.
 
 Line breaks follow standard Markdown rules:
 

@@ -15,6 +15,7 @@ import type { RehostImagesOptions } from "./rehost-images.js";
 import type { ImageNodeLabels } from "./image-node.js";
 import type { CodeBlockNodeLabels } from "./code-block-node.js";
 import type { TableControlLabels } from "./table-control-labels.js";
+import type { DetailsCalloutLabels } from "../../lib/details-callout.js";
 import { normalizeFootnoteArtifacts } from "../../lib/footnotes.js";
 import { tiptapJsonToMarkdown } from "../../lib/tiptap-to-markdown.js";
 import { parseMarkdownDocument } from "../../lib/markdown-manager.js";
@@ -35,6 +36,7 @@ export interface CreateEditorOptions {
   imageNodeLabels?: Partial<ImageNodeLabels>;
   codeBlockLabels?: Partial<CodeBlockNodeLabels>;
   tableControlLabels?: TableControlLabels;
+  detailsCalloutLabels?: Partial<DetailsCalloutLabels>;
 }
 
 /**
@@ -56,6 +58,7 @@ export function createTiptapEditor(options: CreateEditorOptions): Editor {
       imageNodeLabels: options.imageNodeLabels,
       codeBlockLabels: options.codeBlockLabels,
       tableControlLabels: options.tableControlLabels,
+      detailsCalloutLabels: options.detailsCalloutLabels,
     }),
     content: options.content ?? undefined,
     editorProps: {

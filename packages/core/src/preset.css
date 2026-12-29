@@ -565,6 +565,77 @@ html {
   summary + * {
     margin-top: 0.7em;
   }
+
+  /* Callouts (`> [!NOTE]`). An aside in the author's own voice, so it keeps
+     the upright body text. A hairline and a small label set it apart from a
+     quotation's tinted card, icon, and italics. */
+  .callout {
+    --_callout-label: var(--site-callout-label);
+    --_callout-rail: var(--site-callout-rail);
+    margin: 1.4rem 0;
+    padding-left: 1.1em;
+    border-left: 1px solid var(--_callout-rail);
+  }
+
+  .callout[data-callout="warning"] {
+    --_callout-label: var(--site-callout-warning);
+  }
+
+  .callout[data-callout="caution"] {
+    --_callout-label: var(--site-callout-caution);
+  }
+
+  .callout:is([data-callout="warning"], [data-callout="caution"]) {
+    --_callout-rail: color-mix(in srgb, var(--_callout-label) 55%, transparent);
+  }
+
+  .callout-title {
+    margin: 0;
+    color: var(--_callout-label);
+    font-family: var(--font-ui);
+    font-size: var(--type-sm);
+    font-weight: var(--fw-medium);
+    line-height: 1.5;
+  }
+
+  .callout-title strong {
+    color: inherit;
+    font-weight: inherit;
+  }
+
+  .callout p:not(.callout-title) {
+    margin: 0.7em 0;
+  }
+
+  .callout .callout-title + * {
+    margin-top: 0.35em;
+  }
+
+  .callout > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* A collapsible one shows the disclosure arrow after its label, so the label
+     stays on the edge the text below it uses. */
+  summary.callout-title {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    padding-left: 0;
+  }
+
+  summary.callout-title::before {
+    flex: none;
+    order: 1;
+    margin: 0;
+  }
+
+  /* Inside either block a wide image keeps to the text it belongs to. */
+  :is(details, .callout) figure[data-layout] {
+    width: auto;
+    margin-left: 0;
+    transform: none;
+  }
 }
 
 /* CJK: no italic for blockquotes (no true italic glyph), and greedy line

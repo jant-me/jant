@@ -8,6 +8,7 @@
 import type { JSONContent } from "@tiptap/core";
 import type { CollectionFormLabels } from "./collection-types.js";
 import type { CodeBlockNodeLabels } from "../../lib/code-languages.js";
+import type { DetailsCalloutLabels } from "../../lib/details-callout.js";
 import type { TableControlLabels } from "../tiptap/table-control-labels.js";
 
 export type ComposeFormat = "note" | "link" | "quote";
@@ -354,6 +355,7 @@ export interface ComposeLabels {
   highlight: string;
   insertParagraph?: string;
   codeBlock?: CodeBlockNodeLabels;
+  detailsCallout?: DetailsCalloutLabels;
   tableControls: TableControlLabels;
   collectionFormLabels: CollectionFormLabels;
 }

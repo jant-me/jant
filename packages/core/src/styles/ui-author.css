@@ -6228,7 +6228,7 @@
     opacity: 1;
   }
 
-  .tiptap-code-block-select {
+  :is(.tiptap-code-block-select, .tiptap-block-picker > select) {
     appearance: none;
     border: 1px solid transparent;
     border-radius: 4px;
@@ -6247,24 +6247,24 @@
       border-color 0.15s;
   }
 
-  .tiptap-code-block-select:hover {
+  :is(.tiptap-code-block-select, .tiptap-block-picker > select):hover {
     background: var(--site-subtle-bg);
     color: var(--site-text-primary);
   }
 
-  .tiptap-code-block-select:focus-visible {
+  :is(.tiptap-code-block-select, .tiptap-block-picker > select):focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 1px;
     background: var(--site-subtle-bg);
     color: var(--site-text-primary);
   }
 
-  .tiptap-code-block-select option {
+  :is(.tiptap-code-block-select, .tiptap-block-picker > select) option {
     background: var(--site-page-bg);
     color: var(--site-text-primary);
   }
 
-  .tiptap-code-block-chevron {
+  :is(.tiptap-code-block-chevron, .tiptap-block-picker > span) {
     position: absolute;
     right: 0.3rem;
     display: inline-flex;
@@ -6274,8 +6274,114 @@
   }
 
   .tiptap-code-block-controls:hover .tiptap-code-block-chevron,
-  .tiptap-code-block-controls:focus-within .tiptap-code-block-chevron {
+  .tiptap-code-block-controls:focus-within .tiptap-code-block-chevron,
+  .tiptap-block-picker:hover > span,
+  .tiptap-block-picker:focus-within > span {
     color: var(--site-text-primary);
+  }
+
+  /* --- Collapsible sections and callouts in editor ---------------------- */
+
+  /* The body stays in view while editing whatever readers start with. The
+     arrow shows that starting state, and clicking it changes it. */
+  .tiptap-details {
+    --_details-indent: 1.775em;
+    margin: 0.7em 0;
+    padding-left: var(--_details-indent);
+  }
+
+  :is(.tiptap-details, .callout):has(> .tiptap-titled-controls) {
+    position: relative;
+  }
+
+  .tiptap-titled-content > summary {
+    display: block;
+    margin-left: calc(-1 * var(--_details-indent));
+    padding-left: var(--_details-indent);
+    cursor: text;
+  }
+
+  .tiptap-titled-content > summary::before {
+    cursor: pointer;
+  }
+
+  .tiptap-details[data-open="true"] > .tiptap-titled-content > summary::before {
+    transform: rotate(90deg);
+  }
+
+  /* Room for the pickers, which sit on the title's line. */
+  .tiptap-titled-content > :first-child {
+    padding-right: 8.5rem;
+  }
+
+  .callout > .tiptap-titled-content > :last-child {
+    margin-bottom: 0;
+  }
+
+  /* A foldable callout has two pickers. */
+  .tiptap-titled-controls:has(> * + :not([hidden]))
+    + .tiptap-titled-content
+    > :first-child {
+    padding-right: 14rem;
+  }
+
+  [data-title-empty] > .tiptap-titled-content > :first-child {
+    position: relative;
+  }
+
+  /* Out of the flow, because an empty line holds a `<br>` that would push it
+     down a line. */
+  [data-title-empty] > .tiptap-titled-content > :first-child::after {
+    content: var(--tiptap-title-placeholder);
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+
+  [data-title-empty] > .tiptap-titled-content > summary:first-child::after {
+    left: var(--_details-indent);
+    color: color-mix(in srgb, currentColor 55%, transparent);
+  }
+
+  .tiptap-titled-controls {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    gap: 0.15rem;
+    opacity: 0.65;
+    transition: opacity 0.15s;
+  }
+
+  .tiptap-titled-controls:hover,
+  .tiptap-titled-controls:focus-within {
+    opacity: 1;
+  }
+
+  .tiptap-block-picker {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .tiptap-block-picker[hidden] {
+    display: none;
+  }
+
+  /* Two pickers beside a title leave it no room on a phone. */
+  @media (max-width: 640px) {
+    .tiptap-titled-controls:has(> * + :not([hidden])) {
+      position: static;
+      justify-content: flex-end;
+    }
+
+    .tiptap-titled-controls:has(> * + :not([hidden]))
+      + .tiptap-titled-content
+      > :first-child {
+      padding-right: 0;
+    }
   }
 
   /* --- Raw HTML block card in editor ------------------------------------ */

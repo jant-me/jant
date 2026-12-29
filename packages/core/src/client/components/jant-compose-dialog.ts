@@ -2981,6 +2981,7 @@ export class JantComposeDialog extends LitElement {
         content,
         toolbarMode: "compose",
         codeBlockLabels: this.labels.codeBlock,
+        detailsCalloutLabels: this.labels.detailsCallout,
         tableControlLabels: this.labels.tableControls,
         highlightLabel: this.labels.highlight,
         insertParagraphLabel: this.labels.insertParagraph,

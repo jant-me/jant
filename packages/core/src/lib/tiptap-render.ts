@@ -7,6 +7,12 @@
 
 import type { JSONContent } from "@tiptap/core";
 import {
+  getCalloutFold,
+  getCalloutKind,
+  getCalloutName,
+  splitTitledBlock,
+} from "./details-callout.js";
+import {
   getFootnoteLabelKey,
   normalizeFootnoteArtifacts,
   normalizeFootnoteLabel,
@@ -317,6 +323,45 @@ function renderDocumentContent(
   );
 }
 
+/**
+ * A section without a title publishes no `<summary>`, so the browser supplies
+ * its own label in the reader's language.
+ */
+function renderDetails(node: TiptapNode, context: RenderContext): string {
+  const { title, body } = splitTitledBlock(node);
+  const titleHtml = context.renderChildren(title?.content);
+  return (
+    `<details${node.attrs?.open === true ? " open" : ""}>` +
+    (titleHtml.trim() ? `<summary>${titleHtml}</summary>` : "") +
+    context.renderChildren(body) +
+    `</details>`
+  );
+}
+
+/**
+ * The title is `<strong>` so the callout still reads as one where the site's
+ * stylesheet doesn't reach: feed readers, email, clipped pages.
+ */
+function renderCallout(node: TiptapNode, context: RenderContext): string {
+  const { title, body } = splitTitledBlock(node);
+  const kind = getCalloutKind(node.attrs?.kind);
+  const fold = getCalloutFold(node.attrs?.fold);
+  const authored = context.renderChildren(title?.content);
+  const label = `<strong>${authored.trim() ? authored : getCalloutName(kind)}</strong>`;
+  const bodyHtml = context.renderChildren(body);
+
+  if (fold) {
+    return (
+      `<details class="callout" data-callout="${kind}"${fold === "open" ? " open" : ""}>` +
+      `<summary class="callout-title">${label}</summary>${bodyHtml}</details>`
+    );
+  }
+  return (
+    `<section class="callout" data-callout="${kind}" role="note">` +
+    `<p class="callout-title">${label}</p>${bodyHtml}</section>`
+  );
+}
+
 const MARK_RENDERERS: Record<string, MarkRenderer> = {
   highlight: (html) => `<mark>${html}</mark>`,
   bold: (html) => `<strong>${html}</strong>`,
@@ -385,6 +430,8 @@ const NODE_RENDERERS: Record<string, NodeRenderer> = {
     if (!html) return "";
     return `<div class="tiptap-html-block">${html}</div>`;
   },
+  details: renderDetails,
+  callout: renderCallout,
   moreBreak: () => "<!--more-->",
   footnoteReference: (node, context) => renderFootnoteReference(node, context),
   footnoteDefinition: () => "",

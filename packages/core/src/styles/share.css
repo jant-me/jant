@@ -256,6 +256,52 @@
     color: var(--site-reading-quote);
   }
 
+  .share-card-body :is(details, .callout) {
+    margin: 0 0 14px;
+  }
+
+  .share-card-body .callout {
+    padding-left: 14px;
+    border-left: 1px solid var(--site-callout-rail);
+  }
+
+  .share-card-body .callout > :last-child {
+    margin-bottom: 0;
+  }
+
+  .share-card-body .callout-title {
+    margin: 0 0 4px;
+    color: var(--site-callout-label);
+    font-family: var(--font-ui);
+    font-size: 0.8em;
+  }
+
+  .share-card-body [data-callout="warning"] > .callout-title {
+    color: var(--site-callout-warning);
+  }
+
+  .share-card-body [data-callout="caution"] > .callout-title {
+    color: var(--site-callout-caution);
+  }
+
+  .share-card-body :is(.callout-title strong, summary) {
+    font-weight: var(--fw-medium);
+  }
+
+  /* BaseCoat's flex summary drops the triangle, and the picture has to show
+     that more is folded away. */
+  .share-card-body summary {
+    display: block;
+  }
+
+  .share-card-body summary::before {
+    content: "▸ ";
+  }
+
+  .share-card-body details[open] > summary::before {
+    content: "▾ ";
+  }
+
   .share-card-body a {
     color: inherit;
     text-decoration: underline;

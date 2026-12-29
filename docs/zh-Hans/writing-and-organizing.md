@@ -22,6 +22,30 @@ URL 和标题必填，评论可选。
 
 引文正文必填，作者和来源链接可选。页面会以独立引文样式排版。
 
+## 折叠块和提示框
+
+在编辑器中输入 `/`，选择 **Collapsible Section**（折叠块）或 **Callout**（提示框）。块右上角的选单设置折叠块默认展开还是收起，以及提示框的类型。在标题里按 `Enter` 进入正文；在标题开头按 `Backspace` 去掉这个块，内容保留。
+
+Jant 读取 Markdown 的地方都支持这两种写法，包括粘贴、API 和 GitHub 同步：
+
+```markdown
+<details>
+<summary>行李清单</summary>
+
+这里可以写任意 **Markdown**。
+
+</details>
+
+> [!WARNING]
+> 末班车 22:00 发车。
+```
+
+- **折叠块**用 `<details>`，标题写在 `<summary>` 里。`<details open>` 默认展开。折叠块可以嵌套。标签上的其他属性不保留。
+- **提示框**用 [GitHub 的 alert 语法](https://docs.github.com/zh/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts)，有五种类型：`NOTE`、`TIP`、`IMPORTANT`、`WARNING`、`CAUTION`，大小写均可。其他类型仍是普通引用。
+- 自定义标题和收起的写法与 Obsidian 相同：类型后面的文字是标题（`> [!TIP] 出发之前`）；方括号后紧跟 `-` 默认收起，紧跟 `+` 默认展开、可以收起（`> [!NOTE]- 剧透`）。
+
+收起的内容会进入站内搜索和 feed，但不出现在链接预览等纯文本摘要里。
+
 ## 附件
 
 帖子可以挂载附件，并支持拖动排序：

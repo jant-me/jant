@@ -294,6 +294,25 @@ function isRailEnabled(body: HTMLElement): boolean {
   );
 }
 
+/**
+ * What a note lines up with: its reference, or the title of the outermost
+ * collapsed section hiding that reference, which has no place of its own.
+ */
+function getVisibleAnchor(reference: HTMLElement): HTMLElement {
+  let anchor = reference;
+  for (
+    let section = reference.closest("details");
+    section;
+    section = section.parentElement?.closest("details") ?? null
+  ) {
+    const summary = section.querySelector<HTMLElement>(":scope > summary");
+    if (!section.open && !summary?.contains(anchor)) {
+      anchor = summary ?? section;
+    }
+  }
+  return anchor;
+}
+
 function layoutController(controller: RailController): void {
   if (!controller.body.isConnected) {
     destroyController(controller);
@@ -312,7 +331,8 @@ function layoutController(controller: RailController): void {
   const bodyRect = controller.body.getBoundingClientRect();
   const contentBlockSize = Math.max(0, bodyRect.height);
   const items = controller.pairs.map(({ reference, note }) => ({
-    anchorTop: reference.getBoundingClientRect().top - bodyRect.top,
+    anchorTop:
+      getVisibleAnchor(reference).getBoundingClientRect().top - bodyRect.top,
     blockSize: note.getBoundingClientRect().height,
   }));
 

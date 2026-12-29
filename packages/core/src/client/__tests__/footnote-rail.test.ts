@@ -299,6 +299,28 @@ describe("footnote rail layout", () => {
     expect(body.style.minBlockSize).toBe("200px");
   });
 
+  it("lines a note up with the closed section its reference is in", () => {
+    const { body, firstReference, secondReference, firstNote, secondNote } =
+      renderCanonicalFootnotes();
+    const outer = document.createElement("details");
+    outer.innerHTML =
+      "<summary>Outer</summary><details open><summary>Inner</summary></details>";
+    secondReference.closest("p")?.replaceWith(outer);
+    outer.querySelector("details")?.appendChild(secondReference);
+    const summary = outer.querySelector("summary");
+    if (!summary) throw new Error("no summary");
+    setRect(body, { top: 100, height: 200 });
+    setRect(firstReference, { top: 110 });
+    setRect(summary, { top: 180 });
+    setRect(secondReference, { top: 0 });
+    setRect(firstNote, { height: 30 });
+    setRect(secondNote, { height: 40 });
+
+    initFootnoteRails(document);
+    flushAnimationFrames();
+    expect(secondNote.style.getPropertyValue("--footnote-rail-y")).toBe("80px");
+  });
+
   it("enhances each timeline item independently", () => {
     const first = appendTimelineFootnotes("timeline-a");
     const second = appendTimelineFootnotes("timeline-b");

@@ -1236,6 +1236,7 @@ describe("createExportService (Hugo)", () => {
       "themes/jant/layouts/_default/single.html",
       "themes/jant/layouts/_default/list.html",
       "themes/jant/layouts/_default/alias.html",
+      "themes/jant/layouts/_default/_markup/render-blockquote.html",
       "themes/jant/layouts/_default/rss.xml",
       "themes/jant/layouts/index.html",
       "themes/jant/layouts/post/list.html",

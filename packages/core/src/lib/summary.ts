@@ -6,6 +6,12 @@
  */
 
 import type { JSONContent } from "@tiptap/core";
+import {
+  getCalloutName,
+  isCollapsedByDefault,
+  isDetailsOrCallout,
+  splitTitledBlock,
+} from "./details-callout.js";
 import { normalizeFootnoteArtifacts } from "./footnotes.js";
 import {
   renderTiptapDocument,
@@ -56,12 +62,18 @@ const SUMMARY_CONTAINER_TYPES = new Set([
  * summaries preserve horizontal rules inside the kept range (pulling any rule
  * that sits right at a truncation fold into the hidden tail) and can opt in to
  * images (see `SummaryOptions`).
+ *
+ * A collapsible section or callout is one leaf: cut in half, a section would
+ * open onto part of its content. A collapsed one counts only its title, which
+ * is all the room it takes (see `extractPlainText`).
  */
 const SUMMARY_LEAF_TYPES = new Set([
   "paragraph",
   "heading",
   "codeBlock",
   "table",
+  "details",
+  "callout",
 ]);
 
 interface SummaryLeaf {
@@ -250,10 +262,25 @@ export function getQuoteLength(text: string): QuoteLength {
 
 /**
  * Recursively extracts plain text from a Tiptap node, ignoring marks.
+ *
+ * Content behind a collapsed title is left out. The author hid it until the
+ * reader opens it, and a spoiler or an answer would otherwise show up in link
+ * previews and list excerpts.
  */
 function extractPlainText(node: TiptapNode): string {
   if (node.type === "text") return node.text ?? "";
   if (node.type === "hardBreak") return "\n";
+  if (isDetailsOrCallout(node)) {
+    const { title, body } = splitTitledBlock(node);
+    const titleText = title ? extractPlainText(title).trim() : "";
+    const named =
+      titleText ||
+      (node.type === "callout" ? getCalloutName(node.attrs?.kind) : "");
+    const visible = isCollapsedByDefault(node) ? [] : body;
+    return [named, ...visible.map(extractPlainText)]
+      .filter((text) => text.trim())
+      .join("\n");
+  }
   if (!node.content) return "";
   return node.content.map(extractPlainText).join("");
 }
@@ -294,6 +321,10 @@ const SEARCHABLE_TYPES = new Set([
   "tableRow",
   "tableCell",
   "tableHeader",
+  "details",
+  "detailsSummary",
+  "callout",
+  "calloutTitle",
   "footnoteDefinition",
   "text",
   "hardBreak",
@@ -303,9 +334,9 @@ const SEARCHABLE_TYPES = new Set([
  * Recursively extracts all searchable plain text from a TipTap JSON body string.
  *
  * Used for FTS indexing — includes text from paragraphs, headings, code blocks,
- * lists, blockquotes, and tables. Skips non-textual nodes (image, moreBreak,
- * horizontalRule). Block-level nodes are joined with spaces for better trigram
- * matching.
+ * lists, blockquotes, callouts, collapsible sections (open or not), and tables.
+ * Skips non-textual nodes (image, moreBreak, horizontalRule). Block-level nodes
+ * are joined with spaces for better trigram matching.
  *
  * @param bodyJson - TipTap JSON string (the `body` column)
  * @param options.includeLinkHrefs

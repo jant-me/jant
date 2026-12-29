@@ -46,6 +46,7 @@ The shared schema supports:
   paragraphs. Tiptap's own tokenizer also reads letters and roman numerals as
   markers; `CommonMarkOrderedList` hands list tokenizing back to marked.
 - Blockquotes
+- Collapsible sections and callouts (below)
 - Fenced code blocks
 - Horizontal rules
 - Hard breaks from trailing double spaces
@@ -97,6 +98,49 @@ closes `**` after punctuation only when whitespace or punctuation follows, so
 `**说话。**来的人` does not parse, in Hugo or in Jant. Such runs serialize as
 `<strong>说话。</strong>来的人`; every other run keeps `**`, `*`, or `~~`.
 The export's Hugo config renders raw HTML, so the Hugo site reads them too.
+
+## Collapsible Sections And Callouts
+
+Implemented in `packages/core/src/lib/details-callout.ts`. Both forms are part
+of the export format, so what is written today has to stay readable.
+
+Supported source forms:
+
+- `<details>` or `<details open>`, optionally with a `<summary>` first, then
+  Markdown, then `</details>`. Sections nest. A closing tag inside code does
+  not count. Other attributes are dropped.
+- `> [!KIND]`, where KIND is `NOTE`, `TIP`, `IMPORTANT`, `WARNING`, or
+  `CAUTION` in any case, then optionally `-` (starts collapsed) or `+`
+  (collapsible, starts open), then an optional title on the same line.
+
+Stored as two nodes whose first child is the title:
+
+- `details` (`open`) holds a `detailsSummary` and one or more blocks
+- `callout` (`kind` as typed, `fold`: null, `"open"`, or `"closed"`) holds a
+  `calloutTitle` and one or more blocks
+
+An empty title is stored empty. A section then publishes no `<summary>` and the
+browser labels it; a callout publishes the English name of its kind.
+
+What stays text:
+
+- A `<details>` that is never closed, and stray closing or `<summary>` tags. The
+  tokenizer claims them, because Tiptap would hand them to the browser's HTML
+  parser in the editor and keep them as text on the server.
+- `[!word]` for any other word, which stays an ordinary blockquote.
+- Either syntax in a post stored before it was supported. The stored JSON holds
+  plain text, and the serializer escapes it (`&lt;details&gt;`, `\[!NOTE\]`), so
+  re-reading an export doesn't turn it into a block.
+- `<details>` inside a `jant-html` block, which is published as written.
+
+A summary is written back as inline HTML (`<strong>`, `<code>`), because Hugo
+and GitHub don't read Markdown between those tags. Footnote definitions inside
+either block move to the end of the document.
+
+In the editor the body is always visible; `details-callout-node.ts` documents
+the keys and pickers. The Hugo theme renders callouts with
+`layouts/_default/_markup/render-blockquote.html`, whose markup must match
+`renderCallout`. `export-hugo-build.test.ts` compares the two.
 
 ## Footnote Contract
 
@@ -220,7 +264,8 @@ Rules:
 
 - Unsupported raw HTML is treated as text and escaped in rendered HTML
 - Only explicitly supported structures may parse as nodes
-- Today that allowlist is Jant image figures and the bare HTML emphasis tags
+- Today that allowlist is Jant image figures, `<details>` with its `<summary>`,
+  and the bare HTML emphasis tags
 
 Examples:
 
@@ -247,6 +292,11 @@ Search indexing and excerpt generation do not treat every node the same.
 - Footnote definitions do not count toward summary block/character limits
 - A definition referenced by a selected summary block is rendered with that
   block so the excerpt never contains a dead footnote link
+- Everything in a collapsible section or callout is searchable, collapsed or not
+- Plain-text excerpts carry only the title of a block that starts collapsed, so
+  a spoiler doesn't show up in a link preview
+- An HTML excerpt keeps a section or callout whole or leaves it out; a Read More
+  break inside one is ignored
 - `moreBreak`, images, and horizontal rules remain structural and non-searchable unless explicitly handled elsewhere
 
 This is intentional: definitions remain discoverable in search, while a feed

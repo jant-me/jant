@@ -33,6 +33,8 @@ const ICONS = {
   table: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>`,
   code: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
   blockquote: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21c3 0 7-1 7-8V5c0-1.25-.756-2.017-2-2H4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2 1 0 1 0 1 1v1c0 1-1 2-2 2s-1 .008-1 1.031V20c0 1 0 1 1 1z"/><path d="M15 21c3 0 7-1 7-8V5c0-1.25-.757-2.017-2-2h-4c-1.25 0-2 .75-2 1.972V11c0 1.25.75 2 2 2h.75c0 2.25.25 4-2.75 4v3c0 1 0 1 1 1z"/></svg>`,
+  callout: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16"/><path d="M9 7h5"/><path d="M9 12h11"/><path d="M9 17h11"/></svg>`,
+  details: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 5 3 3-3 3"/><path d="M12 8h8"/><path d="M12 13h8"/><path d="M12 18h8"/></svg>`,
   bulletList: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>`,
   orderedList: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="21" y1="6" y2="6"/><line x1="10" x2="21" y1="12" y2="12"/><line x1="10" x2="21" y1="18" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>`,
   h1: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h8"/><path d="M4 18V6"/><path d="M12 18V6"/><path d="M17 12l3-2v10"/></svg>`,
@@ -146,6 +148,16 @@ const SLASH_COMMANDS: SlashCommandItem[] = [
     },
   },
   {
+    label: "Collapsible Section",
+    description: "Hide content behind a title.",
+    group: "structure",
+    keywords: ["details", "toggle", "fold", "accordion", "spoiler", "summary"],
+    icon: ICONS.details,
+    command: (editor, range) => {
+      editor.chain().focus().deleteRange(range).insertDetails().run();
+    },
+  },
+  {
     label: "Read More",
     description: "Collapse the rest of a longer post.",
     group: "structure",
@@ -199,10 +211,28 @@ const SLASH_COMMANDS: SlashCommandItem[] = [
     label: "Blockquote",
     description: "Set off quoted text or a pull quote.",
     group: "formatting",
-    keywords: ["quote", "citation", "excerpt", "callout"],
+    keywords: ["quote", "citation", "excerpt"],
     icon: ICONS.blockquote,
     command: (editor, range) => {
       editor.chain().focus().deleteRange(range).toggleBlockquote().run();
+    },
+  },
+  {
+    label: "Callout",
+    description: "Set a note, tip, or warning apart from the text.",
+    group: "formatting",
+    keywords: [
+      "alert",
+      "admonition",
+      "note",
+      "tip",
+      "important",
+      "warning",
+      "caution",
+    ],
+    icon: ICONS.callout,
+    command: (editor, range) => {
+      editor.chain().focus().deleteRange(range).insertCallout().run();
     },
   },
   {

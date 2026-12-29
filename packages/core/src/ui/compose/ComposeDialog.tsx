@@ -936,6 +936,43 @@ export const ComposeForm: FC<ComposeFormProps> = ({
         }),
       ),
     },
+    detailsCallout: {
+      summaryPlaceholder: i18n._(
+        msg({
+          message: "Title",
+          comment:
+            "@context: Placeholder for the title line of a collapsible section in the compose editor",
+        }),
+      ),
+      stateLabel: i18n._(
+        msg({
+          message: "Starts as",
+          comment:
+            "@context: Accessible label for the picker that sets whether a collapsible block starts open or collapsed for readers",
+        }),
+      ),
+      open: i18n._(
+        msg({
+          message: "Starts open",
+          comment:
+            "@context: Option for a collapsible block in the compose editor. Readers see it open at first",
+        }),
+      ),
+      collapsed: i18n._(
+        msg({
+          message: "Starts collapsed",
+          comment:
+            "@context: Option for a collapsible block in the compose editor. Readers see only its title at first",
+        }),
+      ),
+      kindLabel: i18n._(
+        msg({
+          message: "Callout type",
+          comment:
+            "@context: Accessible label for the picker that sets a callout to note, tip, important, warning, or caution",
+        }),
+      ),
+    },
     tableControls: {
       toolbarLabel: i18n._(
         msg({

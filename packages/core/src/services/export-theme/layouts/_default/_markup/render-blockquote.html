@@ -1,0 +1,58 @@
+{{- /*
+  Quotes and callouts (`> [!NOTE]`). The callout markup is the one
+  `renderCallout` in `packages/core/src/lib/tiptap-render.ts` publishes.
+
+  Hugo reports every quote that opens with `[!word]` as an alert, including a
+  word Jant doesn't treat as a callout and one the author escaped. Those are
+  ordinary quotes on the live site, so their first line is put back here. Only
+  the source tells them apart, and it also has the word as typed, which Hugo
+  hands over in lower case. The quote's position is a line of the file, front
+  matter included; without the file, the page's text has to do.
+*/ -}}
+{{- $names := dict "note" "Note" "tip" "Tip" "important" "Important" "warning" "Warning" "caution" "Caution" -}}
+{{- $name := "" -}}
+{{- $source := "" -}}
+{{- if eq .Type "alert" -}}
+  {{- $source = .Page.RawContent -}}
+  {{- with .Page.File -}}
+    {{- $file := path.Join "content" .Path -}}
+    {{- if fileExists $file -}}
+      {{- $lines := split (readFile $file) "\n" -}}
+      {{- $number := $.Position.LineNumber -}}
+      {{- if and (gt $number 0) (le $number (len $lines)) -}}
+        {{- $line := index $lines (sub $number 1) -}}
+        {{- if in (lower $line) (printf "[!%s" $.AlertType) -}}
+          {{- $source = $line -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if findRE (printf `(?i)>[ \t]*\[!%s\]` .AlertType) $source 1 -}}
+    {{- $name = or (index $names .AlertType) "" -}}
+  {{- end -}}
+{{- end -}}
+{{- if $name -}}
+  {{- $title := or .AlertTitle $name -}}
+  {{- if .AlertSign -}}
+<details class="callout" data-callout="{{ .AlertType }}"{{ if eq (string .AlertSign) "+" }} open{{ end }}>
+<summary class="callout-title"><strong>{{ $title }}</strong></summary>
+{{ .Text }}</details>
+  {{- else -}}
+<section class="callout" data-callout="{{ .AlertType }}" role="note">
+<p class="callout-title"><strong>{{ $title }}</strong></p>
+{{ .Text }}</section>
+  {{- end -}}
+{{- else if eq .Type "alert" -}}
+  {{- $marker := printf "[!%s]" .AlertType -}}
+  {{- with findRE (printf `(?i)\[!%s\\?\]` .AlertType) $source 1 -}}
+    {{- $marker = replace (index . 0) `\` "" -}}
+  {{- end -}}
+  {{- $line := printf "%s%s" $marker .AlertSign -}}
+  {{- with .AlertTitle -}}{{- $line = printf "%s %s" $line . -}}{{- end -}}
+<blockquote>
+{{ if hasPrefix (string .Text) "<p>" }}{{ replaceRE `^<p>` (printf "<p>%s\n" (replace $line "$" "$$")) .Text 1 | safeHTML }}{{ else }}<p>{{ $line | safeHTML }}</p>
+{{ .Text }}{{ end }}</blockquote>
+{{- else -}}
+<blockquote>
+{{ .Text }}</blockquote>
+{{- end }}
