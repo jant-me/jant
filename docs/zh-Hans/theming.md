@@ -84,7 +84,6 @@
 | `--site-highlight-bg`           | `var(--site-search-mark-bg)`    | 帖子高亮（`==文字==`）背景                                               |
 | `--site-highlight-color`        | `var(--site-search-mark-color)` | 帖子高亮文字                                                             |
 | `--site-callout-rail`           | 由 `--site-text-secondary` 派生 | 提示框左侧的细线                                                         |
-| `--site-callout-label`          | `var(--site-reading-meta)`      | 提示框标题                                                               |
 | `--site-callout-warning`        | 内置琥珀色                      | Warning 提示框的标题和细线                                               |
 | `--site-callout-caution`        | 内置红色                        | Caution 提示框的标题和细线                                               |
 

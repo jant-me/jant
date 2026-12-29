@@ -271,7 +271,7 @@
 
   .share-card-body .callout-title {
     margin: 0 0 4px;
-    color: var(--site-callout-label);
+    color: var(--site-reading-meta);
     font-family: var(--font-ui);
     font-size: 0.8em;
   }

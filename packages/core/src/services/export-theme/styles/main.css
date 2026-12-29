@@ -307,23 +307,20 @@ summary + * {
    the upright body text. A hairline and a small label set it apart from a
    quotation's tinted card, icon, and italics. */
 .callout {
-  --_callout-label: var(--site-callout-label);
-  --_callout-rail: var(--site-callout-rail);
+  --_callout-label: var(--site-reading-meta);
   margin: 1.4rem 0;
   padding-left: 1.1em;
-  border-left: 1px solid var(--_callout-rail);
+  border-left: 1px solid var(--site-callout-rail);
 }
 
 .callout[data-callout="warning"] {
   --_callout-label: var(--site-callout-warning);
+  border-color: var(--site-callout-warning);
 }
 
 .callout[data-callout="caution"] {
   --_callout-label: var(--site-callout-caution);
-}
-
-.callout:is([data-callout="warning"], [data-callout="caution"]) {
-  --_callout-rail: color-mix(in srgb, var(--_callout-label) 55%, transparent);
+  border-color: var(--site-callout-caution);
 }
 
 .callout-title {
@@ -336,12 +333,7 @@ summary + * {
 }
 
 .callout-title strong {
-  color: inherit;
   font-weight: inherit;
-}
-
-.callout p:not(.callout-title) {
-  margin: 0.7em 0;
 }
 
 .callout .callout-title + * {

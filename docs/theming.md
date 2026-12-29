@@ -84,7 +84,6 @@ Built-in themes set `--site-accent` independently; when overriding only the core
 | `--site-highlight-bg`           | `var(--site-search-mark-bg)`         | Post highlight (`==text==`) background                                                                         |
 | `--site-highlight-color`        | `var(--site-search-mark-color)`      | Post highlight text                                                                                            |
 | `--site-callout-rail`           | Derived from `--site-text-secondary` | Line beside a callout                                                                                          |
-| `--site-callout-label`          | `var(--site-reading-meta)`           | Callout title                                                                                                  |
 | `--site-callout-warning`        | Built-in amber                       | Title and line of a Warning callout                                                                            |
 | `--site-callout-caution`        | Built-in red                         | Title and line of a Caution callout                                                                            |
 
