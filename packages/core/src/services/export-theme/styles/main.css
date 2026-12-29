@@ -329,14 +329,14 @@ summary + * {
   font-family: var(--font-ui);
   font-size: var(--type-sm);
   font-weight: var(--fw-medium);
-  line-height: 1.5;
 }
 
 .callout-title strong {
+  color: inherit;
   font-weight: inherit;
 }
 
-.callout .callout-title + * {
+.callout-title + * {
   margin-top: 0.35em;
 }
 
@@ -349,14 +349,13 @@ summary + * {
 summary.callout-title {
   display: flex;
   align-items: center;
-  gap: 0.4em;
   padding-left: 0;
 }
 
 summary.callout-title::before {
   flex: none;
   order: 1;
-  margin: 0;
+  margin: 0 0 0 0.4em;
 }
 
 /* Inside either block a wide image keeps to the text it belongs to. */
