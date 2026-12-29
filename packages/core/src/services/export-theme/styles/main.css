@@ -242,6 +242,67 @@ blockquote:is(:lang(zh), :lang(ja), :lang(ko)) {
   text-spacing-trim: normal;
 }
 
+/* Disclosures (`<details>`), as the live site draws them: the marker sits in
+   the list bullet column and the opened content is indented under the summary. */
+details {
+  --_details-indent: 1.775em;
+  margin: 0.7em 0;
+  padding-left: var(--_details-indent);
+}
+
+summary {
+  display: block;
+  margin-left: calc(-1 * var(--_details-indent));
+  padding-left: var(--_details-indent);
+  list-style: none;
+  cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary::before {
+  --_m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M6 4l4 4-4 4'/%3E%3C/svg%3E");
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-left: -1.5em;
+  margin-right: 0.7em;
+  vertical-align: -0.06em;
+  background-color: currentColor;
+  opacity: 0.62;
+  -webkit-mask: var(--_m) center / contain no-repeat;
+  mask: var(--_m) center / contain no-repeat;
+  transition:
+    transform 0.2s ease,
+    opacity 0.18s ease;
+}
+
+summary:hover::before {
+  opacity: 1;
+}
+
+details[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+summary:focus-visible {
+  outline: 2px solid var(--site-accent);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+/* A heading used as the summary shares the marker's line. */
+summary > :is(h1, h2, h3, h4, h5, h6) {
+  display: inline;
+}
+
+summary + * {
+  margin-top: 0.7em;
+}
+
 ul,
 ol {
   padding-left: 1.4em;
