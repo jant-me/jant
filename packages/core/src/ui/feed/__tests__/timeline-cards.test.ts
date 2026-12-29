@@ -585,6 +585,37 @@ describe("timeline cards", () => {
     );
   });
 
+  // BaseCoat sets every `summary` to `inline-flex`, which removes the browser's
+  // triangle: a closed `<details>` then looks like an ordinary line of text.
+  it("marks disclosures in live and exported prose", () => {
+    const presetCss = readFileSync(
+      new URL("../../../preset.css", import.meta.url),
+      "utf8",
+    );
+    const exportCss = readFileSync(
+      new URL(
+        "../../../services/export-theme/styles/main.css",
+        import.meta.url,
+      ),
+      "utf8",
+    );
+
+    expect(presetCss).toMatch(
+      /:where\(summary\)\s*\{[^}]*display:\s*block;[^}]*cursor:\s*pointer;/,
+    );
+    expect(presetCss).toMatch(/:where\(summary\)::before\s*\{[^}]*mask:/);
+    expect(presetCss).toMatch(
+      /:where\(details\[open\] > summary\)::before\s*\{[^}]*rotate\(90deg\)/,
+    );
+    expect(exportCss).toMatch(
+      /summary\s*\{[^}]*display:\s*block;[^}]*cursor:\s*pointer;/,
+    );
+    expect(exportCss).toMatch(/summary::before\s*\{[^}]*mask:/);
+    expect(exportCss).toMatch(
+      /details\[open\] > summary::before\s*\{[^}]*rotate\(90deg\)/,
+    );
+  });
+
   it("uses dedicated markdown code surfaces in live and exported prose", () => {
     const presetCss = readFileSync(
       new URL("../../../preset.css", import.meta.url),

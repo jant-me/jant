@@ -492,6 +492,79 @@ html {
     color: var(--site-reading-meta);
     font-size: var(--type-sm);
   }
+
+  /* Disclosures (`<details>`). BaseCoat lays every `summary` out as an inline
+     flexbox, which drops the browser's triangle, and a closed one then reads
+     as an ordinary line with nothing behind it. The summary stays body text:
+     the marker sits in the column list bullets use, and the indent, not a box,
+     shows where the opened content ends. The small margin loses to a
+     neighbouring paragraph's in the collapse, so a run of disclosures sits
+     closer together than the text around it. */
+  :where(details) {
+    --_details-indent: 1.775em;
+    margin: 0.7em 0;
+    padding-left: var(--_details-indent);
+  }
+
+  /* BaseCoat animates the height as it opens. Unclipped, the content paints
+     over the lines below until the animation ends. */
+  :where(details)::details-content {
+    overflow-y: clip;
+  }
+
+  :where(summary) {
+    display: block;
+    margin-left: calc(-1 * var(--_details-indent));
+    padding-left: var(--_details-indent);
+    list-style: none;
+    cursor: pointer;
+  }
+
+  :where(summary)::-webkit-details-marker {
+    display: none;
+  }
+
+  :where(summary)::before {
+    --_m: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' d='M6 4l4 4-4 4'/%3E%3C/svg%3E");
+    content: "";
+    display: inline-block;
+    width: 0.8em;
+    height: 0.8em;
+    margin-left: -1.5em;
+    margin-right: 0.7em;
+    vertical-align: -0.06em;
+    background-color: currentColor;
+    opacity: 0.62;
+    -webkit-mask: var(--_m) center / contain no-repeat;
+    mask: var(--_m) center / contain no-repeat;
+    transition:
+      transform 0.2s ease,
+      opacity 0.18s ease;
+  }
+
+  :where(summary:hover)::before {
+    opacity: 1;
+  }
+
+  :where(details[open] > summary)::before {
+    transform: rotate(90deg);
+  }
+
+  :where(summary:focus-visible) {
+    outline: 2px solid var(--site-accent);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+
+  /* A heading used as the summary shares the marker's line. */
+  :where(summary > :is(h1, h2, h3, h4, h5, h6)) {
+    display: inline;
+  }
+
+  /* Not `:where()`: `figure` and `blockquote` above set their own margin. */
+  summary + * {
+    margin-top: 0.7em;
+  }
 }
 
 /* CJK: no italic for blockquotes (no true italic glyph), and greedy line
