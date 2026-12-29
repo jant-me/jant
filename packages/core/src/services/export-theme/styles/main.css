@@ -245,7 +245,7 @@ blockquote:is(:lang(zh), :lang(ja), :lang(ko)) {
 /* Disclosures (`<details>`), as the live site draws them: the marker sits in
    the list bullet column and the opened content is indented under the summary. */
 details {
-  --_details-indent: 1.775em;
+  --_details-indent: 1.4em;
   margin: 0.7em 0;
   padding-left: var(--_details-indent);
 }
@@ -268,8 +268,8 @@ summary::before {
   display: inline-block;
   width: 0.8em;
   height: 0.8em;
-  margin-left: -1.5em;
-  margin-right: 0.7em;
+  margin-left: -1.1em;
+  margin-right: 0.3em;
   vertical-align: -0.06em;
   background-color: currentColor;
   opacity: 0.62;
