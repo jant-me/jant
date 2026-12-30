@@ -233,6 +233,8 @@ curl -X POST "$JANT_SITE/api/upload" \
 # → { "id": "med_...", "url": "/media/med_....jpg", ... }
 ```
 
+Send HEIC photos and MOV clips as they are; the server recognizes them by their contents. When a HEIC comes back with `"mediaKind": "document"`, the site can't convert it: convert it to JPEG yourself and upload that instead.
+
 For a video, send a poster as well, a WebP or PNG still taken from the clip: `-F "poster=@./poster.png"`.
 
 Use `/api/uploads` when a file is large or the connection is unreliable. Its session flow initializes the upload, transfers one or more parts, optionally adds a video poster, and completes the session to produce the final `med_*` record.

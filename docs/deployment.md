@@ -128,7 +128,7 @@ Subtract the second `healthz` from the fastest `readyz` to estimate one D1 round
 
 ### 4. Enable automatic image resizing (optional)
 
-With [Image Transformations](https://developers.cloudflare.com/images/transform-images/), Jant requests responsive image sizes instead of full-resolution originals. The first 5,000 transformations per month are free (~$0.50 per 1,000 after).
+With [Image Transformations](https://developers.cloudflare.com/images/transform-images/), Jant requests responsive image sizes instead of full-resolution originals, and converts HEIC photos uploaded through the API to JPEG. The first 5,000 transformations per month are free (~$0.50 per 1,000 after).
 
 > Requires the R2 custom domain from step 2.
 

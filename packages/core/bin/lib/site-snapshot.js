@@ -1405,6 +1405,9 @@ export function guessContentTypeFromKey(key) {
   if (normalized.endsWith(".mp4")) {
     return "video/mp4";
   }
+  if (normalized.endsWith(".mov")) {
+    return "video/quicktime";
+  }
   if (normalized.endsWith(".mp3")) {
     return "audio/mpeg";
   }

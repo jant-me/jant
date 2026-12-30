@@ -294,6 +294,8 @@ When images are proxied through your site domain:
 IMAGE_TRANSFORM_URL = "https://yourdomain.com/cdn-cgi/image"
 ```
 
+With Cloudflare Image Transformations set up, HEIC photos uploaded through the API or MCP are converted to JPEG. Without it, or once the monthly free quota is used up, they are stored as files to download. On Cloudflare Workers, the conversion also needs `R2_PUBLIC_URL` or `S3_PUBLIC_URL`. Photos added in the editor are converted in the browser and don't need this setting. See [Uploads](API.md#uploads).
+
 ### Static asset CDN (optional)
 
 | Variable         | Description                                                    |

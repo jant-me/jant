@@ -294,6 +294,8 @@ IMAGE_TRANSFORM_URL = "https://media.yourdomain.com/cdn-cgi/image"
 IMAGE_TRANSFORM_URL = "https://yourdomain.com/cdn-cgi/image"
 ```
 
+配置 Cloudflare 图片变换后，通过 API 或 MCP 上传的 HEIC 照片会转换为 JPEG。未配置或当月免费额度用完时，HEIC 照片会保存为供下载的文件。在 Cloudflare Workers 上，转换还需要配置 `R2_PUBLIC_URL` 或 `S3_PUBLIC_URL`。在编辑器中添加的照片由浏览器转换，不依赖这项配置。详见 [API 参考（英文）](../API.md#uploads)。
+
 ### 静态资源 CDN（可选）
 
 | 变量             | 说明                                              |

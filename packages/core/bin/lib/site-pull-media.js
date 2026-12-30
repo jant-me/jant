@@ -81,6 +81,8 @@ function guessExtensionFromContentType(contentType) {
       return ".ico";
     case "video/mp4":
       return ".mp4";
+    case "video/quicktime":
+      return ".mov";
     case "audio/mpeg":
       return ".mp3";
     case "audio/ogg":

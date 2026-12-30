@@ -1188,9 +1188,23 @@ Jant exposes two upload APIs:
 
 File size is limited by `UPLOAD_MAX_FILE_SIZE_MB` and defaults to `1024 MB`.
 
-Images upload as JPEG, PNG, or WebP, video as MP4, and audio as MP4 (`audio/mp4`); any other image, video, or audio type answers `400`, so convert it first, as the editor does in the browser. Documents, text, archives, fonts, design files, and code upload in most formats and are served as downloads, except PDFs, which open in the browser.
+Images upload as JPEG, PNG, WebP, or HEIC, video as MP4 or MOV, and audio as MP4 (`audio/mp4`); any other image, video, or audio type answers `400`, so convert it first, as the editor does in the browser. Documents, text, archives, fonts, design files, and code upload in most formats and are served as downloads, except PDFs, which open in the browser.
 
-The type is the one the request declares for the file. `curl -F "file=@photo.webp"` declares `application/octet-stream` for extensions it doesn't know, WebP among them, and the file is then stored as a download; name the type, as in `-F "file=@photo.webp;type=image/webp"`.
+The server reads the start of every file, so a photo or video sent as `application/octet-stream`, as `curl -F` does for extensions it doesn't know, is still stored as what it is:
+
+| Contents                      | Stored as                                                                                                     |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| JPEG, PNG, or WebP            | An image of that type, whatever type was declared                                                             |
+| MP4 or MOV with a video track | A video, `video/mp4` or `video/quicktime`. Width, height, and duration come from the file when left out       |
+| HEIC or HEIF                  | A JPEG, on a site with [image transformations](configuration.md#image-transformations-optional) set up        |
+| Anything else                 | The declared type. A file declared as an image, `video/mp4`, `audio/mp4`, or PDF that isn't one answers `400` |
+
+Notes:
+
+- A converted HEIC is a full-size JPEG, upright, without the camera's metadata or location. The media object describes the JPEG: its `size`, `width`, and `height`, and an `originalName` ending in `.jpg`. Converting takes a few seconds, within the request that finishes the upload.
+- A HEIC that can't be converted, because the site has no image transformations, their free quota is used up, or they don't answer within 45 seconds, still uploads. It is stored unchanged as a file to download, with `mimeType` `application/octet-stream`.
+- Video is stored as sent, not transcoded. Most phones record HEVC, which some browsers don't play; H.264 plays in all of them.
+- Every file sent becomes its own media item, including a photo and a video that share a name.
 
 ### Session-based upload flow
 
@@ -1222,12 +1236,12 @@ Request body:
 
 Fields:
 
-| Field            | Type    | Required | Default | Notes                           |
-| ---------------- | ------- | -------- | ------- | ------------------------------- |
-| `filename`       | string  | yes      | —       | Original filename               |
-| `contentType`    | string  | yes      | —       | MIME type                       |
-| `size`           | integer | yes      | —       | File size in bytes              |
-| `checksumSha256` | string  | no       | `null`  | Base64-encoded SHA-256 checksum |
+| Field            | Type    | Required | Default | Notes                                              |
+| ---------------- | ------- | -------- | ------- | -------------------------------------------------- |
+| `filename`       | string  | yes      | —       | Original filename                                  |
+| `contentType`    | string  | yes      | —       | MIME type; `application/octet-stream` when unknown |
+| `size`           | integer | yes      | —       | File size in bytes                                 |
+| `checksumSha256` | string  | no       | `null`  | Base64-encoded SHA-256 checksum                    |
 
 The response includes an upload session ID (`upl_*`) and one of three transport kinds. Send the file to `transport.url` as given: on a site with `SITE_PATH_PREFIX`, the relay URLs already start with the prefix.
 
@@ -1346,16 +1360,16 @@ Request body:
 
 Fields:
 
-| Field             | Type    | Required                      | Default | Notes                                   |
-| ----------------- | ------- | ----------------------------- | ------- | --------------------------------------- |
-| `width`           | integer | no                            | `null`  | Image/video width; positive             |
-| `height`          | integer | no                            | `null`  | Image/video height; positive            |
-| `durationSeconds` | integer | no                            | `null`  | Audio/video length in seconds; positive |
-| `blurhash`        | string  | no                            | `null`  | Blurhash string, max `200`              |
-| `waveform`        | string  | no                            | `null`  | Audio waveform, max `2000`              |
-| `summary`         | string  | no                            | `null`  | Mainly for text uploads, max `500`      |
-| `chars`           | integer | no                            | `null`  | Mainly for text uploads; non-negative   |
-| `parts`           | array   | required for `multipartRelay` | —       | `[{partNumber, etag}]`                  |
+| Field             | Type    | Required                      | Default       | Notes                                                         |
+| ----------------- | ------- | ----------------------------- | ------------- | ------------------------------------------------------------- |
+| `width`           | integer | no                            | from the file | Image/video width; positive                                   |
+| `height`          | integer | no                            | from the file | Image/video height; positive                                  |
+| `durationSeconds` | integer | no                            | from the file | Audio/video length in seconds; positive. Read from video only |
+| `blurhash`        | string  | no                            | `null`        | Blurhash string, max `200`                                    |
+| `waveform`        | string  | no                            | `null`        | Audio waveform, max `2000`                                    |
+| `summary`         | string  | no                            | `null`        | Mainly for text uploads, max `500`                            |
+| `chars`           | integer | no                            | `null`        | Mainly for text uploads; non-negative                         |
+| `parts`           | array   | required for `multipartRelay` | —             | `[{partNumber, etag}]`                                        |
 
 Response: `201 Created` with the [media object](#media) the upload became.
 
@@ -1383,17 +1397,17 @@ Content type: `multipart/form-data`
 
 Form fields:
 
-| Field             | Type    | Required | Default | Notes                     |
-| ----------------- | ------- | -------- | ------- | ------------------------- |
-| `file`            | file    | yes      | —       | Main file                 |
-| `width`           | integer | no       | `null`  | Image/video width         |
-| `height`          | integer | no       | `null`  | Image/video height        |
-| `alt`             | string  | no       | `null`  | Alt text                  |
-| `blurhash`        | string  | no       | `null`  | Blurhash                  |
-| `waveform`        | string  | no       | `null`  | Audio waveform            |
-| `summary`         | string  | no       | `null`  | Summary for text uploads  |
-| `durationSeconds` | integer | no       | `null`  | Video or audio length     |
-| `poster`          | file    | no       | —       | Video poster, WebP or PNG |
+| Field             | Type    | Required | Default       | Notes                                       |
+| ----------------- | ------- | -------- | ------------- | ------------------------------------------- |
+| `file`            | file    | yes      | —             | Main file                                   |
+| `width`           | integer | no       | from the file | Image/video width                           |
+| `height`          | integer | no       | from the file | Image/video height                          |
+| `alt`             | string  | no       | `null`        | Alt text                                    |
+| `blurhash`        | string  | no       | `null`        | Blurhash                                    |
+| `waveform`        | string  | no       | `null`        | Audio waveform                              |
+| `summary`         | string  | no       | `null`        | Summary for text uploads                    |
+| `durationSeconds` | integer | no       | from the file | Video or audio length. Read from video only |
+| `poster`          | file    | no       | —             | Video poster, WebP or PNG                   |
 
 Response: `201 Created` with the [media object](#media) the file became.
 
@@ -1412,7 +1426,7 @@ Media responses, from these endpoints and the MCP media tools, include these fie
 | `type`            | `media` \| `text`                                     | `text` for a text attachment, `media` for every other file                                                        |
 | `mediaKind`       | `image` \| `video` \| `audio` \| `text` \| `document` | Kind of file                                                                                                      |
 | `mimeType`        | string                                                | MIME type                                                                                                         |
-| `originalName`    | string                                                | The file's name as uploaded                                                                                       |
+| `originalName`    | string                                                | The file's name as uploaded; a converted HEIC ends in `.jpg`                                                      |
 | `size`            | integer                                               | Bytes                                                                                                             |
 | `width`           | integer \| `null`                                     | Pixels, for images and video                                                                                      |
 | `height`          | integer \| `null`                                     | Pixels, for images and video                                                                                      |

@@ -90,6 +90,8 @@ export default [
         Response: "readonly",
         Headers: "readonly",
         AbortController: "readonly",
+        AbortSignal: "readonly",
+        RequestInit: "readonly",
         URL: "readonly",
         URLSearchParams: "readonly",
         FormData: "readonly",

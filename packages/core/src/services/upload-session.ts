@@ -19,23 +19,22 @@ import {
   ValidationError,
 } from "../lib/errors.js";
 import { createEntityId } from "../lib/ids.js";
+import type { ImageTransformTarget } from "../lib/heic-conversion.js";
+import {
+  identifyUpload,
+  normalizeDeclaredUploadType,
+} from "../lib/upload-content.js";
 import {
   detectPosterMimeType,
   getPosterExtension,
   getPosterStorageKey,
   getStoredUploadPolicy,
-  getStoredUploadSignaturePeekLength,
   getTemporaryPosterStorageKey,
   getTemporaryUploadStorageKey,
-  type UploadContentDisposition,
   validateStoredUploadMetadata,
   validateStoredUploadSignature,
   generateStorageKeyForId,
 } from "../lib/upload.js";
-import {
-  IMAGE_DIMENSION_PEEK_BYTES,
-  parseImageDimensions,
-} from "../lib/image-dimensions.js";
 import {
   supportsCopy,
   supportsMultipart,
@@ -47,12 +46,23 @@ import {
 } from "../lib/storage.js";
 import { now } from "../lib/time.js";
 import type { MediaService } from "./media.js";
+import {
+  getUploadObjectOptions,
+  IMMUTABLE_CACHE_CONTROL,
+  storeUpload,
+  type UploadSource,
+} from "./stored-upload.js";
 
 const DEFAULT_UPLOAD_TTL_SECONDS = 15 * 60;
 const RELAY_MULTIPART_THRESHOLD = 95 * 1024 * 1024;
 const RELAY_MULTIPART_PART_SIZE = 50 * 1024 * 1024;
-const IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
 const DEFAULT_EXPIRED_UPLOAD_CLEANUP_LIMIT = 20;
+/** Text files whose opening is kept as the summary shown on their card. */
+const SUMMARIZED_TEXT_TYPES = new Set([
+  "text/plain",
+  "text/markdown",
+  "text/csv",
+]);
 type CleanupableUploadSessionState = "pending" | "uploaded" | "failed";
 const CLEANUPABLE_UPLOAD_SESSION_STATES = [
   "pending",
@@ -76,6 +86,29 @@ export interface CompleteUploadData {
   summary?: string;
   chars?: number;
   parts?: UploadedPart[];
+}
+
+/** One file in one request, with what the client said about it. */
+export interface UploadFileData {
+  file: File;
+  width?: number;
+  height?: number;
+  durationSeconds?: number;
+  alt?: string;
+  blurhash?: string;
+  waveform?: string;
+  /** Text files only; taken from their first characters when left out. */
+  summary?: string;
+  /** Kept for a video; any other file is stored without it. */
+  poster?: File;
+}
+
+/** What storing an uploaded file takes. */
+export interface StoreFileDeps {
+  storage: StorageDriver;
+  storageDriver: string;
+  /** Has HEIC photos converted, when the site is set up for it. */
+  imageTransform: ImageTransformTarget;
 }
 
 export interface RelayTransport {
@@ -127,7 +160,20 @@ export interface UploadSessionService {
   complete(
     id: string,
     data: CompleteUploadData,
-    deps: { storage: StorageDriver; storageDriver: string },
+    deps: StoreFileDeps,
+  ): Promise<Media>;
+  /**
+   * Store a file sent whole in one request, without a session.
+   *
+   * @param data - The file and its metadata
+   * @param deps - Storage, size limit, and image transformation settings
+   * @returns The created media row
+   * @throws {ValidationError} When the file is too large, of a type Jant
+   *   doesn't store, or not the format its type claims
+   */
+  uploadFile(
+    data: UploadFileData,
+    deps: StoreFileDeps & { maxFileSizeMB: number },
   ): Promise<Media>;
   /**
    * One batch of upload cleanup: expired sessions and their temporary files,
@@ -196,33 +242,12 @@ export function createUploadSessionService(
       .where(and(eq(uploadSessions.siteId, siteId), eq(uploadSessions.id, id)));
   }
 
-  function buildObjectOptions(
-    contentType: string,
-    contentDisposition: UploadContentDisposition,
-  ): StorageObjectOptions {
-    return {
-      contentType,
-      contentDisposition,
-      cacheControl: IMMUTABLE_CACHE_CONTROL,
-    };
-  }
-
-  function getObjectOptions(session: UploadSessionRow): StorageObjectOptions {
-    return buildObjectOptions(
-      session.expectedContentType,
-      session.contentDisposition as UploadContentDisposition,
-    );
-  }
-
   async function readBytes(
     storage: StorageDriver,
     key: string,
-    length?: number,
+    range: { offset: number; length: number },
   ): Promise<Uint8Array> {
-    const object = await storage.get(
-      key,
-      length ? { range: { offset: 0, length } } : undefined,
-    );
+    const object = await storage.get(key, { range });
     if (!object) {
       throw new ValidationError("The uploaded file could not be found.");
     }
@@ -298,11 +323,11 @@ export function createUploadSessionService(
     }
   }
 
-  async function validateStoredObject(
+  /** The uploaded file in temporary storage, once it is what was announced. */
+  async function openStoredObject(
     storage: StorageDriver,
     session: UploadSessionRow,
-    sniffDimensions: boolean,
-  ): Promise<{ width: number; height: number } | null> {
+  ): Promise<UploadSource> {
     const head = await storage.head(session.tempStorageKey);
     if (!head) {
       throw new ValidationError("The uploaded file could not be found.");
@@ -316,32 +341,13 @@ export function createUploadSessionService(
       throw new ValidationError("The uploaded file type does not match.");
     }
 
-    const signaturePeekLength = getStoredUploadSignaturePeekLength(
-      session.expectedContentType,
-    );
-    const peekLength = sniffDimensions
-      ? Math.max(signaturePeekLength, IMAGE_DIMENSION_PEEK_BYTES)
-      : signaturePeekLength;
-
-    if (peekLength === 0) return null;
-
-    const bytes = await readBytes(storage, session.tempStorageKey, peekLength);
-
-    if (signaturePeekLength > 0) {
-      const signatureError = validateStoredUploadSignature(
-        session.expectedContentType,
-        bytes.subarray(0, signaturePeekLength),
-      );
-      if (signatureError) {
-        throw new ValidationError(signatureError);
-      }
-    }
-
-    if (sniffDimensions) {
-      return parseImageDimensions(session.expectedContentType, bytes);
-    }
-
-    return null;
+    return {
+      size: session.expectedSize,
+      readRange: (offset, length) =>
+        readBytes(storage, session.tempStorageKey, { offset, length }),
+      writeTo: (storageKey, options) =>
+        copyObject(storage, session.tempStorageKey, storageKey, options),
+    };
   }
 
   async function validatePoster(
@@ -362,7 +368,10 @@ export function createUploadSessionService(
         );
       }
 
-      const posterBytes = await readBytes(storage, posterTempKey, 32);
+      const posterBytes = await readBytes(storage, posterTempKey, {
+        offset: 0,
+        length: 32,
+      });
       const posterError = validateStoredUploadSignature(
         contentType,
         posterBytes,
@@ -419,8 +428,9 @@ export function createUploadSessionService(
 
   return {
     async initiate(data, deps) {
+      const contentType = normalizeDeclaredUploadType(data.contentType);
       const validationError = validateStoredUploadMetadata(
-        data.contentType,
+        contentType,
         data.size,
         { maxFileSizeMB: deps.maxFileSizeMB },
       );
@@ -428,10 +438,10 @@ export function createUploadSessionService(
         throw new ValidationError(validationError);
       }
 
-      const policy = getStoredUploadPolicy(data.contentType);
+      const policy = getStoredUploadPolicy(contentType);
       if (!policy) {
         throw new ValidationError(
-          `File type "${data.contentType}" is not supported.`,
+          `File type "${contentType}" is not supported.`,
         );
       }
 
@@ -455,7 +465,7 @@ export function createUploadSessionService(
 
       if (deps.storageDriver === "s3" && supportsPresignedPut(deps.storage)) {
         const presigned = await deps.storage.presignPut(tempStorageKey, {
-          ...buildObjectOptions(data.contentType, policy.contentDisposition),
+          ...getUploadObjectOptions(contentType),
           checksumSha256: data.checksumSha256,
           expiresInSeconds: DEFAULT_UPLOAD_TTL_SECONDS,
         });
@@ -466,7 +476,7 @@ export function createUploadSessionService(
       ) {
         const upload = await deps.storage.createMultipartUpload(
           tempStorageKey,
-          buildObjectOptions(data.contentType, policy.contentDisposition),
+          getUploadObjectOptions(contentType),
         );
         multipartUploadId = upload.uploadId;
         transport = {
@@ -482,7 +492,7 @@ export function createUploadSessionService(
         originalName: data.originalName,
         filename: finalObject.filename,
         provider: deps.storageDriver,
-        expectedContentType: data.contentType,
+        expectedContentType: contentType,
         expectedSize: data.size,
         expectedChecksumSha256: data.checksumSha256 ?? null,
         contentDisposition: policy.contentDisposition,
@@ -528,7 +538,7 @@ export function createUploadSessionService(
       await deps.storage.put(
         session.tempStorageKey,
         bytes,
-        getObjectOptions(session),
+        getUploadObjectOptions(session.expectedContentType),
       );
       await updateSession(id, { state: "uploaded" });
     },
@@ -602,28 +612,25 @@ export function createUploadSessionService(
         if (session.multipartUploadId) {
           await validateStoredChecksum(deps.storage, session);
         }
-        let width = data.width;
-        let height = data.height;
-        const needsDimensionSniff =
-          (!width || !height) &&
-          session.expectedContentType.startsWith("image/");
-        const sniffed = await validateStoredObject(
-          deps.storage,
-          session,
-          needsDimensionSniff,
+        const source = await openStoredObject(deps.storage, session);
+        const content = await identifyUpload(
+          session.expectedContentType,
+          source,
         );
-        if (sniffed) {
-          width ??= sniffed.width;
-          height ??= sniffed.height;
-        }
         const posterInfo = await validatePoster(deps.storage, id);
 
-        const objectOptions = getObjectOptions(session);
-        await copyObject(
-          deps.storage,
-          session.tempStorageKey,
-          session.finalStorageKey,
-          objectOptions,
+        const stored = await storeUpload(
+          {
+            siteId,
+            mediaId: session.mediaId,
+            originalName: session.originalName,
+            content,
+            source,
+            width: data.width,
+            height: data.height,
+            durationSeconds: data.durationSeconds,
+          },
+          { ...deps, media },
         );
 
         let posterKey: string | undefined;
@@ -646,22 +653,13 @@ export function createUploadSessionService(
 
         const created = await media.create({
           id: session.mediaId,
-          filename: session.filename,
-          originalName: session.originalName,
-          mimeType: session.expectedContentType,
-          size: session.expectedSize,
-          storageKey: session.finalStorageKey,
+          ...stored,
           provider: deps.storageDriver,
-          width,
-          height,
-          durationSeconds: data.durationSeconds,
           blurhash: data.blurhash,
           waveform: data.waveform,
           posterKey,
           summary: data.summary,
           chars: data.chars,
-          mediaKind: getStoredUploadPolicy(session.expectedContentType)
-            ?.mediaKind,
         });
 
         await deleteIfPresent(deps.storage, session.tempStorageKey);
@@ -680,6 +678,90 @@ export function createUploadSessionService(
         await updateSession(id, { state: "failed" });
         throw error;
       }
+    },
+
+    async uploadFile(data, deps) {
+      const { file } = data;
+      const contentType = normalizeDeclaredUploadType(file.type);
+      const validationError = validateStoredUploadMetadata(
+        contentType,
+        file.size,
+        { maxFileSizeMB: deps.maxFileSizeMB },
+      );
+      if (validationError) {
+        throw new ValidationError(validationError);
+      }
+      await media.assertCanWriteBytes(file.size);
+
+      // The stream may not work once text() has read the file, so a text file
+      // is written from the characters read for its summary.
+      let textBytes: Uint8Array | undefined;
+      const source: UploadSource = {
+        size: file.size,
+        readRange: async (offset, length) =>
+          new Uint8Array(
+            await file.slice(offset, offset + length).arrayBuffer(),
+          ),
+        writeTo: (storageKey, options) =>
+          deps.storage.put(storageKey, textBytes ?? file.stream(), options),
+      };
+      const content = await identifyUpload(contentType, source);
+
+      let summary = data.summary;
+      let chars: number | undefined;
+      if (SUMMARIZED_TEXT_TYPES.has(content.mimeType)) {
+        try {
+          const text = await file.text();
+          textBytes = new TextEncoder().encode(text);
+          chars = text.length;
+          summary ||= text.slice(0, 100).trim() || undefined;
+        } catch {
+          // Ignore — summary and chars are optional
+        }
+      }
+
+      const mediaId = createEntityId("media");
+      const stored = await storeUpload(
+        {
+          siteId,
+          mediaId,
+          originalName: file.name,
+          content,
+          source,
+          width: data.width,
+          height: data.height,
+          durationSeconds: data.durationSeconds,
+        },
+        { ...deps, media },
+      );
+
+      let posterKey: string | undefined;
+      if (data.poster && stored.mediaKind === "video") {
+        const posterBytes = new Uint8Array(await data.poster.arrayBuffer());
+        const posterType = detectPosterMimeType(posterBytes);
+        if (posterType) {
+          posterKey = getPosterStorageKey(
+            siteId,
+            mediaId,
+            getPosterExtension(posterType),
+          );
+          await deps.storage.put(posterKey, posterBytes, {
+            contentType: posterType,
+          });
+        }
+      }
+
+      return media.create({
+        id: mediaId,
+        ...stored,
+        provider: deps.storageDriver,
+        alt: data.alt,
+        blurhash: data.blurhash,
+        waveform: data.waveform,
+        posterKey,
+        summary,
+        chars,
+      });
     },
 
     async abort(id, deps) {

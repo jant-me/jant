@@ -7,6 +7,7 @@ import { validate } from "../../middleware/validate.js";
 import { parseIdParam } from "../../lib/errors.js";
 import { requireStorage } from "../../lib/storage.js";
 import { ID_PREFIX } from "../../lib/ids.js";
+import { getImageTransformTarget } from "../../lib/heic-conversion.js";
 import { getMediaUrl, getPublicUrlForProvider } from "../../lib/image.js";
 import { toApiMedia } from "../../lib/api-media.js";
 import { toPublicPath } from "../../lib/url.js";
@@ -259,6 +260,7 @@ uploadsApiRoutes.post(
     const result = await c.var.services.uploads.complete(id, data, {
       storage,
       storageDriver: c.var.appConfig.storageDriver,
+      imageTransform: getImageTransformTarget(c.var.appConfig),
     });
 
     // The same shape `GET /api/media/:id` returns, as for every other create.

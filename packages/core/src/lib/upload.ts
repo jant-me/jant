@@ -192,8 +192,20 @@ const INLINE_SIGNATURE_MIME_TYPES = new Set([
   "image/png",
   "image/jpeg",
   "video/mp4",
+  "video/quicktime",
   "audio/mp4",
   "application/pdf",
+]);
+
+/** Atoms a QuickTime file may open with; older ones have no `ftyp`. */
+const QUICKTIME_LEADING_ATOMS = new Set([
+  "ftyp",
+  "moov",
+  "mdat",
+  "wide",
+  "free",
+  "skip",
+  "pnot",
 ]);
 
 /**
@@ -475,7 +487,8 @@ export function getStoredUploadPolicy(
   }
 
   if (contentType.startsWith("video/")) {
-    if (contentType !== "video/mp4") return null;
+    if (contentType !== "video/mp4" && contentType !== "video/quicktime")
+      return null;
     return {
       contentDisposition: "inline",
       mediaKind: "video",
@@ -564,6 +577,11 @@ export function validateStoredUploadSignature(
       return bytes.length >= 12 && readAscii(bytes, 4, 4) === "ftyp"
         ? null
         : "Only MP4 uploads are supported.";
+    case "video/quicktime":
+      return bytes.length >= 8 &&
+        QUICKTIME_LEADING_ATOMS.has(readAscii(bytes, 4, 4))
+        ? null
+        : "File does not match the expected QuickTime format.";
     case "application/pdf":
       return bytes.length >= 5 && readAscii(bytes, 0, 5) === "%PDF-"
         ? null

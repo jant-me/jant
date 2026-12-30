@@ -17,9 +17,11 @@ export interface ImageOptions {
   /** Quality (1-100) */
   quality?: number;
   /** Output format */
-  format?: "webp" | "avif" | "auto";
+  format?: "webp" | "avif" | "auto" | "jpeg";
   /** Fit mode for resizing */
   fit?: "cover" | "contain" | "scale-down";
+  /** `none` drops everything the camera recorded, location included */
+  metadata?: "none";
 }
 
 /**
@@ -40,7 +42,7 @@ export interface ImageOptions {
  *
  * @param originalUrl - The original image URL, absolute or root-relative
  * @param transformUrl - The base URL for transformations (e.g., `https://example.com/cdn-cgi/image`)
- * @param options - Transformation options (width, height, quality, format, fit)
+ * @param options - Transformation options (width, height, quality, format, fit, metadata)
  * @returns The transformed URL or original URL if transformations are not configured
  *
  * @example
@@ -73,6 +75,7 @@ export function getImageUrl(
   if (options.quality) params.push(`quality=${options.quality}`);
   if (options.format) params.push(`format=${options.format}`);
   if (options.fit) params.push(`fit=${options.fit}`);
+  if (options.metadata) params.push(`metadata=${options.metadata}`);
 
   if (params.length === 0) {
     return originalUrl;

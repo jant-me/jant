@@ -13,20 +13,7 @@ import type { AppVariables } from "../../types/app-context.js";
 import { requireAuthApi } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import { toApiMedia } from "../../lib/api-media.js";
-import {
-  detectPosterMimeType,
-  getPosterExtension,
-  getStoredUploadPolicy,
-  getStoredUploadSignaturePeekLength,
-  generateStorageKey,
-  getPosterStorageKey,
-  validateStoredUploadMetadata,
-  validateStoredUploadSignature,
-} from "../../lib/upload.js";
-import {
-  IMAGE_DIMENSION_PEEK_BYTES,
-  parseImageDimensions,
-} from "../../lib/image-dimensions.js";
+import { getImageTransformTarget } from "../../lib/heic-conversion.js";
 import {
   DomainError,
   ExternalServiceError,
@@ -90,129 +77,28 @@ uploadApiRoutes.post("/", validate("form", UploadFormSchema), async (c) => {
     );
   }
 
-  // Validate file type and size
-  const uploadError = validateStoredUploadMetadata(file.type, file.size, {
-    maxFileSizeMB: c.var.appConfig.uploadMaxFileSize,
-  });
-  if (uploadError) {
-    throw new ValidationError(uploadError);
-  }
-
-  // Generate a media TypeID-backed filename and storage key
-  const { id, filename, storageKey } = generateStorageKey(
-    c.var.currentSite.id,
-    file.name,
-  );
-  const uploadPolicy = getStoredUploadPolicy(file.type);
-  if (!uploadPolicy) {
-    throw new ValidationError(`File type "${file.type}" is not supported.`);
-  }
-
   try {
-    await c.var.services.media.assertCanWriteBytes(file.size);
-
-    const peekLength = getStoredUploadSignaturePeekLength(file.type);
-    if (peekLength > 0) {
-      const signatureBytes = new Uint8Array(
-        await file.slice(0, peekLength).arrayBuffer(),
-      );
-      const signatureError = validateStoredUploadSignature(
-        file.type,
-        signatureBytes,
-      );
-      if (signatureError) {
-        throw new ValidationError(signatureError);
-      }
-    }
-
-    // Read optional summary (provided for text attachments)
-    let summary = form.summary;
-    let chars: number | undefined;
-    // Buffer for text files — file.stream() may not work after file.text()
-    let textBuffer: Uint8Array | undefined;
-
-    // Extract summary and char count BEFORE consuming the stream for storage,
-    // because file.text() may not work after file.stream() is consumed.
-    if (
-      file.type === "text/plain" ||
-      file.type === "text/markdown" ||
-      file.type === "text/csv"
-    ) {
-      try {
-        const textContent = await file.text();
-        textBuffer = new TextEncoder().encode(textContent);
-        chars = textContent.length;
-        if (!summary) {
-          summary = textContent.slice(0, 100).trim() || undefined;
-        }
-      } catch {
-        // Ignore — summary and chars are optional
-      }
-    }
-
-    // Upload to storage — use buffered bytes for text files (stream may be consumed)
-    await storage.put(storageKey, textBuffer ?? file.stream(), {
-      contentType: file.type,
-      contentDisposition: uploadPolicy.contentDisposition,
-      cacheControl: "public, max-age=31536000, immutable",
-    });
-
-    // Client-side metadata, when sent
-    let { width, height } = form;
-    if ((!width || !height) && file.type.startsWith("image/")) {
-      try {
-        const headerBytes = new Uint8Array(
-          await file.slice(0, IMAGE_DIMENSION_PEEK_BYTES).arrayBuffer(),
-        );
-        const dimensions = parseImageDimensions(file.type, headerBytes);
-        if (dimensions) {
-          width ??= dimensions.width;
-          height ??= dimensions.height;
-        }
-      } catch {
-        // Dimensions are optional — fall through with whatever the client sent.
-      }
-    }
-
-    // Upload poster frame for videos (if provided by client)
-    let posterKey: string | undefined;
-    const posterFile = form.poster;
-    if (posterFile && file.type.startsWith("video/")) {
-      const posterBytes = new Uint8Array(await posterFile.arrayBuffer());
-      const posterMime = detectPosterMimeType(posterBytes);
-      if (posterMime) {
-        const posterExt = getPosterExtension(posterMime);
-        posterKey = getPosterStorageKey(c.var.currentSite.id, id, posterExt);
-        await storage.put(posterKey, posterBytes, {
-          contentType: posterMime,
-        });
-      }
-    }
-
-    // Save to database
-    const media = await c.var.services.media.create({
-      id,
-      filename,
-      originalName: file.name,
-      mimeType: file.type,
-      size: file.size,
-      storageKey,
-      provider: c.var.appConfig.storageDriver,
-      width,
-      height,
-      durationSeconds: form.durationSeconds,
-      alt: form.alt?.trim() || undefined,
-      blurhash:
-        form.blurhash && form.blurhash.length < 200 ? form.blurhash : undefined,
-      waveform:
-        form.waveform && form.waveform.length < 2000
-          ? form.waveform
-          : undefined,
-      posterKey,
-      summary,
-      chars,
-      mediaKind: uploadPolicy.mediaKind,
-    });
+    const media = await c.var.services.uploads.uploadFile(
+      {
+        ...form,
+        file,
+        alt: form.alt?.trim() || undefined,
+        blurhash:
+          form.blurhash && form.blurhash.length < 200
+            ? form.blurhash
+            : undefined,
+        waveform:
+          form.waveform && form.waveform.length < 2000
+            ? form.waveform
+            : undefined,
+      },
+      {
+        storage,
+        storageDriver: c.var.appConfig.storageDriver,
+        maxFileSizeMB: c.var.appConfig.uploadMaxFileSize,
+        imageTransform: getImageTransformTarget(c.var.appConfig),
+      },
+    );
 
     // The same shape `GET /api/media/:id` returns, as for every other create.
     return c.json(toApiMedia(media, c.var.appConfig), 201);

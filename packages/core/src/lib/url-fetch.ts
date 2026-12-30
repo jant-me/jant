@@ -194,7 +194,16 @@ function loadDnsLookup(): Promise<DnsLookup> {
   return dnsLookup;
 }
 
-function isCloudflareWorker(): boolean {
+/**
+ * Whether this code runs on Cloudflare Workers, rather than Node.
+ *
+ * @returns `true` on Workers, including the local Workers runtime
+ * @example
+ * ```ts
+ * if (isCloudflareWorker()) return; // no DNS lookup there
+ * ```
+ */
+export function isCloudflareWorker(): boolean {
   return (
     typeof navigator !== "undefined" &&
     navigator.userAgent === "Cloudflare-Workers"
@@ -429,7 +438,19 @@ function cutAtHeadEnd(text: string): string {
   return end === -1 ? text : text.slice(0, end);
 }
 
-async function readBounded(
+/**
+ * Read a response body, giving up the moment it exceeds a size.
+ *
+ * @param response - The response to read
+ * @param maxBytes - The most bytes to accept
+ * @returns The body
+ * @throws {ValidationError} When the body is larger
+ * @example
+ * ```ts
+ * const bytes = await readBounded(await fetch(url), 25 * 1024 * 1024);
+ * ```
+ */
+export async function readBounded(
   response: Response,
   maxBytes: number,
 ): Promise<Uint8Array> {

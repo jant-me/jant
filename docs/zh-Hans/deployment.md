@@ -128,7 +128,7 @@ curl -s -o /dev/null -w '%{url_effective}  %{time_total}s\n' 'https://<your-doma
 
 ### 4. 启用图片自动缩放（可选）
 
-开启 [Image Transformations](https://developers.cloudflare.com/images/transform-images/) 后，Jant 会按屏幕宽度和像素密度请求对应尺寸图片。每月前 5,000 次免费，超出后约 $0.50 / 1,000 次。
+开启 [Image Transformations](https://developers.cloudflare.com/images/transform-images/) 后，Jant 会按屏幕宽度和像素密度请求对应尺寸图片，并将通过 API 上传的 HEIC 照片转换为 JPEG。每月前 5,000 次免费，超出后约 $0.50 / 1,000 次。
 
 > 需要先完成第 2 步的 R2 自定义域名配置。
 

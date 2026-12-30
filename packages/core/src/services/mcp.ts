@@ -60,6 +60,7 @@ import {
   toApiCollectionList,
 } from "../lib/api-collections.js";
 import { toApiMedia } from "../lib/api-media.js";
+import { getImageTransformTarget } from "../lib/heic-conversion.js";
 import {
   postWriteDeps,
   toCreatePostInput,
@@ -1527,6 +1528,7 @@ async function uploadMediaFromBase64(
     {
       storage,
       storageDriver: context.appConfig.storageDriver,
+      imageTransform: getImageTransformTarget(context.appConfig),
     },
   );
 

@@ -94,6 +94,9 @@ function remoteImageName(url: URL, ext: string): string {
  */
 const STORAGE_PURGE_RETENTION_SECONDS = 30 * 24 * 60 * 60;
 
+/** When a temporary object is deleted if the request that wrote it didn't. */
+const TEMPORARY_OBJECT_TTL_SECONDS = 15 * 60;
+
 /**
  * MIME type stored on disk and on the `media` row for a Jant-composed text
  * attachment. Markdown is the canonical source — HTML is rendered on read,
@@ -293,6 +296,29 @@ export interface MediaService {
     input: { before: number; limit: number; provider: string },
     storage: StorageDriver,
   ): Promise<number>;
+  /**
+   * Keep an object in storage only while `use` runs. The deletion is queued
+   * before the object is written, so one left by a request that was cut off
+   * goes with the next upload cleanup.
+   *
+   * @param input.storageKey - Where `write` puts the object
+   * @param input.provider - The active storage driver's name
+   * @param input.reason - Recorded with the queued deletion
+   * @param input.write - Writes the object
+   * @param input.use - Runs while the object exists
+   * @param storage - Storage driver used to delete the object
+   * @returns What `use` returned
+   */
+  withTemporaryObject<T>(
+    input: {
+      storageKey: string;
+      provider: string;
+      reason: string;
+      write: () => Promise<void>;
+      use: () => Promise<T>;
+    },
+    storage: StorageDriver,
+  ): Promise<T>;
   getByStorageKey(storageKey: string, provider: string): Promise<Media | null>;
   /**
    * Return IDs of orphaned media — rows never attached to a post
@@ -1068,6 +1094,34 @@ export function createMediaService(
       }
 
       return purged;
+    },
+
+    async withTemporaryObject(input, storage) {
+      const id = createEntityId("storagePurge");
+      const createdAt = now();
+      await db.insert(storagePurge).values({
+        id,
+        siteId,
+        provider: input.provider,
+        storageKey: input.storageKey,
+        originalKey: input.storageKey,
+        reason: input.reason,
+        purgeAfter: createdAt + TEMPORARY_OBJECT_TTL_SECONDS,
+        createdAt,
+      });
+      try {
+        await input.write();
+        return await input.use();
+      } finally {
+        try {
+          await storage.delete(input.storageKey);
+          await db.delete(storagePurge).where(eq(storagePurge.id, id));
+        } catch (err) {
+          // The queued deletion still stands.
+          // eslint-disable-next-line no-console -- Error logging is intentional
+          console.error("Temporary object delete error:", err);
+        }
+      }
     },
   };
 }
