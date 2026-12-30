@@ -1,5 +1,36 @@
 # @jant/core
 
+## 1.9.0
+
+### Minor Changes
+
+- [`0304c8c`](https://github.com/jant-me/jant/commit/0304c8c729c7f10de32e00d4fc8b37056437908b) Thanks [@theowenyoung](https://github.com/theowenyoung)! - Photos and videos uploaded through the API or MCP are now recognized by their contents. An MP4 or MOV sent as `application/octet-stream` plays on the page instead of showing as a file to download, and its size and length are read from the file when the request leaves them out. HEIC photos are converted to full-size JPEGs without location data when the site has Cloudflare image transformations (`IMAGE_TRANSFORM_URL`) set up; otherwise they are still stored as files. `image/heic`, `image/heif`, and `video/quicktime` are accepted as upload types. Files uploaded before this release don't change.
+
+- [`f238409`](https://github.com/jant-me/jant/commit/f23840917f1f1ac4174d4b0a432ad2a2fe46953e) Thanks [@theowenyoung](https://github.com/theowenyoung)! - Markdown now supports collapsible sections (`<details>` with a `<summary>`) and callouts (`> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION`). Both can be inserted and edited in the composer, and they are kept in the API, GitHub Sync, feeds, search, and exported sites. A `-` or `+` after the type makes a callout collapsible, and the text after it is the title. Existing posts look the same.
+
+- [`b3c862c`](https://github.com/jant-me/jant/commit/b3c862cc6037c3e7df0a62130375eac4c69ec679) Thanks [@theowenyoung](https://github.com/theowenyoung)! - Custom URLs can use any language, so a site that moves to Jant can keep addresses such as `/posts/你好，世界`. They can also contain `_` and `~`, and the API saves uppercase letters as lowercase instead of refusing them. The same rule applies to a post's `path` in the API and to addresses in a site import. Type the path as it reads or paste it percent-encoded. Slugs are unchanged.
+
+### Patch Changes
+
+- [`f8359be`](https://github.com/jant-me/jant/commit/f8359be7e4717e0163ffb9c6fccca31756f250e6) Thanks [@theowenyoung](https://github.com/theowenyoung)! - Text is no longer lost when you leave before a post's images finish uploading. The text is now saved first and the files follow. A new post or Thread waits as a draft until every file is up, so readers never see it without them. An edit to a published post shows its new text at once.
+
+  - The browser keeps its backup of unsaved work until the server has it or you discard it, including each file that finished uploading. Before, a restored backup could be deleted about a second after it came back.
+  - Closing the composer on restored work that was never saved now asks first, and so does leaving the page during an upload or save.
+  - The progress message shows a percentage, then "Publishing..." or "Saving...", and a check mark only once the post is saved.
+
+- [`766e24d`](https://github.com/jant-me/jant/commit/766e24d0cdeb24e9bccc7b462e1eb22420c57610) Thanks [@theowenyoung](https://github.com/theowenyoung)! - Saving a draft now asks first when an image or other file failed to upload, the same as publishing does. Before, the draft was saved without the file and nothing said so, then or when it was published later. The question also comes up when you choose to save while closing the composer or opening Drafts, where you can still leave without saving.
+
+- [`60fc0e5`](https://github.com/jant-me/jant/commit/60fc0e57e4725236b594c31b230c67d43aa2d4a2) Thanks [@theowenyoung](https://github.com/theowenyoung)! - A post no longer goes out with a file missing and no warning. When an image or other file failed to upload, publishing now asks first: go back to retry or remove it, or publish without it. This covers new posts, replies, Threads, and edits.
+
+  - An image in the text that fails to upload stays in place, marked as unavailable, with buttons to replace or delete it. Before, it disappeared from the editor.
+  - If an image in the text fails after you publish, a new post is saved as a draft and an edit reopens, the same as for attached files.
+
+- [`34a57d6`](https://github.com/jant-me/jant/commit/34a57d65958a35297cfd44376e054de7232d469a) Thanks [@theowenyoung](https://github.com/theowenyoung)! - Settings → Advanced → Custom URLs can create Post and Collection URLs again. Since 0.11.0, the form failed for both types because of the empty Destination field. Redirects and the API were not affected.
+
+- [`75ec34c`](https://github.com/jant-me/jant/commit/75ec34c5cfd9022e67ccde6abb9077d50f1a1ed1) Thanks [@theowenyoung](https://github.com/theowenyoung)! - Collapsible sections written as `<details>` in a Raw HTML block now show an arrow, and their content is indented when open. Before, a closed section looked like an ordinary line of text. Exported sites match.
+
+- [`b4ee987`](https://github.com/jant-me/jant/commit/b4ee9878abf1bfdb8761fef23f51cb57d21dd778) Thanks [@theowenyoung](https://github.com/theowenyoung)! - A Smart Collection in the navigation can be renamed and removed in Settings → Navigation. Its panel used to open empty, and its badge said "link".
+
 ## 1.8.0
 
 ### Minor Changes
