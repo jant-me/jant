@@ -7,6 +7,9 @@
 
 export type ToastType = "success" | "error";
 
+/** `progress` is for work still running, which no result icon may stand for. */
+type PersistentToastType = ToastType | "progress";
+
 export interface ToastAction {
   label: string;
   href: string;
@@ -136,6 +139,10 @@ const TOAST_ICONS = {
     '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>',
   error:
     '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></svg>',
+  // Spins through `.toast-progress` in components-author.css: only the
+  // composer shows it.
+  progress:
+    '<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>',
 };
 
 const TOAST_DURATION_MS = 3000;
@@ -145,7 +152,7 @@ const MIN_RESUME_MS = 1000;
 /** Build toast inner content using safe DOM APIs (icon is trusted, text uses textContent). */
 function setToastContent(
   toast: HTMLElement,
-  type: ToastType,
+  type: PersistentToastType,
   message: string,
   action?: ToastAction,
 ): void {
@@ -279,16 +286,16 @@ export function showToastWithAction(
  *
  * @param id - Unique identifier for updating/dismissing later
  * @param message - Text to display
- * @param type - Visual style: "success" (default) or "error"
+ * @param type - Visual style: "success" (default), "error", or "progress"
  * @returns The toast element
  *
  * @example
- * showPersistentToast("upload", "Uploading...");
+ * showPersistentToast("upload", "Uploading...", "progress");
  */
 export function showPersistentToast(
   id: string,
   message: string,
-  type: ToastType = "success",
+  type: PersistentToastType = "success",
 ): HTMLElement | null {
   const container = getToastContainer();
   if (!container) return null;

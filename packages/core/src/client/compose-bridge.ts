@@ -5,6 +5,7 @@
  * Manages file uploads, deferred submit flow, and toast notifications.
  */
 
+import type { JSONContent } from "@tiptap/core";
 import type { ComposeSubmitDetail } from "./components/compose-types.js";
 import type { ComposeAttachment } from "./components/compose-types.js";
 import type { ComposeSubmitAttachment } from "./components/compose-types.js";
@@ -18,9 +19,13 @@ import { VideoProcessor } from "./video-processor.js";
 import { extractAudioWaveform } from "./audio-waveform.js";
 import {
   showToast,
+  showToastWithAction,
+  type ToastAction,
   showPersistentToast,
   updateToast,
+  dismissToast,
   replaceWithAutoClose,
+  replaceWithAutoCloseAction,
   queueToastForNextPage,
 } from "./toast.js";
 import {
@@ -35,9 +40,43 @@ import { publicPath } from "./runtime-paths.js";
 import { tiptapJsonToMarkdown } from "../lib/tiptap-to-markdown.js";
 import { getMediaCategory, sniffImageMimeType } from "../lib/upload.js";
 import {
+  pendingInlineImages,
   resolveInlineImageUrls,
-  hasPendingInlineImagePlaceholders,
+  withoutLocalImages,
 } from "./tiptap/inline-image-upload.js";
+import { createEntityId } from "../lib/ids.js";
+import { MAX_MEDIA_ATTACHMENTS } from "../types/constants.js";
+import {
+  recordStoredUpload,
+  removeStoredDraft,
+  replaceStoredImage,
+} from "./compose-draft-storage.js";
+import {
+  beginSubmission,
+  hasActiveSubmissions,
+  type PendingUploads,
+} from "./compose-submissions.js";
+
+/**
+ * Browsers refuse a `keepalive` request once those in flight pass 64 KB
+ * together, and a refused one looks like a lost connection.
+ */
+const KEEPALIVE_MAX_BYTES = 30_000;
+
+/** Longer than a closing page keeps running once its requests are cut off. */
+const PAGE_CLOSE_MS = 1000;
+
+/**
+ * Wait until a failure can be told from the page closing.
+ *
+ * Closing a page fails its running requests, and its script can still see that
+ * happen. Acting on it would file the post as a draft without the files that
+ * were cut off and drop the backup that knows about them. A page that is gone
+ * never gets past this.
+ */
+function pageStillOpen(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, PAGE_CLOSE_MS));
+}
 
 /**
  * POST a compose payload, treating a dropped connection as a failed response.
@@ -51,6 +90,7 @@ import {
  * @param url - Compose endpoint to post to
  * @param body - Request body, already serialized
  * @param method - HTTP method, defaulting to POST
+ * @param options.outlivePage - Let a short request finish after the page is gone
  * @returns The response, or null when the request never completed
  * @example
  * const res = await postCompose("/compose/thread", JSON.stringify(threadBody));
@@ -60,10 +100,13 @@ async function postCompose(
   url: string,
   body: string,
   method = "POST",
+  options: { outlivePage?: boolean } = {},
 ): Promise<globalThis.Response | null> {
   try {
     return await fetch(url, {
       method,
+      ...(options.outlivePage &&
+        new Blob([body]).size <= KEEPALIVE_MAX_BYTES && { keepalive: true }),
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
@@ -71,6 +114,7 @@ async function postCompose(
       body,
     });
   } catch {
+    if (options.outlivePage) await pageStillOpen();
     return null;
   }
 }
@@ -106,17 +150,36 @@ async function submitErrorMessage(
   );
 }
 
-/**
- * Whether a serialized post body still references inline image placeholders
- * pending upload or paste-rehost. Drives the "uploading" toast and whether to
- * resolve placeholders before submit.
- */
-function bodyHasPendingInline(body: string): boolean {
+/** Parse a post body, or null when it is empty or not a document. */
+function parseBody(body: string): JSONContent | null {
   try {
-    return hasPendingInlineImagePlaceholders(JSON.parse(body));
+    return body ? (JSON.parse(body) as JSONContent) : null;
   } catch {
-    return false;
+    return null;
   }
+}
+
+/**
+ * A body with its inline images settled: uploaded ones at their stored
+ * address, and the ones only this page could show taken out.
+ *
+ * Call it when the post is sent, not once its files are up: an upload can only
+ * be looked up while it is running.
+ */
+async function settleInlineImages(body: string): Promise<string> {
+  const doc = parseBody(body);
+  if (!doc || !body.includes('"image"')) return body;
+  const resolved = await resolveInlineImageUrls(doc);
+  const kept = resolved && withoutLocalImages(resolved);
+  return kept ? JSON.stringify(kept) : "";
+}
+
+/** A body as it can be saved before its inline images are up. */
+function bodyWithoutPendingImages(body: string): string {
+  const doc = parseBody(body);
+  if (!doc || !body.includes('"image"')) return body;
+  const kept = withoutLocalImages(doc, ["blob:", "data:"]);
+  return kept ? JSON.stringify(kept) : "";
 }
 
 function getComposeEditorFromEventTarget(
@@ -170,37 +233,33 @@ const removedClientIds = new Set<string>();
  */
 const uploadProgress = new Map<string, number>();
 
-interface ActiveUploadToast {
+/** What a submission's progress toast reads its text from. */
+interface UploadToast {
+  id: string;
   clientIds: string[];
-  baseMsg: string;
+  /** Inline images report no progress, only that they are not done. */
+  inlineImagesPending: boolean;
+  uploadingMsg: string;
+  /** Said once every file is up and the post itself is still being saved. */
+  finishingMsg: string;
 }
 
-let activeUploadToast: ActiveUploadToast | null = null;
+const uploadToasts = new Set<UploadToast>();
 
-function refreshUploadToast() {
-  if (!activeUploadToast) return;
-  const { clientIds, baseMsg } = activeUploadToast;
-  if (clientIds.length === 0) return;
-
-  let sum = 0;
-  let done = 0;
-  for (const id of clientIds) {
-    const p = uploadProgress.get(id) ?? 0;
-    sum += Math.min(1, Math.max(0, p));
-    if (p >= 1) done += 1;
+function refreshUploadToasts() {
+  for (const toast of uploadToasts) {
+    const progress = toast.clientIds.map((id) =>
+      Math.min(1, Math.max(0, uploadProgress.get(id) ?? 0)),
+    );
+    const total = progress.reduce((sum, value) => sum + value, 0);
+    let message = toast.uploadingMsg;
+    if (total < progress.length) {
+      message += ` ${Math.floor((total / progress.length) * 100)}%`;
+    } else if (!toast.inlineImagesPending) {
+      message = toast.finishingMsg;
+    }
+    updateToast(toast.id, message);
   }
-  const total = clientIds.length;
-  const pct = Math.floor((sum / total) * 100);
-  // Show "currently on item N of M" rather than "N completed of M": while any
-  // work is in flight we report the next-in-progress index (capped at total),
-  // so 2 files with neither done shows "1/2" instead of the confusing "0/2".
-  const current = Math.min(done + 1, total);
-
-  const message =
-    total === 1
-      ? `${baseMsg} ${pct}%`
-      : `${baseMsg} ${pct}% ${current}/${total}`;
-  updateToast("compose-deferred", message);
 }
 
 /**
@@ -216,6 +275,36 @@ function refreshUploadToast() {
  * uploaded attachments into the reopened compose dialog.
  */
 const completedUploads = new Map<string, UploadSessionResult>();
+
+/** Why an upload failed, for an attachment put back in the composer. */
+const failedUploads = new Map<string, string>();
+
+/** Attachments of posts being saved, with the backup each is written into. */
+const submittedAttachments = new Map<
+  string,
+  { postId: string; attachment: ComposeAttachment }
+>();
+
+/**
+ * Write a finished upload into its post's backup. The composer does this for
+ * an attachment it still shows; after a post is sent nothing else would, and a
+ * page closed before the last file is up would lose the ones before it.
+ */
+function backUpFinishedUpload(clientId: string, result: UploadSessionResult) {
+  const submitted = submittedAttachments.get(clientId);
+  if (!submitted) return;
+  const { attachment, postId } = submitted;
+  recordStoredUpload(postId, {
+    clientId,
+    mediaId: result.id,
+    url: result.url,
+    mimeType: result.mimeType,
+    name: result.originalName || undefined,
+    alt: attachment.alt || undefined,
+    summary: attachment.summary,
+    chars: attachment.chars,
+  });
+}
 
 /**
  * The editor holding an attachment now.
@@ -346,6 +435,8 @@ async function uploadFile(
   // memory cap and get it silently reloaded mid-publish.
   const fileType = file.type;
   const fileName = file.name;
+  failedUploads.delete(clientId);
+  uploadProgress.set(clientId, 0);
   try {
     let toUpload: File;
     let width: number | undefined;
@@ -455,6 +546,7 @@ async function uploadFile(
         imageFile = null as unknown as File;
       } catch {
         owner()?.removeAttachment(clientId);
+        uploadProgress.set(clientId, 1);
         showToast("Image format not supported.", "error");
         return null;
       }
@@ -484,9 +576,6 @@ async function uploadFile(
       }
     }
 
-    uploadProgress.set(clientId, 0);
-    refreshUploadToast();
-
     const result = await uploadViaSession(
       toUpload,
       {
@@ -502,12 +591,12 @@ async function uploadFile(
       (progress) => {
         owner()?.updateAttachmentProgress(clientId, progress);
         uploadProgress.set(clientId, progress);
-        refreshUploadToast();
+        refreshUploadToasts();
       },
     );
 
     uploadProgress.set(clientId, 1);
-    refreshUploadToast();
+    refreshUploadToasts();
     owner()?.updateAttachmentStatus(
       clientId,
       "done",
@@ -516,11 +605,14 @@ async function uploadFile(
       result.url,
     );
     completedUploads.set(clientId, result);
+    backUpFinishedUpload(clientId, result);
     return result.id;
   } catch (error) {
-    uploadProgress.delete(clientId);
-    refreshUploadToast();
+    // Settled, so the files still going can reach 100%.
+    uploadProgress.set(clientId, 1);
+    refreshUploadToasts();
     const message = error instanceof Error ? error.message : "Upload failed";
+    failedUploads.set(clientId, message);
     owner()?.updateAttachmentStatus(clientId, "error", null, message);
     // Error is shown on the attachment thumbnail; only toast when there's no editor context.
     if (!editor) showToast(message, "error");
@@ -768,53 +860,138 @@ function buildRequestAttachments(
   return requestAttachments;
 }
 
-// ── Deferred submit handler ─────────────────────────────────────────
+// ── Submit ──────────────────────────────────────────────────────────
 
 interface DeferredDetail extends ComposeSubmitDetail {
   pendingAttachments: ComposeAttachment[];
 }
 
-document.addEventListener("jant:compose-submit-deferred", async (e: Event) => {
-  const event = e as CustomEvent<DeferredDetail>;
-  const detail = event.detail;
-  const composeEl =
-    getComposeDialogFromEventTarget(event.target) ??
-    (document.querySelector("jant-compose-dialog") as JantComposeDialog | null);
+interface SavedPost {
+  status: string | null;
+  slug: string | null;
+}
+
+/** Read a post back, to learn whether a save whose answer was lost arrived. */
+async function findPost(postId: string): Promise<SavedPost | null> {
+  try {
+    const res = await fetch(publicPath(`/api/posts/${postId}`));
+    if (!res.ok) return null;
+    const data = await readJsonObject(res);
+    return {
+      status: getJsonString(data, "status") ?? null,
+      slug: getJsonString(data, "slug") ?? null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The attachments of an edit whose files are still uploading, or undefined to
+ * leave the post's own as they are.
+ *
+ * Attached text is writing, so what changed in it goes up with the rest. Files
+ * wait: new ones are not there yet, and one the author took off stays until
+ * its replacement can be saved with it.
+ */
+function attachmentsForTextSave(
+  detail: ComposeSubmitDetail,
+): PostAttachmentInput[] | undefined {
+  const changed = detail.attachments.filter(
+    (item) =>
+      item.type === "text" && (!item.mediaId || hasAttachedTextChanged(item)),
+  );
+  if (!detail.serverPost || changed.length === 0) return undefined;
+
+  const inputs = buildRequestAttachments(
+    { ...detail, attachments: changed },
+    new Map(),
+  );
+  const rewritten = new Map(
+    changed.map((item, index) => [item.mediaId, inputs[index]]),
+  );
+  const list = [
+    ...detail.serverPost.attachmentIds.map(
+      (mediaId) =>
+        rewritten.get(mediaId) ?? { type: "media" as const, mediaId },
+    ),
+    ...inputs.filter((_, index) => !changed[index]?.mediaId),
+  ];
+  return list.length > MAX_MEDIA_ATTACHMENTS ? undefined : list;
+}
+
+let toastCount = 0;
+
+/**
+ * Save what the composer sent.
+ *
+ * With nothing left to upload this is one request. Otherwise it is two: the
+ * text at once, then the files, and for a new post the publishing, when the
+ * last upload has settled. The author can be gone by then, on a phone that
+ * never asked, so the text must not wait for the files. A new post waits as a
+ * draft, and readers never see it without them; an edited one shows its new
+ * text early.
+ *
+ * @param detail - The post, or the posts of a Thread
+ * @param composeEl - The composer it came from
+ */
+async function submitPost(
+  detail: DeferredDetail,
+  composeEl: JantComposeDialog | null,
+): Promise<void> {
   const isPageMode = !!composeEl?.pageMode;
   const isDraftPreviewPage = !!document.querySelector("[data-preview-status]");
-
-  // Get labels for toast messages
   const labels = composeEl?.labels;
-  const uploadingMsg = labels?.uploading ?? "Uploading...";
-  const publishingMsg = labels?.publishing ?? "Publishing...";
-  const savingMsg = labels?.saving ?? "Saving...";
-  const hasInlinePending = detail.threadPosts
-    ? detail.threadPosts.some((p) => bodyHasPendingInline(p.body))
-    : bodyHasPendingInline(detail.body);
-  const hasPending = detail.pendingAttachments.length > 0 || hasInlinePending;
   const publishedMsg = labels?.published ?? "Published!";
-  const viewLabel = labels?.view ?? "View";
-  const isEdit = !!detail.editPostId;
-  const isThread = !!(detail.threadPosts && detail.threadPosts.length >= 2);
-  // Publishing a draft goes through the edit endpoint but still ends published.
+  const draftSavedMsg = labels?.draftSaved ?? "Draft saved.";
+
+  const threadPosts =
+    detail.threadPosts && detail.threadPosts.length >= 2
+      ? detail.threadPosts
+      : null;
+  const posts: ComposeSubmitDetail[] = threadPosts ?? [detail];
+  const { serverPost } = detail;
+
+  const inlineImages = new Map(
+    posts.flatMap((post) => [...pendingInlineImages(parseBody(post.body))]),
+  );
+  const hasPending =
+    detail.pendingAttachments.length > 0 || inlineImages.size > 0;
+
+  // A post that began in the new-post composer stays one while it is
+  // unfinished, even once the server has it as a draft.
+  const startedNew = !detail.editPostId || !!detail.newPostId;
+  const postId =
+    detail.editPostId ??
+    detail.newPostId ??
+    (hasPending ? createEntityId("post") : null);
+  let savedPostId = detail.editPostId ?? null;
   const willPublish =
-    detail.status === "published" && (!isEdit || !!detail.draftSourceId);
+    detail.status === "published" && (startedNew || !!detail.draftSourceId);
+
+  // ── Progress ─────────────────────────────────────────────────────
 
   // The composer closes the moment it dispatches, so this toast is the only
   // sign that work is still running. Uploads name themselves and grow a
   // percentage; everything else says what it is doing — a Link post can sit on
   // the server for seconds while its preview thumbnail is fetched and stored.
   let progressToastOpen = true;
-  showPersistentToast(
-    "compose-deferred",
-    hasPending ? uploadingMsg : willPublish ? publishingMsg : savingMsg,
-  );
-  if (detail.pendingAttachments.length > 0) {
-    activeUploadToast = {
-      clientIds: detail.pendingAttachments.map((a) => a.clientId),
-      baseMsg: uploadingMsg,
-    };
-    refreshUploadToast();
+  const toastId = document.getElementById("toast-compose-deferred")
+    ? `compose-deferred-${++toastCount}`
+    : "compose-deferred";
+  const uploadToast: UploadToast = {
+    id: toastId,
+    clientIds: detail.pendingAttachments.map((a) => a.clientId),
+    inlineImagesPending: inlineImages.size > 0,
+    uploadingMsg: labels?.uploading ?? "Uploading...",
+    finishingMsg: willPublish
+      ? (labels?.publishing ?? "Publishing...")
+      : (labels?.saving ?? "Saving..."),
+  };
+  showPersistentToast(toastId, uploadToast.finishingMsg, "progress");
+  if (hasPending) {
+    uploadToasts.add(uploadToast);
+    refreshUploadToasts();
   }
 
   /**
@@ -822,18 +999,124 @@ document.addEventListener("jant:compose-submit-deferred", async (e: Event) => {
    * a later message (a retry result, say) gets its own toast instead of
    * overwriting one that has not been read yet.
    */
-  const toastMsg = (msg: string, type: "success" | "error" = "success") => {
-    if (activeUploadToast) {
-      for (const id of activeUploadToast.clientIds) uploadProgress.delete(id);
-      activeUploadToast = null;
+  const toastMsg = (
+    msg: string,
+    type: "success" | "error" = "success",
+    action?: ToastAction,
+  ) => {
+    uploadToasts.delete(uploadToast);
+    if (!progressToastOpen) {
+      if (action) showToastWithAction(msg, action, type);
+      else showToast(msg, type);
+      return;
     }
-    if (progressToastOpen) {
-      progressToastOpen = false;
-      replaceWithAutoClose("compose-deferred", msg, type);
-    } else {
-      showToast(msg, type);
-    }
+    progressToastOpen = false;
+    if (action) replaceWithAutoCloseAction(toastId, msg, action, type);
+    else replaceWithAutoClose(toastId, msg, type);
   };
+
+  // ── Uploads ──────────────────────────────────────────────────────
+
+  // Looked up now: one that finishes during the first save is gone from the
+  // maps of running uploads by the time that save returns.
+  const uploads = detail.pendingAttachments.map(({ clientId }) => ({
+    clientId,
+    done: uploadPromises.get(clientId) ?? Promise.resolve(null),
+  }));
+  const settledBodies = Promise.all(
+    posts.map((post) => settleInlineImages(post.body)),
+  );
+  void settledBodies.then(() => {
+    uploadToast.inlineImagesPending = false;
+    refreshUploadToasts();
+  });
+  if (postId) {
+    for (const attachment of detail.pendingAttachments) {
+      const { clientId } = attachment;
+      submittedAttachments.set(clientId, { postId, attachment });
+      // It may have finished between the composer's backup and now.
+      const result = completedUploads.get(clientId);
+      if (result) backUpFinishedUpload(clientId, result);
+    }
+    for (const [placeholder, stored] of inlineImages) {
+      stored.then(
+        (url) => replaceStoredImage(postId, placeholder, url),
+        () => {},
+      );
+    }
+  }
+
+  const uploadsAsTheyStand: PendingUploads = () =>
+    detail.pendingAttachments.map((attachment) => {
+      const { clientId } = attachment;
+      const result = completedUploads.get(clientId);
+      if (result) {
+        return {
+          ...attachment,
+          status: "done",
+          mediaId: result.id,
+          remoteUrl: result.url,
+        };
+      }
+      return uploadPromises.has(clientId)
+        ? { ...attachment, status: "uploading" }
+        : {
+            ...attachment,
+            status: "error",
+            error: failedUploads.get(clientId) ?? null,
+          };
+    });
+
+  // ── Leaving, and being taken back ────────────────────────────────
+
+  /** The author opened the post again; the composer finishes it from here. */
+  let takenBack = false;
+  let failed = false;
+  /** The last request is out, so there is no stopping it. */
+  let finishing = !hasPending;
+  const endSubmission = beginSubmission({
+    postId,
+    takeBack: () => {
+      if (finishing) return null;
+      if (!failed) {
+        takenBack = true;
+        progressToastOpen = false;
+        uploadToasts.delete(uploadToast);
+        dismissToast(toastId);
+      }
+      return uploadsAsTheyStand;
+    },
+  });
+  const leavePage = (go: () => void) => {
+    // Saved, so the page may go without asking.
+    endSubmission();
+    if (isPageMode) composeEl?.preparePageLeave?.();
+    go();
+  };
+  const goTo = (path: string, msg: string) => {
+    queueToastForNextPage(msg, "success");
+    leavePage(() => globalThis.location.assign(path));
+  };
+  /** Reload to show the result, unless the author is writing something else. */
+  const reloadWith = (msg: string, action?: ToastAction) => {
+    if (composeEl?.isOccupied?.()) {
+      toastMsg(msg, "success", action);
+      return;
+    }
+    queueToastForNextPage(msg, "success", action);
+    leavePage(() => globalThis.location.reload());
+  };
+  const leavePageAfterConfirmSave = () => {
+    if (!isPageMode || !composeEl) return false;
+    if (!composeEl.consumePageLeaveRequest()) return false;
+    leavePage(() =>
+      globalThis.location.assign(composeEl.closeHref || publicPath("/")),
+    );
+    return true;
+  };
+
+  // ── Outcomes ─────────────────────────────────────────────────────
+
   const resetPageCompose = () => {
     if (!isPageMode || !composeEl) return;
     composeEl.reset();
@@ -843,37 +1126,31 @@ document.addEventListener("jant:compose-submit-deferred", async (e: Event) => {
         ?.focusInput();
     });
   };
-  const clearPageLoading = () => {
-    if (!isPageMode || !composeEl) return;
-    composeEl.loading = false;
+  const refreshComposeCollections = async () => {
+    await composeEl?.refreshCollections();
   };
-  const clearRecoveredLocalDraft = () => {
-    if (isEdit) {
-      if (detail.editPostId) {
-        composeEl?.clearEditDraftFromStorage?.(detail.editPostId);
-      }
-      return;
-    }
-    composeEl?.clearLocalDraftFromStorage?.();
+  /** The server has everything now. */
+  const clearBackup = () => {
+    if (!postId) composeEl?.clearLocalDraftFromStorage?.();
+    // Opened again while the last request was out: the backup is in use.
+    else if (composeEl?.holdsPost?.(postId)) return;
+    else if (composeEl?.clearEditDraftFromStorage) {
+      composeEl.clearEditDraftFromStorage(postId);
+    } else removeStoredDraft(postId);
   };
+
   /**
    * Uploads that completed before the publish failed. The local draft's own
    * media snapshot misses uploads that finished after the dialog closed, so
    * the reopened compose merges these over it.
    */
   const collectRestorableMedia = (): LocalDraftMedia[] => {
-    const details = detail.threadPosts?.length ? detail.threadPosts : [detail];
-    const media: LocalDraftMedia[] = [];
-    const seen = new Set<string>();
-    for (const d of details) {
-      for (const attachment of d.attachments) {
-        if (attachment.type !== "media" || seen.has(attachment.clientId)) {
-          continue;
-        }
-        seen.add(attachment.clientId);
+    const media = new Map<string, LocalDraftMedia>();
+    for (const post of posts) {
+      for (const attachment of post.attachments) {
         const upload = completedUploads.get(attachment.clientId);
-        if (!upload) continue;
-        media.push({
+        if (attachment.type !== "media" || !upload) continue;
+        media.set(attachment.clientId, {
           clientId: attachment.clientId,
           mediaId: upload.id,
           url: upload.url,
@@ -883,441 +1160,400 @@ document.addEventListener("jant:compose-submit-deferred", async (e: Event) => {
         });
       }
     }
-    return media;
+    return [...media.values()];
   };
 
-  const reopenComposeAfterFailure = async () => {
-    if (!composeEl || isPageMode) return;
+  const reopenCompose = async () => {
+    if (!composeEl?.isConnected) return;
 
-    if (detail.draftSourceId) {
-      if (typeof composeEl.openDraft !== "function") return;
-      await composeEl.openDraft(detail.draftSourceId);
+    if (!startedNew) {
+      if (detail.draftSourceId) await composeEl.openDraft?.(postId ?? "");
+      else await composeEl.openEdit?.(postId ?? "", { restoreToast: false });
       return;
     }
 
-    if (isEdit && detail.editPostId) {
-      if (typeof composeEl.openEdit !== "function") return;
-      await composeEl.openEdit(detail.editPostId, { restoreToast: false });
-      return;
-    }
-
+    const options = {
+      restoreDraft: true,
+      restoreToast: false,
+      restoreMedia: collectRestorableMedia(),
+      ...(postId && { unfinishedPostId: postId }),
+    };
     if (detail.replyToId) {
-      if (typeof composeEl.openReply !== "function") return;
-      await composeEl.openReply(
+      await composeEl.openReply?.(
         detail.replyToId,
         undefined,
         detail.replyThreadRootId,
         detail.replyRefreshKind && detail.replyRefreshId
-          ? {
-              kind: detail.replyRefreshKind,
-              id: detail.replyRefreshId,
-            }
+          ? { kind: detail.replyRefreshKind, id: detail.replyRefreshId }
           : undefined,
-        {
-          restoreDraft: true,
-          initialFormat: detail.format,
-          restoreToast: false,
-          restoreMedia: collectRestorableMedia(),
-        },
+        { ...options, initialFormat: detail.format },
       );
       return;
     }
-
-    if (typeof composeEl.openNew !== "function") return;
-    await composeEl.openNew({
-      restoreDraft: true,
-      restoreToast: false,
-      restoreMedia: collectRestorableMedia(),
-    });
+    await composeEl.openNew?.(options);
   };
-  const handleSubmitError = async (message: string) => {
-    clearPageLoading();
-    await reopenComposeAfterFailure();
+  const fail = async (message: string) => {
+    failed = true;
+    finishing = false;
+    if (isPageMode && composeEl) composeEl.loading = false;
+    // The backup still has this post. What the author is writing now goes first.
+    else if (!composeEl?.isOccupied?.()) await reopenCompose();
     toastMsg(message, "error");
   };
-  const refreshComposeCollections = async () => {
-    await composeEl?.refreshCollections();
-  };
-  const queueSuccessToast = (
-    msg: string,
-    action?: { label: string; href: string },
-  ) => {
-    queueToastForNextPage(msg, "success", action);
-  };
-  const leavePageAfterConfirmSave = () => {
-    if (!isPageMode || !composeEl) return false;
-    if (!composeEl.consumePageLeaveRequest()) return false;
-    composeEl.preparePageLeave();
-    globalThis.location.assign(composeEl.closeHref || publicPath("/"));
-    return true;
-  };
-  let draftFallback: "upload" | "server" | null = null;
 
-  try {
-    // Wait for all pending uploads to complete (for thread mode, pendingAttachments
-    // already contains combined attachments from all posts).
-    // Use Promise.resolve(null) for uploads whose promise was already consumed
-    // (e.g. completed before thread-mode migration) to keep indices aligned.
-    const pendingClientIds = detail.pendingAttachments.map((a) => a.clientId);
-    const pendingPromises = pendingClientIds.map(
-      (id) => uploadPromises.get(id) ?? Promise.resolve(null as string | null),
-    );
-
-    const results = await Promise.all(pendingPromises);
-
-    // If any pending upload failed (null result where we expected a mediaId
-    // AND the upload wasn't already tracked in completedUploads):
-    const failedCount = results.filter(
-      (id, i) =>
-        id === null && !completedUploads.has(pendingClientIds[i] ?? ""),
-    ).length;
-    if (failedCount > 0) {
-      if (detail.status === "published" && !isEdit) {
-        draftFallback = "upload";
-      } else {
-        await handleSubmitError("Upload failed. Post not created.");
-        return;
-      }
-    }
-
-    // Build clientId → mediaId map for file attachments completed by this submit
-    // For thread mode, this covers attachments from ALL posts (they were combined).
-    const mediaClientIdMap = new Map<string, string>();
-    for (let i = 0; i < pendingClientIds.length; i++) {
-      const clientId = pendingClientIds[i];
-      const mediaId = results[i];
-      if (clientId && mediaId) mediaClientIdMap.set(clientId, mediaId);
-    }
-
-    // ── Thread submission ────────────────────────────────────────────
-    if (isThread && detail.threadPosts) {
-      const threadPosts = detail.threadPosts;
-      const effectiveStatus = draftFallback ? "draft" : detail.status;
-
-      // Resolve inline blob URLs in each post's body
-      const resolvedPosts = await Promise.all(
-        threadPosts.map(async (post) => {
-          let body = post.body;
-          if (bodyHasPendingInline(body)) {
-            try {
-              const bodyJson = JSON.parse(body);
-              const resolved = await resolveInlineImageUrls(bodyJson);
-              body = resolved ? JSON.stringify(resolved) : "";
-            } catch {
-              // keep original
-            }
-          }
-          return { ...post, body, status: effectiveStatus };
-        }),
-      );
-
-      const postsPayload = resolvedPosts.map((post) =>
-        buildPostBody(post, buildRequestAttachments(post, mediaClientIdMap)),
-      );
-
-      const threadBody: Record<string, unknown> = { posts: postsPayload };
-      if (isEdit && detail.editPostId) {
-        threadBody.replaceThreadId = detail.editPostId;
-      }
-
-      const res = await postCompose(
-        "/compose/thread",
-        JSON.stringify(threadBody),
-      );
-
-      if (!res?.ok) {
-        // The publish did not land — whether the server refused it or the
-        // request never arrived. Try to keep the work as a draft either way.
-        if (detail.status === "published" && !draftFallback) {
-          const retryPayload = {
-            posts: postsPayload.map((p) => ({ ...p, status: "draft" })),
-          };
-          const retryRes = await postCompose(
-            "/compose/thread",
-            JSON.stringify(retryPayload),
-          );
-          if (retryRes?.ok) {
-            draftFallback = "server";
-            clearRecoveredLocalDraft();
-            const fallbackMsg =
-              labels?.publishFailedDraft ?? "Couldn't publish. Saved as draft.";
-            await refreshComposeCollections();
-            if (!leavePageAfterConfirmSave()) resetPageCompose();
-            toastMsg(fallbackMsg);
-            return;
-          }
-        }
-        await handleSubmitError(await submitErrorMessage(res, labels));
-        return;
-      }
-
-      if (draftFallback === "upload") {
-        clearRecoveredLocalDraft();
-        const fallbackMsg =
-          labels?.uploadFailedDraft ?? "Some uploads failed. Saved as draft.";
-        await refreshComposeCollections();
-        resetPageCompose();
-        toastMsg(fallbackMsg);
-        return;
-      }
-
-      const threadData = await readJsonObject(res);
-      const threadStatus = getJsonString(threadData, "status");
-      const threadPermalink = getJsonString(threadData, "permalink");
-      const threadToast = getJsonString(threadData, "toast");
-
-      if (threadStatus === "published") {
-        clearRecoveredLocalDraft();
-        if (isDraftPreviewPage && detail.draftSourceId) {
-          queueSuccessToast(publishedMsg);
-          globalThis.location.assign(
-            threadPermalink ?? globalThis.location.pathname,
-          );
-        } else if (isPageMode) {
-          await refreshComposeCollections();
-          resetPageCompose();
-          toastMsg(publishedMsg);
-        } else {
-          queueSuccessToast(
-            publishedMsg,
-            threadPermalink
-              ? { label: viewLabel, href: threadPermalink }
-              : undefined,
-          );
-          globalThis.location.reload();
-        }
-      } else {
-        clearRecoveredLocalDraft();
-        if (isDraftPreviewPage && detail.draftSourceId) {
-          queueSuccessToast(threadToast ?? "Draft saved.");
-          globalThis.location.assign(globalThis.location.pathname);
-          return;
-        }
-        await refreshComposeCollections();
-        if (!leavePageAfterConfirmSave()) resetPageCompose();
-        toastMsg(threadToast ?? "Draft saved.");
-        dispatchSubmitComplete(composeEl, "draft");
-      }
-      return;
-    }
-
-    // ── Single-post submission ───────────────────────────────────────
-    const requestAttachments = buildRequestAttachments(
-      detail,
-      mediaClientIdMap,
-    );
-
-    // Resolve any pending inline image placeholders (blob upload + paste rehost)
-    // to their stored URLs before submitting.
-    if (hasInlinePending) {
-      try {
-        const bodyJson = JSON.parse(detail.body);
-        const resolved = await resolveInlineImageUrls(bodyJson);
-        detail.body = resolved ? JSON.stringify(resolved) : "";
-      } catch {
-        // If resolution fails, keep original body — server will handle invalid URLs
-      }
-    }
-
-    const endpoint = isEdit ? `/api/posts/${detail.editPostId}` : "/compose";
-    const method = isEdit ? "PUT" : "POST";
-
-    const bodyPayload = buildPostBody(
-      {
-        ...detail,
-        status: draftFallback ? "draft" : detail.status,
-      },
-      requestAttachments,
-    );
-
-    const res = await postCompose(
-      endpoint,
-      JSON.stringify(bodyPayload),
-      method,
-    );
-
-    if (!res?.ok) {
-      // As in thread mode: a refused request and a request that never arrived
-      // both mean the post is not up, so both get the save-as-draft attempt.
-      if (detail.status === "published" && !isEdit && !draftFallback) {
-        const retryPayload = { ...bodyPayload, status: "draft" };
-        const retryRes = await postCompose(
-          endpoint,
-          JSON.stringify(retryPayload),
-          method,
-        );
-
-        if (retryRes?.ok) {
-          draftFallback = "server";
-          clearRecoveredLocalDraft();
-          const retryData = await readJsonObject(retryRes);
-          const fallbackMsg =
-            labels?.publishFailedDraft ?? "Couldn't publish. Saved as draft.";
-          await refreshComposeCollections();
-          if (!leavePageAfterConfirmSave()) {
-            resetPageCompose();
-          }
-          toastMsg(fallbackMsg);
-          const retryToast = getJsonString(retryData, "toast");
-          if (retryToast) toastMsg(retryToast);
-          return;
-        }
-      }
-
-      await handleSubmitError(await submitErrorMessage(res, labels));
-      return;
-    }
-
-    if (isEdit) {
-      clearRecoveredLocalDraft();
-      const editData = await readJsonObject(res);
-      const editPostId = detail.editPostId ?? "";
-      const newSlug = getJsonString(editData, "slug");
-      const nextStatus = getJsonString(editData, "status") ?? detail.status;
-      const newPath = newSlug
-        ? publicPath(
-            nextStatus === "draft" ? `/preview/${newSlug}` : `/${newSlug}`,
-          )
-        : null;
-      const editSuccessMessage =
-        nextStatus === "draft"
-          ? "Draft saved."
-          : detail.draftSourceId
-            ? publishedMsg
-            : "Post updated.";
-
-      // Draft preview pages cannot use the public post-view refresh endpoint.
-      // Reload the authenticated preview so saved content stays visible.
-      if (nextStatus === "draft") {
-        if (isDraftPreviewPage) {
-          queueSuccessToast(editSuccessMessage);
-          globalThis.location.assign(newPath ?? globalThis.location.pathname);
-          return;
-        }
-
-        // Drafts opened from the compose panel stay in that workflow. The
-        // completion event lets a pending "save and open drafts" action fetch
-        // the updated list only after the write has finished.
-        await refreshComposeCollections();
-        toastMsg(editSuccessMessage);
-        dispatchSubmitComplete(composeEl, "draft");
-        return;
-      }
-
-      if (isPageMode) {
-        // On the post detail page: refresh or navigate if slug changed
-        if (newPath && newPath !== globalThis.location.pathname) {
-          queueSuccessToast(editSuccessMessage);
-          globalThis.location.assign(newPath);
-        } else {
-          const refreshed =
-            editPostId && (await refreshPostPageView(editPostId));
-          if (!refreshed) {
-            queueSuccessToast(editSuccessMessage);
-            globalThis.location.assign(globalThis.location.pathname);
-          } else {
-            toastMsg(editSuccessMessage);
-          }
-        }
-      } else if (editPostId) {
-        // On the post detail page: refresh the full view
-        const postView = document.querySelector<HTMLElement>(
-          `[data-post-view][data-post-view-id="${editPostId}"]`,
-        );
-        if (postView) {
-          if (newPath && newPath !== globalThis.location.pathname) {
-            queueSuccessToast(editSuccessMessage);
-            globalThis.location.assign(newPath);
-            return;
-          }
-          const refreshed = await refreshPostPageView(editPostId);
-          if (refreshed) {
-            toastMsg(editSuccessMessage);
-          } else {
-            queueSuccessToast(editSuccessMessage);
-            globalThis.location.reload();
-          }
-        } else {
-          // On the timeline: try in-place refresh
-          const article = document.querySelector<HTMLElement>(
-            `article[data-post-id="${editPostId}"]`,
-          );
-          const threadRootId = article?.closest<HTMLElement>(
-            "[data-timeline-item]",
-          )?.dataset.threadRootId;
-          const refreshed = threadRootId
-            ? await refreshTimelineThreadView(threadRootId)
-            : await refreshPostCardView(editPostId);
-          if (refreshed) {
-            toastMsg(editSuccessMessage);
-          } else {
-            queueSuccessToast(editSuccessMessage);
-            globalThis.location.reload();
-          }
-        }
-      } else {
-        queueSuccessToast(editSuccessMessage);
-        globalThis.location.reload();
-      }
-      return;
-    }
-
-    // Upload fallback: show specific message instead of normal flow
-    if (draftFallback === "upload") {
-      clearRecoveredLocalDraft();
-      const fallbackMsg =
-        labels?.uploadFailedDraft ?? "Some uploads failed. Saved as draft.";
+  const showPublished = async (permalink?: string) => {
+    clearBackup();
+    if (isPageMode) {
       await refreshComposeCollections();
       resetPageCompose();
-      toastMsg(fallbackMsg);
+      toastMsg(publishedMsg);
+      return;
+    }
+    if (!threadPosts && detail.replyToId) {
+      await refreshComposeCollections();
+      if (await refreshReplyTarget(detail)) {
+        toastMsg(publishedMsg);
+        return;
+      }
+    }
+    // Reload the page so the timeline picks up the new post via a full
+    // assembleTimeline() pass (correct thread previews, filters, etc.)
+    reloadWith(
+      publishedMsg,
+      permalink
+        ? { label: labels?.view ?? "View", href: permalink }
+        : undefined,
+    );
+  };
+
+  const showDraftSaved = async (msg: string) => {
+    clearBackup();
+    await refreshComposeCollections();
+    if (!leavePageAfterConfirmSave()) resetPageCompose();
+    toastMsg(msg);
+    dispatchSubmitComplete(composeEl, "draft");
+  };
+
+  /** Not published as asked, but every bit of it is on the server. */
+  const showKeptAsDraft = async (msg: string) => {
+    clearBackup();
+    await refreshComposeCollections();
+    resetPageCompose();
+    toastMsg(msg, "error");
+  };
+
+  const showEdited = async (slug?: string, status?: string) => {
+    clearBackup();
+    const nextStatus = status ?? detail.status;
+    const newPath = slug
+      ? publicPath(nextStatus === "draft" ? `/preview/${slug}` : `/${slug}`)
+      : null;
+    const msg =
+      nextStatus === "draft"
+        ? draftSavedMsg
+        : detail.draftSourceId
+          ? publishedMsg
+          : (labels?.postUpdated ?? "Post updated.");
+
+    // Draft preview pages cannot use the public post-view refresh endpoint.
+    // Reload the authenticated preview so saved content stays visible.
+    if (nextStatus === "draft") {
+      if (isDraftPreviewPage) {
+        goTo(newPath ?? globalThis.location.pathname, msg);
+        return;
+      }
+
+      // Drafts opened from the compose panel stay in that workflow. The
+      // completion event lets a pending "save and open drafts" action fetch
+      // the updated list only after the write has finished.
+      await refreshComposeCollections();
+      toastMsg(msg);
+      dispatchSubmitComplete(composeEl, "draft");
+      return;
+    }
+
+    const editPostId = postId ?? "";
+    const onPostPage =
+      isPageMode ||
+      !!document.querySelector(
+        `[data-post-view][data-post-view-id="${editPostId}"]`,
+      );
+    if (onPostPage) {
+      // On the post detail page: refresh or navigate if slug changed
+      if (
+        newPath &&
+        newPath !== globalThis.location.pathname &&
+        !composeEl?.isOccupied?.()
+      ) {
+        goTo(newPath, msg);
+      } else if (await refreshPostPageView(editPostId)) {
+        toastMsg(msg);
+      } else if (isPageMode) {
+        goTo(globalThis.location.pathname, msg);
+      } else {
+        reloadWith(msg);
+      }
+      return;
+    }
+
+    // On the timeline: try in-place refresh
+    const threadRootId = document
+      .querySelector<HTMLElement>(`article[data-post-id="${editPostId}"]`)
+      ?.closest<HTMLElement>("[data-timeline-item]")?.dataset.threadRootId;
+    const refreshed = threadRootId
+      ? await refreshTimelineThreadView(threadRootId)
+      : await refreshPostCardView(editPostId);
+    if (refreshed) toastMsg(msg);
+    else reloadWith(msg);
+  };
+
+  // ── Requests ─────────────────────────────────────────────────────
+
+  const requestOptions = { outlivePage: hasPending };
+
+  /** Send a Thread, replacing the version already saved under its ID. */
+  const sendThread = (
+    items: ComposeSubmitDetail[],
+    status: "published" | "draft",
+    bodies: string[],
+    mediaIds: Map<string, string>,
+    attachmentsPending?: true,
+  ) =>
+    postCompose(
+      "/compose/thread",
+      JSON.stringify({
+        posts: items.map((post, index) => ({
+          ...buildPostBody(
+            { ...post, status, body: bodies[index] ?? "" },
+            buildRequestAttachments(post, mediaIds),
+          ),
+          id: index === 0 ? (postId ?? undefined) : undefined,
+          attachmentsPending,
+        })),
+        replaceThreadId: postId ?? undefined,
+      }),
+      "POST",
+      requestOptions,
+    );
+
+  /** Save everything but the files still uploading. */
+  const saveText = async (): Promise<globalThis.Response | null> => {
+    if (threadPosts) {
+      return sendThread(
+        threadPosts,
+        "draft",
+        threadPosts.map((post) => bodyWithoutPendingImages(post.body)),
+        new Map(),
+        true,
+      );
+    }
+
+    const body = bodyWithoutPendingImages(detail.body);
+    if (!savedPostId) {
+      const res = await postCompose(
+        "/compose",
+        JSON.stringify({
+          ...buildPostBody(
+            { ...detail, status: "draft", body },
+            buildRequestAttachments(detail, new Map()),
+          ),
+          id: postId,
+          attachmentsPending: true,
+        }),
+        "POST",
+        requestOptions,
+      );
+      // Refused because it is there already, or answered too late to hear.
+      if (res?.ok || !postId || !(await findPost(postId))) return res;
+    }
+
+    return postCompose(
+      `/api/posts/${postId}`,
+      JSON.stringify({
+        ...buildPostBody(
+          { ...detail, editPostId: postId ?? undefined, body },
+          [],
+        ),
+        attachments: attachmentsForTextSave(detail),
+        // A draft must not go out before its files.
+        ...(serverPost?.status !== "published" && {
+          status: undefined,
+          publishedAt: undefined,
+        }),
+      }),
+      "PUT",
+      requestOptions,
+    );
+  };
+
+  /** Save the single post in full, or what was left of it after its text. */
+  const savePost = (
+    status: "published" | "draft",
+    body: string,
+    mediaIds: Map<string, string>,
+  ) => {
+    const attachments = buildRequestAttachments(detail, mediaIds);
+    const full = buildPostBody(
+      { ...detail, editPostId: savedPostId ?? undefined, status, body },
+      attachments,
+    );
+    if (!savedPostId) {
+      return postCompose(
+        "/compose",
+        JSON.stringify({ ...full, id: postId ?? undefined }),
+      );
+    }
+    const rest = {
+      attachments,
+      // Its images were left out of the first save.
+      body:
+        body === bodyWithoutPendingImages(detail.body) ? undefined : full.body,
+      ...(serverPost?.status !== "published" && {
+        status: full.status,
+        publishedAt: full.publishedAt,
+      }),
+    };
+    return postCompose(
+      `/api/posts/${savedPostId}`,
+      JSON.stringify(hasPending ? rest : full),
+      "PUT",
+      requestOptions,
+    );
+  };
+
+  // ── The save itself ──────────────────────────────────────────────
+
+  try {
+    // An earlier try may have arrived without this browser hearing back.
+    if (
+      !savedPostId &&
+      postId &&
+      detail.newPostSentBefore &&
+      (await findPost(postId))
+    ) {
+      savedPostId = postId;
+    }
+
+    if (hasPending && postId) {
+      const res = await saveText();
+      if (takenBack) return;
+      if (!res?.ok) {
+        await fail(await submitErrorMessage(res, labels));
+        return;
+      }
+      savedPostId = postId;
+      composeEl?.adoptSavedDraft?.(postId);
+      // Whoever waits for the draft list can have it: the draft is in it.
+      if (detail.status === "draft") dispatchSubmitComplete(composeEl, "draft");
+    }
+
+    const mediaIds = new Map<string, string>();
+    let uploadsFailed = false;
+    for (const { clientId, done } of uploads) {
+      const mediaId = (await done) ?? completedUploads.get(clientId)?.id;
+      if (mediaId) mediaIds.set(clientId, mediaId);
+      else uploadsFailed = true;
+    }
+    const bodies = await settledBodies;
+    if (uploadsFailed) await pageStillOpen();
+    if (takenBack) return;
+
+    if (uploadsFailed && !startedNew) {
+      await fail(
+        labels?.uploadFailedTextSaved ??
+          "Some files didn't upload. Your text is saved. Retry the files, or remove them.",
+      );
+      return;
+    }
+    finishing = true;
+
+    const save = (status: "published" | "draft") =>
+      threadPosts
+        ? sendThread(threadPosts, status, bodies, mediaIds)
+        : savePost(status, bodies[0] ?? "", mediaIds);
+    const status = uploadsFailed ? "draft" : detail.status;
+    const res = await save(status);
+
+    if (!res?.ok) {
+      // The publish did not land — whether the server refused it or the
+      // request never arrived. Unless it did, and only the answer was lost.
+      if (!res && hasPending && postId && willPublish && !uploadsFailed) {
+        const saved = await findPost(postId);
+        if (saved?.status === "published") {
+          await showPublished(
+            saved.slug ? publicPath(`/${saved.slug}`) : undefined,
+          );
+          return;
+        }
+      }
+      // Try to keep the work as a draft either way.
+      const canKeepAsDraft =
+        detail.status === "published" &&
+        !uploadsFailed &&
+        (startedNew || !!threadPosts);
+      if (canKeepAsDraft && (await save("draft"))?.ok) {
+        await showKeptAsDraft(
+          labels?.publishFailedDraft ?? "Couldn't publish. Saved as draft.",
+        );
+        return;
+      }
+      await fail(await submitErrorMessage(res, labels));
+      return;
+    }
+
+    if (uploadsFailed) {
+      await showKeptAsDraft(
+        labels?.uploadFailedDraft ?? "Some uploads failed. Saved as draft.",
+      );
       return;
     }
 
     const data = await readJsonObject(res);
-    const status = getJsonString(data, "status");
-    const permalink = getJsonString(data, "permalink");
-    const toast = getJsonString(data, "toast");
+    const savedStatus = getJsonString(data, "status") ?? detail.status;
+    const slug = getJsonString(data, "slug");
+    const permalink =
+      getJsonString(data, "permalink") ??
+      (slug ? publicPath(`/${slug}`) : undefined);
+    const msg = getJsonString(data, "toast") ?? draftSavedMsg;
 
-    if (status === "published") {
-      clearRecoveredLocalDraft();
-      if (isPageMode) {
-        await refreshComposeCollections();
-        resetPageCompose();
-        toastMsg(publishedMsg);
-      } else if (detail.replyToId) {
-        await refreshComposeCollections();
-        const updated = await refreshReplyTarget(detail);
-        if (!updated) {
-          queueSuccessToast(
-            publishedMsg,
-            permalink ? { label: viewLabel, href: permalink } : undefined,
-          );
-          globalThis.location.reload();
-          return;
-        }
-        toastMsg(publishedMsg);
-      } else {
-        // Reload the page so the timeline picks up the new post via a
-        // full assembleTimeline() pass (correct thread previews, filters, etc.)
-        queueSuccessToast(
-          publishedMsg,
-          permalink ? { label: viewLabel, href: permalink } : undefined,
-        );
-        globalThis.location.reload();
-      }
-      return;
+    if (threadPosts && isDraftPreviewPage && detail.draftSourceId) {
+      clearBackup();
+      const { pathname } = globalThis.location;
+      if (savedStatus === "published")
+        goTo(permalink ?? pathname, publishedMsg);
+      else goTo(pathname, msg);
+    } else if (!threadPosts && (!startedNew || isDraftPreviewPage) && slug) {
+      await showEdited(slug, savedStatus);
+    } else if (!threadPosts && !startedNew) {
+      await showEdited(undefined, savedStatus);
+    } else if (savedStatus === "published") {
+      await showPublished(permalink);
     } else {
-      clearRecoveredLocalDraft();
-      await refreshComposeCollections();
-      if (!leavePageAfterConfirmSave()) {
-        resetPageCompose();
-      }
-      toastMsg(toast ?? "Draft saved.");
-      dispatchSubmitComplete(composeEl, "draft");
+      await showDraftSaved(msg);
     }
   } catch {
-    await handleSubmitError(await submitErrorMessage(null, labels));
+    await fail(await submitErrorMessage(null, labels));
+  } finally {
+    endSubmission();
+    uploadToasts.delete(uploadToast);
+    for (const { clientId } of uploads) submittedAttachments.delete(clientId);
   }
+}
+
+document.addEventListener("jant:compose-submit-deferred", (e: Event) => {
+  const event = e as CustomEvent<DeferredDetail>;
+  const composeEl =
+    getComposeDialogFromEventTarget(event.target) ??
+    (document.querySelector("jant-compose-dialog") as JantComposeDialog | null);
+  void submitPost(event.detail, composeEl);
+});
+
+// Closing the tab stops the uploads. A phone may not ask, which is why the
+// text is saved first and every finished file is written into the backup.
+window.addEventListener("beforeunload", (e) => {
+  if (!hasActiveSubmissions()) return;
+  e.preventDefault();
+  e.returnValue = "";
 });
 
 /**

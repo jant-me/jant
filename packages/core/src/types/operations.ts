@@ -53,6 +53,16 @@ export interface ThreadCollectionEntry {
 }
 
 export interface CreatePost {
+  /**
+   * The ID to save the post under, when the caller made it. The composer does,
+   * so that sending the same draft twice can't create two.
+   */
+  id?: string;
+  /**
+   * The draft's files are still uploading, so it may be empty for now. Read
+   * only for a draft.
+   */
+  attachmentsPending?: boolean;
   format: Format;
   status?: Status;
   visibility?: Visibility;

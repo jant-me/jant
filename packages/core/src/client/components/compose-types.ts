@@ -148,6 +148,14 @@ export interface LocalDraft {
   showRating: boolean;
   collectionIds: string[];
   replyToId: string | null;
+  /** Whether a reply leaves its Thread where it is in Latest. */
+  quietReply?: boolean;
+  /**
+   * Set once a new post has been sent: the ID it was sent under. The server
+   * may have it as a draft, or may never have heard of it. Gone once the post
+   * is an ordinary draft or a published one.
+   */
+  newPostId?: string;
   /** Language the author picked, if they picked one. */
   language?: string | null;
   /**
@@ -177,6 +185,8 @@ export interface LocalDraft {
     publishedAtTimeMinutes?: number | null;
     /** Per-post permalink; empty means the server assigns a random id. */
     slug?: string;
+    /** The saved draft this post was loaded from, if any. */
+    sourcePostId?: string;
     title: string;
     bodyJson: JSONContent | null;
     url: string;
@@ -191,6 +201,8 @@ export interface LocalDraft {
       bodyJson: JSONContent | null;
       bodyHtml: string;
       summary: string;
+      mediaId?: string;
+      originalBodyJson?: JSONContent | null;
     }>;
     attachmentOrder?: string[];
     mediaAttachments?: LocalDraftMedia[];
@@ -289,10 +301,18 @@ export interface ComposeLabels {
   publishFailed: string;
   publishFailedOffline: string;
   uploadFailedDraft: string;
+  /** Toast when a saved post's text went up and some of its files didn't. */
+  uploadFailedTextSaved: string;
+  /** Toast after saving a draft. */
+  draftSaved: string;
+  /** Toast after saving changes to a published post. */
+  postUpdated: string;
   addCollection: string;
   collectionCountLabel: string;
   draftRestored: string;
   draftStoreFailed: string;
+  /** Toast when a restored post is missing files that never finished uploading. */
+  draftFilesMissing: string;
   reply: string;
   publishHideFromLatest: string;
   publishPrivate: string;
@@ -427,6 +447,15 @@ export interface ComposeSubmitDetail {
   editPostId?: string;
   /** Identifies an existing server draft loaded through the drafts workflow. */
   draftSourceId?: string;
+  /** The ID a new post is saved under. See `LocalDraft.newPostId`. */
+  newPostId?: string;
+  /** It was sent before, so the server may already have it. */
+  newPostSentBefore?: boolean;
+  /**
+   * The saved post as it was when the composer loaded it. Absent when it was
+   * opened from a backup and the server could not be asked.
+   */
+  serverPost?: { status: "published" | "draft"; attachmentIds: string[] };
   replyToId?: string;
   quietReply?: boolean;
   replyThreadRootId?: string;

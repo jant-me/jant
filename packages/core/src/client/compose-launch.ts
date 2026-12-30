@@ -1,4 +1,6 @@
 import type { JantComposeDialog } from "./components/jant-compose-dialog.js";
+import { findUnfinishedPost } from "./compose-draft-storage.js";
+import { isPostBeingSaved } from "./compose-submissions.js";
 import { ensureCompose } from "./lazy-entries.js";
 import { showToast } from "./toast.js";
 
@@ -221,7 +223,13 @@ export async function openReplyForArticle(article: HTMLElement): Promise<void> {
   // the thread after this post. (`create` keeps that continuation a draft, so
   // the chain never publishes past an unpublished post.)
   const hiddenDraftTailId = article.dataset.threadDraftTailId;
-  if (hiddenDraftTailId) {
+  // A reply this browser sent and never finished is that draft, or the start of
+  // it, and `openReply` puts it back with the files that made it up.
+  const unfinishedReplyId = findUnfinishedPost({
+    replyToId: postId,
+    skip: isPostBeingSaved,
+  });
+  if (hiddenDraftTailId && !unfinishedReplyId) {
     showToast("Picking up the unfinished draft at the end of this thread.");
     await dialog.openEdit(hiddenDraftTailId);
     return;

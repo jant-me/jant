@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { createTestApp } from "../../__tests__/helpers/app.js";
 import { composeRoutes } from "../compose.js";
+import { createEntityId } from "../../lib/ids.js";
 
 function createMockStorage() {
   const files = new Map<string, { body: Uint8Array; contentType?: string }>();
@@ -120,6 +121,39 @@ describe("Compose Routes", () => {
       expect(posts).toHaveLength(1);
       expect(posts[0].format).toBe("quote");
       expect(posts[0].quoteText).toBe("The original quote");
+    });
+
+    it("saves a draft once under the ID the composer made", async () => {
+      const { app, services } = createTestApp({ authenticated: true });
+      app.route("/compose", composeRoutes);
+      const id = createEntityId("post");
+      const send = (extra: object) =>
+        app.request("/compose", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({ id, format: "note", ...extra }),
+        });
+
+      // Nothing but photos, and none of them there yet.
+      const pending = { status: "draft", attachmentsPending: true };
+      expect((await send(pending)).status).toBe(200);
+      expect((await services.posts.getById(id))?.status).toBe("draft");
+      expect((await send(pending)).status).toBe(409);
+      expect(await services.posts.list({ status: "draft" })).toHaveLength(1);
+
+      // Only a draft may wait for its files.
+      const published = await app.request("/compose", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({ format: "note", attachmentsPending: true }),
+      });
+      expect(published.status).toBe(400);
     });
 
     it("creates a draft and closes dialog with toast", async () => {
@@ -484,6 +518,106 @@ describe("Compose Routes", () => {
       // The one the new version left out goes, as removing it on save does.
       expect(await services.media.getById(dropped.id)).toBeNull();
       expect(storage.files.has("media/dropped.jpg")).toBe(false);
+    });
+
+    // The composer saves a post's text before its files finish uploading, then
+    // replaces that draft with the finished Thread. The ID is made in the
+    // browser, so a request repeated after a lost response must land on the
+    // same draft.
+    it("saves a Thread's text first and publishes it under the same ID", async () => {
+      const { app, services } = createTestApp({ authenticated: true });
+      app.route("/compose", composeRoutes);
+      const id = createEntityId("post");
+      const send = (status: "draft" | "published", first: object = {}) =>
+        app.request("/compose/thread", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            replaceThreadId: id,
+            posts: [
+              {
+                id,
+                format: "note",
+                bodyMarkdown: "Root",
+                status,
+                attachmentsPending: status === "draft",
+              },
+              { format: "note", status, ...first },
+            ],
+          }),
+        });
+
+      // The second post is only a photo, still on its way.
+      const pending = { attachmentsPending: true };
+      expect((await send("draft", pending)).status).toBe(200);
+      expect((await send("draft", pending)).status).toBe(200);
+      expect(await services.posts.getThread(id)).toHaveLength(2);
+      expect(await services.posts.list({ status: "draft" })).toHaveLength(2);
+
+      expect((await send("published", { bodyMarkdown: "Second" })).status).toBe(
+        200,
+      );
+      const thread = await services.posts.getThread(id);
+      expect(thread.map((post) => [post.bodyText, post.status])).toEqual([
+        ["Root", "published"],
+        ["Second", "published"],
+      ]);
+      expect(await services.posts.list({ status: "draft" })).toHaveLength(0);
+
+      // Sent once more by a tab that never heard back: the published Thread
+      // must survive it.
+      const late = await send("draft", pending);
+      expect(late.status).toBe(409);
+      expect((await services.posts.getById(id))?.status).toBe("published");
+    });
+
+    it("replaces every draft that continues a published Thread", async () => {
+      const { app, services } = createTestApp({ authenticated: true });
+      app.route("/compose", composeRoutes);
+      const root = await services.posts.create({
+        format: "note",
+        bodyMarkdown: "Published root",
+      });
+      // A browser clock ahead of the server's: its ID sorts after any the
+      // server makes, and the second post still has to come second.
+      vi.useFakeTimers({ now: Date.now() + 3_600_000 });
+      const id = createEntityId("post");
+      vi.useRealTimers();
+      const send = (status: "draft" | "published") =>
+        app.request("/compose/thread", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            replaceThreadId: id,
+            posts: [
+              {
+                id,
+                format: "note",
+                bodyMarkdown: "One",
+                status,
+                replyToId: root.id,
+              },
+              { format: "note", bodyMarkdown: "Two", status },
+              { format: "note", bodyMarkdown: "Three", status },
+            ],
+          }),
+        });
+
+      expect((await send("draft")).status).toBe(200);
+      expect((await send("published")).status).toBe(200);
+      const thread = await services.posts.getThread(root.id);
+      expect(thread.map((post) => [post.bodyText, post.status])).toEqual([
+        ["Published root", "published"],
+        ["One", "published"],
+        ["Two", "published"],
+        ["Three", "published"],
+      ]);
     });
   });
 });

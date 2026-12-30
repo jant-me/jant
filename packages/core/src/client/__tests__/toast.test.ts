@@ -147,4 +147,17 @@ describe("toast", () => {
     vi.advanceTimersByTime(2000);
     expect(toast?.classList.contains("toast-out")).toBe(true);
   });
+
+  it("gives a check mark to the result only, never to work still running", () => {
+    showPersistentToast("compose-deferred", "Uploading... 75%", "progress");
+    const toast = document.getElementById("toast-compose-deferred");
+    expect(toast?.classList.contains("toast-progress")).toBe(true);
+    expect(toast?.classList.contains("toast-success")).toBe(false);
+    const running = toast?.querySelector("svg")?.innerHTML;
+
+    replaceWithAutoClose("compose-deferred", "Post updated.");
+    const result = document.querySelector("#toast-container .toast-success");
+    expect(result?.textContent).toContain("Post updated.");
+    expect(result?.querySelector("svg")?.innerHTML).not.toBe(running);
+  });
 });

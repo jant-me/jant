@@ -11,7 +11,7 @@ import { msg } from "@lingui/core/macro";
 import type { Bindings } from "../types.js";
 import type { AppVariables } from "../types/app-context.js";
 import { requireAuth } from "../middleware/auth.js";
-import { CreatePostApiSchema, CreateThreadApiSchema } from "../lib/schemas.js";
+import { ComposePostSchema, CreateThreadApiSchema } from "../lib/schemas.js";
 import { sse, dsToast } from "../lib/sse.js";
 import { getI18n } from "../i18n/index.js";
 import { toPublicPath } from "../lib/url.js";
@@ -49,7 +49,7 @@ composeRoutes.post("/", async (c) => {
   const raw = await c.req.json();
   const wantsJson = c.req.header("accept")?.includes("application/json");
 
-  const result = CreatePostApiSchema.safeParse(raw);
+  const result = ComposePostSchema.safeParse(raw);
   if (!result.success) {
     const firstError =
       result.error.issues[0]?.message ??
@@ -70,6 +70,8 @@ composeRoutes.post("/", async (c) => {
 
   const post = await c.var.services.posts.createWithAttachments(
     {
+      id: data.id,
+      attachmentsPending: data.attachmentsPending,
       format: data.format,
       slug: data.slug || undefined,
       title:
@@ -208,6 +210,8 @@ composeRoutes.post("/thread", async (c) => {
 
   const threadItems = postSchemas.map((data, index) => ({
     data: {
+      id: index === 0 ? data.id : undefined,
+      attachmentsPending: data.attachmentsPending,
       format: data.format,
       // Every post may carry its own permalink; blank means the service
       // generates one (title-derived for the root, random id for replies).

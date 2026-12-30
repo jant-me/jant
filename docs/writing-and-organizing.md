@@ -76,6 +76,15 @@ By default, a post's slug is generated from its title. **Custom link** under **D
 
 Only use this before publishing. **Changing the slug after publication makes the old URL return 404** with no automatic redirect. To change the URL of an already published post, use [Custom URLs](#custom-urls), which 301-redirects the old address.
 
+### Publish before uploads finish
+
+You can publish, or save an edit, while images and other files are still uploading. The text is saved first, and the files follow:
+
+- **New posts and Threads** wait as a draft and are published when every file is up. If a file fails to upload, the post stays in **Drafts** without it.
+- **Edits to a published post** show the new text at once, with the files the post already had. New and removed files take effect together when the uploads finish.
+
+Uploads run in the open page, so keep it open until the result appears. If the page closes early, open the post, or the composer for a new one, in the same browser within seven days: unsaved changes and finished uploads come back, and files that were still uploading need to be added again.
+
 ### Preview a draft
 
 After saving a draft, open **Drafts** and choose **… → Preview**. Jant opens `/preview/{slug}` in a new tab with the same rendering as a published page and a draft status banner at the top.

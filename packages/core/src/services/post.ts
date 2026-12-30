@@ -43,7 +43,7 @@ import {
   buildReaderVisibilityConditions,
   type ReaderVisibilityOptions,
 } from "../db/post-visibility.js";
-import { createEntityId } from "../lib/ids.js";
+import { createEntityId, createTypeIdAfter } from "../lib/ids.js";
 import {
   decodePostListCursor,
   encodePostListCursor,
@@ -618,8 +618,11 @@ export interface PostService {
   /**
    * Replace a saved Thread draft with a new version of it.
    *
-   * The old Thread is deleted first, which releases its paths for the new
-   * one. Its attachments are detached before that, since the new version
+   * A draft that continues a published Thread is replaced together with the
+   * drafts chained after it. A published Thread is refused.
+   *
+   * The old version is deleted first, which releases its paths and its ID for
+   * the new one. Its attachments are detached before that, since the new version
    * sends back the ones it keeps by ID; once the new Thread is created, the
    * ones it left out are deleted.
    *
@@ -2798,7 +2801,7 @@ export function createPostService(
     },
 
     async create(data, summaryConfig) {
-      const id = createEntityId("post");
+      const id = data.id ?? createEntityId("post");
       const timestamp = now();
       const format = ensurePostFormat(data.format);
       const requestedStatus =
@@ -2833,7 +2836,8 @@ export function createPostService(
         url,
         quoteText,
         hasAttachments: data.attachments
-          ? data.attachments.length > 0
+          ? data.attachments.length > 0 ||
+            (requestedStatus === "draft" && data.attachmentsPending === true)
           : undefined,
       });
 
@@ -3309,6 +3313,13 @@ export function createPostService(
         if (err instanceof ConflictError) {
           throw new ConflictError(`Slug "${slug}" is already in use`);
         }
+        if (
+          data.id &&
+          isUniqueConstraintError(err) &&
+          (await this.getById(data.id))
+        ) {
+          throw new ConflictError("This post is already saved.");
+        }
         if (isUniqueConstraintError(err) && (await pathExists(slug))) {
           throw new ConflictError(`Slug "${slug}" is already in use`);
         }
@@ -3389,6 +3400,13 @@ export function createPostService(
         const rootPublishedAt = created[0]?.publishedAt ?? undefined;
         const postData: CreatePost = {
           ...data,
+          // The first ID may come from the browser, whose clock is not this
+          // one's. The rest follow it, so posts made in the same second still
+          // sort in the order they were written.
+          id:
+            i > 0 && items[0]?.data.id && prevPost
+              ? createTypeIdAfter(prevPost.id)
+              : data.id,
           // Chain each post as a reply to the previous one (server-side chaining)
           replyToId: i === 0 ? data.replyToId : prevPost?.id,
           // Translation groups and languages are Thread-level: the root carries
@@ -4085,11 +4103,23 @@ export function createPostService(
 
     async replaceThreadDraft(id, items, deps, summaryConfig) {
       const existing = await this.getById(id);
-      const oldPosts = !existing
-        ? []
-        : isThreadReply(existing)
-          ? [existing]
-          : await this.getThread(id);
+      if (existing && existing.status !== "draft") {
+        throw new ConflictError("This thread is already published.");
+      }
+      const thread = existing ? await this.getThread(existing.threadId) : [];
+      // A draft that continues a published Thread is replaced from its first
+      // post on: the drafts chained after it are the rest of the same version.
+      const oldPosts = existing && isThreadReply(existing) ? [] : thread;
+      if (existing && isThreadReply(existing)) {
+        let next: Post | undefined = existing;
+        while (next) {
+          const current: Post = next;
+          oldPosts.push(current);
+          next = thread.find(
+            (post) => post.replyToId === current.id && post.status === "draft",
+          );
+        }
+      }
       const oldMedia = [
         ...(
           await deps.media.getByPostIds(oldPosts.map((post) => post.id))
@@ -4098,8 +4128,16 @@ export function createPostService(
       for (const post of oldPosts) {
         await deps.media.detachFromPost(post.id);
       }
-      if (existing) {
-        await this.delete(id, { media: deps.media, storage: deps.storage });
+      // Deleting a root takes its whole Thread along.
+      const toDelete =
+        existing && isThreadReply(existing)
+          ? [...oldPosts].reverse()
+          : oldPosts.slice(0, 1);
+      for (const post of toDelete) {
+        await this.delete(post.id, {
+          media: deps.media,
+          storage: deps.storage,
+        });
       }
 
       const created = await this.createThreadWithAttachments(
