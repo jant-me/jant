@@ -17,6 +17,7 @@ import type { Editor, JSONContent } from "@tiptap/core";
 import { extractBodyText } from "../../lib/summary.js";
 import { readContentLanguage } from "../../lib/lang-detect.js";
 import type {
+  AttachedTextItem,
   ComposeFormat,
   ComposeVisibility,
   ComposeLabels,
@@ -50,6 +51,19 @@ import { getSlugValidationIssue } from "../../lib/slug-format.js";
 import { createTiptapEditor } from "../tiptap/create-editor.js";
 import { MAX_THREAD_POSTS } from "../../types.js";
 import { randomUUID } from "../random-uuid.js";
+import { createEntityId } from "../../lib/ids.js";
+import {
+  DRAFT_MAX_AGE_MS,
+  draftStorageKey,
+  findUnfinishedPost,
+  removeStoredDraft,
+  updateStoredDraft,
+} from "../compose-draft-storage.js";
+import {
+  isPostBeingSaved,
+  takeBackSubmission,
+  type PendingUploads,
+} from "../compose-submissions.js";
 
 interface ReplyToMedia {
   url: string;
@@ -115,6 +129,7 @@ type ApiAttachment = ApiMediaAttachment | ApiTextAttachment;
 
 interface ComposePostResponse {
   id: string;
+  status?: "published" | "draft";
   threadId?: string;
   threadPosition?: number;
   format: ComposeFormat;
@@ -151,6 +166,8 @@ interface ComposeOpenOptions {
   restoreToast?: boolean;
   /** Uploads the bridge knows completed — merged over the draft's own media snapshot */
   restoreMedia?: LocalDraftMedia[];
+  /** The unfinished post to put back, instead of the newest one */
+  unfinishedPostId?: string;
 }
 
 interface ComposeReplyOpenOptions {
@@ -158,6 +175,7 @@ interface ComposeReplyOpenOptions {
   initialFormat?: ComposeFormat;
   restoreToast?: boolean;
   restoreMedia?: LocalDraftMedia[];
+  unfinishedPostId?: string;
 }
 
 /** What one editor holds, compared to tell whether the author changed it. */
@@ -169,24 +187,13 @@ interface ComposeEditorSnapshot {
   quoteAuthor: string;
   rating: number;
   showRating: boolean;
-  attachments: Array<{
-    clientId: string;
-    mediaId: string | null;
-    previewUrl: string;
-    mimeType: string;
-    alt: string;
-    status: ComposeAttachment["status"];
-    summary: string | null;
-    chars: number | null;
-  }>;
-  attachedTexts: Array<{
-    clientId: string;
-    mediaId: string | null;
-    bodyJson: JSONContent | null;
-    bodyHtml: string;
-    summary: string;
-  }>;
-  attachmentOrder: string[];
+  /**
+   * In order, each named by its saved file, or by its client ID while it has
+   * none: the same file loaded from the server and from a backup is no change.
+   */
+  attachments: Array<
+    { id: string; alt: string } | { id: string; bodyJson: JSONContent | null }
+  >;
 }
 
 interface ComposeStateSnapshot extends ComposeEditorSnapshot {
@@ -447,6 +454,15 @@ function toComposeCollections(value: unknown): ComposeCollection[] {
 
     return [{ id, title, slug: typeof slug === "string" ? slug : "" }];
   });
+}
+
+/** Whether an attachment's file is not on the server yet, but on its way. */
+function isUploading(attachment: ComposeAttachment): boolean {
+  return (
+    attachment.status === "pending" ||
+    attachment.status === "processing" ||
+    attachment.status === "uploading"
+  );
 }
 
 function isEmptyComposeDoc(json: JSONContent): boolean {
@@ -821,7 +837,13 @@ export class JantComposeDialog extends LitElement {
   private _confirmForDrafts = false;
   private _confirmForAttachedText = false;
   private _draftSaveTimer: ReturnType<typeof setTimeout> | null = null;
-  private _draftRestored = false;
+  /**
+   * The ID a new post is saved under, once it has been sent. Stays set while
+   * the post is unfinished, so the next new-post composer finds its backup.
+   */
+  private _newPostId: string | null = null;
+  /** The post as the server had it when this composer loaded it. */
+  private _serverPost: ComposeSubmitDetail["serverPost"] | null = null;
   /**
    * Whether this composer has ever held content under its current storage key.
    *
@@ -935,6 +957,13 @@ export class JantComposeDialog extends LitElement {
     this._seededFromSource = false;
   }
 
+  /** Every post's editor, in order; one outside thread mode. */
+  private get _editors(): JantComposeEditor[] {
+    return Array.from(
+      this.querySelectorAll<JantComposeEditor>("jant-compose-editor"),
+    );
+  }
+
   private get _editor(): JantComposeEditor | null {
     return this.querySelector("jant-compose-editor");
   }
@@ -1017,12 +1046,9 @@ export class JantComposeDialog extends LitElement {
       changed.has("_publishedAtInput") ||
       changed.has("_visibility")
     ) {
-      // Schedule draft auto-save (new-post and edit modes, not draft-load).
       // `_format` is intentionally excluded: a bare format switch is exploratory
       // and shouldn't persist a draft on its own (see `_switchFormat`).
-      if (!this._draftSourceId) {
-        this._scheduleDraftSave();
-      }
+      this._scheduleDraftSave();
     }
     if (this._showPublishPanel) {
       this._updatePublishPanelLayout();
@@ -1092,6 +1118,8 @@ export class JantComposeDialog extends LitElement {
     this._confirmForAttachedText = false;
     this._initialSnapshot = null;
     this._hasOwnedContent = false;
+    this._newPostId = null;
+    this._serverPost = null;
     this._reportedStorageFailure = false;
     this._pageFocusApplied = false;
     this._pageLeaveRequested = false;
@@ -1129,6 +1157,7 @@ export class JantComposeDialog extends LitElement {
   async openEdit(id: string, options?: { restoreToast?: boolean }) {
     this.reset();
     const requestId = ++this._openEditRequestId;
+    const uploads = takeBackSubmission(id);
     this._openingEdit = true;
     this._editPostId = id;
 
@@ -1140,30 +1169,25 @@ export class JantComposeDialog extends LitElement {
     this._focusDialogShell();
 
     try {
-      const res = await fetch(`/api/posts/${id}`);
-      if (!res.ok) throw new Error("Failed to load post");
-      const post = (await res.json()) as ComposePostResponse;
+      const { post, missing } = await this._fetchPost(id);
       if (requestId !== this._openEditRequestId) return;
 
+      if (!post) {
+        // The backup still opens when the server can't be reached. A post that
+        // is gone has nothing left to edit.
+        const backup = missing ? null : this._readBackup(id);
+        if (!backup) throw new Error("Failed to load post");
+        this._openingEdit = false;
+        await this._applyBackup(backup, {
+          uploads,
+          notify: options?.restoreToast,
+        });
+        return;
+      }
+
+      this._setServerPost(post);
       this._format = post.format;
-      this._slug = post.slug ?? "";
-      this._slugTaken = false;
-      this._slugCheckLoading = false;
-      this._suggestedSlug = "";
-      this._suggestedSlugLoading = false;
-      this._slugSuggestionKey = "";
-      this._publishedAtInput = post.publishedAt
-        ? toLocalDateInputValue(post.publishedAt)
-        : "";
-      this._publishedAtTimeMinutes = post.publishedAt
-        ? getTimestampTimeMinutes(post.publishedAt)
-        : null;
-      this._originalPublishedAt = post.publishedAt ?? null;
-      this._initialPublishedAtTimeMinutes = this._publishedAtTimeMinutes;
-      this._initialPublishedAtInput = this._publishedAtInput;
-      this._initialSlug = this._slug.trim();
-      this._visibility = post.visibility ?? "public";
-      this._visibilityLocked = Boolean(post.replyToId);
+      this._setSavedPostFields(post);
       // A published post's language is a settled fact, so it comes back as the
       // author's own choice rather than as something to re-read: editing a
       // Chinese post from an English page must not quietly re-file it, and the
@@ -1176,51 +1200,24 @@ export class JantComposeDialog extends LitElement {
         if (requestId !== this._openEditRequestId) return;
       }
 
-      if (!post.replyToId && post.collectionIds?.length) {
-        this._collectionIds = post.collectionIds;
-      }
-
-      const allAttachments = post.attachments ?? [];
-      const { media, textAttachments, attachmentOrder } =
-        await resolveApiAttachments(allAttachments);
+      const content = await resolveApiAttachments(post.attachments ?? []);
       if (requestId !== this._openEditRequestId) return;
 
       this._openingEdit = false;
       await this.updateComplete;
       if (requestId !== this._openEditRequestId) return;
 
-      // Check for a local edit draft (unsaved changes from a previous session)
-      const restored = this._restoreEditDraftIfAvailable(
-        id,
-        options?.restoreToast,
-      );
-
-      if (!restored) {
-        this._editor?.populate({
-          format: post.format,
-          title:
-            post.format === "quote" ? undefined : (post.title ?? undefined),
-          bodyJson: post.body ?? undefined,
-          url:
-            post.format === "quote"
-              ? (post.sourceUrl ?? undefined)
-              : (post.url ?? undefined),
-          quoteText: post.quoteText ?? undefined,
-          quoteAuthor:
-            post.format === "quote"
-              ? (post.sourceName ?? undefined)
-              : undefined,
-          rating: post.rating ?? undefined,
-          media,
-          textAttachments,
-          attachmentOrder,
-        });
-      }
+      if (this._editor) this._populateFromPost(this._editor, post, content);
+      await this._restoreBackupOver(post, {
+        requestId,
+        uploads,
+        notify: options?.restoreToast,
+      });
+      if (requestId !== this._openEditRequestId) return;
 
       globalThis.requestAnimationFrame(() => {
         if (requestId !== this._openEditRequestId) return;
         this._focusDialogShell();
-        this._captureInitialSnapshot();
       });
     } catch {
       if (requestId !== this._openEditRequestId) return;
@@ -1231,6 +1228,102 @@ export class JantComposeDialog extends LitElement {
     }
   }
 
+  /**
+   * Load a post from the API.
+   *
+   * @param id - The post to load
+   * @returns The post, or whether the server said there is none; neither means
+   *   it could not be asked
+   */
+  private async _fetchPost(
+    id: string,
+  ): Promise<{ post: ComposePostResponse | null; missing: boolean }> {
+    try {
+      const res = await fetch(`/api/posts/${id}`);
+      if (!res.ok) return { post: null, missing: res.status === 404 };
+      return {
+        post: (await res.json()) as ComposePostResponse,
+        missing: false,
+      };
+    } catch {
+      return { post: null, missing: false };
+    }
+  }
+
+  /** The publish settings a saved post opens with, in either mode. */
+  private _setSavedPostFields(post: ComposePostResponse) {
+    this._slug = post.slug ?? "";
+    this._slugTaken = false;
+    this._slugCheckLoading = false;
+    this._suggestedSlug = "";
+    this._suggestedSlugLoading = false;
+    this._slugSuggestionKey = "";
+    this._publishedAtInput = post.publishedAt
+      ? toLocalDateInputValue(post.publishedAt)
+      : "";
+    this._publishedAtTimeMinutes = post.publishedAt
+      ? getTimestampTimeMinutes(post.publishedAt)
+      : null;
+    this._originalPublishedAt = post.publishedAt ?? null;
+    this._initialPublishedAtTimeMinutes = this._publishedAtTimeMinutes;
+    this._initialPublishedAtInput = this._publishedAtInput;
+    this._initialSlug = this._slug.trim();
+    this._visibility = post.visibility ?? "public";
+    this._visibilityLocked = Boolean(post.replyToId);
+
+    if (!post.replyToId && post.collectionIds?.length) {
+      this._collectionIds = post.collectionIds;
+    }
+  }
+
+  private _setServerPost(post: ComposePostResponse) {
+    if (!post.status) return;
+    this._serverPost = {
+      status: post.status,
+      attachmentIds: (post.attachments ?? []).map((item) => item.id),
+    };
+  }
+
+  /**
+   * Take what the server sent as the version changes are measured from, then
+   * lay this browser's backup over it.
+   *
+   * The order matters. Measured from the restored content instead, nothing
+   * would look unsaved, and the next autosave would drop the backup as if the
+   * server had it.
+   */
+  private async _restoreBackupOver(
+    post: ComposePostResponse,
+    options: {
+      requestId: number;
+      uploads: PendingUploads;
+      notify?: boolean;
+      attachments?: ApiAttachment[];
+    },
+  ) {
+    await this._settle();
+    if (options.requestId !== this._openEditRequestId) return;
+    this._captureInitialSnapshot();
+
+    if (post.status === "published") this._settleNewPostBackup(post);
+    const backup = this._readBackup(post.id);
+    if (!backup) return;
+    await this._applyBackup(backup, {
+      uploads: options.uploads,
+      notify: options.notify,
+      server: { post, attachments: options.attachments ?? post.attachments },
+    });
+  }
+
+  /** Wait until what was just loaded has rendered and the editors have it. */
+  private async _settle() {
+    // Twice: an editor that receives content reports back on its next update.
+    for (let i = 0; i < 2; i++) {
+      await this.updateComplete;
+      await Promise.all(this._editors.map((editor) => editor.updateComplete));
+    }
+  }
+
   async openDraft(id: string) {
     const dialog = this.closest("dialog");
     if (dialog && !dialog.open) {
@@ -1238,7 +1331,7 @@ export class JantComposeDialog extends LitElement {
     }
     await this.updateComplete;
     this._focusDialogShell();
-    await this._loadDraft(id);
+    await this._loadDraft(id, { notify: true });
   }
 
   async openNew(options?: ComposeOpenOptions) {
@@ -1252,10 +1345,18 @@ export class JantComposeDialog extends LitElement {
 
     let restored: DraftRestoreOutcome = "none";
     if (options?.restoreDraft !== false) {
-      restored = await this.restoreLocalDraft({
-        notify: options?.restoreToast,
-        extraMedia: options?.restoreMedia,
-      });
+      restored = options?.unfinishedPostId
+        ? "none"
+        : await this.restoreLocalDraft({
+            notify: options?.restoreToast,
+            extraMedia: options?.restoreMedia,
+          });
+      if (restored !== "restored") {
+        restored = await this._restoreUnfinishedPost({
+          postId: options?.unfinishedPostId,
+          notify: options?.restoreToast,
+        });
+      }
     }
 
     if (options?.initialFormat) {
@@ -1286,10 +1387,75 @@ export class JantComposeDialog extends LitElement {
       }
     }
 
-    this.closest("dialog")?.showModal();
+    const dialog = this.closest("dialog");
+    if (dialog && !dialog.open) dialog.showModal();
     await this.updateComplete;
     this._editor?.focusInput();
-    this._captureInitialSnapshot();
+    // What came back from a backup is unsaved, so it can't be the baseline.
+    if (restored !== "restored") this._captureInitialSnapshot();
+  }
+
+  /**
+   * Put back the post this browser sent and never finished, if there is one.
+   *
+   * @param options - `postId` names it; otherwise the newest, narrowed to
+   *   replies to `replyToId` when that is given
+   * @returns Whether one was put back
+   */
+  private async _restoreUnfinishedPost(options: {
+    postId?: string;
+    replyToId?: string;
+    notify?: boolean;
+  }): Promise<DraftRestoreOutcome> {
+    const postId =
+      options.postId ??
+      findUnfinishedPost({
+        replyToId: options.replyToId,
+        skip: isPostBeingSaved,
+      });
+    if (!postId) return "none";
+
+    const dialog = this.closest("dialog");
+    if (dialog && !dialog.open) dialog.showModal();
+    return (await this._loadDraft(postId, { notify: options.notify !== false }))
+      ? "restored"
+      : "none";
+  }
+
+  /**
+   * Whether the composer is open on a post, so its backup is still in use.
+   *
+   * @param postId - The post to ask about
+   * @returns True while the author has it in front of them
+   */
+  holdsPost(postId: string): boolean {
+    return (
+      this.closest("dialog")?.open === true &&
+      [this._editPostId, this._draftSourceId, this._newPostId].includes(postId)
+    );
+  }
+
+  /**
+   * Whether the open composer has something in it that reloading the page, or
+   * opening another post, would take away from the author.
+   */
+  isOccupied(): boolean {
+    return (
+      this.closest("dialog")?.open === true &&
+      (this._openingEdit ||
+        !!(this._editPostId || this._draftSourceId || this._replyToId) ||
+        this._hasContent())
+    );
+  }
+
+  /**
+   * Note that the post being sent is on the server as a draft, so the composer
+   * on the compose page, which stays open, goes on with that draft.
+   *
+   * @param postId - The ID it was saved under
+   */
+  adoptSavedDraft(postId: string) {
+    if (this._newPostId === postId) this._draftSourceId = postId;
   }
 
   /**
@@ -1342,29 +1508,49 @@ export class JantComposeDialog extends LitElement {
     options?: ComposeReplyOpenOptions,
   ) {
     this.reset();
-    this._replyToId = id;
-    this._replyThreadRootId = threadRootId ?? id;
-    this._replyRefreshKind = refreshTarget?.kind ?? null;
-    this._replyRefreshId = refreshTarget?.id ?? null;
+    const setReplyTarget = () => {
+      this._replyToId = id;
+      this._replyThreadRootId = threadRootId ?? id;
+      this._replyRefreshKind = refreshTarget?.kind ?? null;
+      this._replyRefreshId = refreshTarget?.id ?? null;
+      this._visibilityLocked = true;
+    };
+    setReplyTarget();
     this._replyToData = replyData ?? null;
-    this._visibilityLocked = true;
     this._format = options?.initialFormat ?? "note";
 
+    let restored: DraftRestoreOutcome = "none";
     if (options?.restoreDraft !== false) {
-      await this.restoreLocalDraft({
-        expectedReplyToId: id,
-        notify: options?.restoreToast,
-        extraMedia: options?.restoreMedia,
-      });
+      restored = options?.unfinishedPostId
+        ? "none"
+        : await this.restoreLocalDraft({
+            expectedReplyToId: id,
+            notify: options?.restoreToast,
+            extraMedia: options?.restoreMedia,
+          });
+      if (restored !== "restored") {
+        restored = await this._restoreUnfinishedPost({
+          postId: options?.unfinishedPostId,
+          replyToId: id,
+          notify: options?.restoreToast,
+        });
+        // Loading it started the composer over.
+        setReplyTarget();
+        if (restored !== "restored") {
+          this._format = options?.initialFormat ?? "note";
+        }
+        this._replyToData ??= replyData ?? null;
+      }
     }
     // Collection membership belongs to the existing Thread. Reply compose
     // must not restore or submit stale per-compose Collection state.
     this._collectionIds = [];
 
-    this.closest("dialog")?.showModal();
+    const dialog = this.closest("dialog");
+    if (dialog && !dialog.open) dialog.showModal();
     await this.updateComplete;
     this._editor?.focusInput();
-    this._captureInitialSnapshot();
+    if (restored !== "restored") this._captureInitialSnapshot();
     // Deliberately not awaited: this only feeds the `3/3` marker, and blocking
     // the composer's open on it would trade a visible delay for a decoration.
     // The marker stays hidden until the number is known rather than counting
@@ -1556,7 +1742,6 @@ export class JantComposeDialog extends LitElement {
     editor: JantComposeEditor,
   ): ComposeEditorSnapshot {
     const editorData = editor.getData();
-    const attachedTexts = editor.getEffectiveAttachedTexts();
     // No `showTitle` here: a hidden title reads back as an empty one, so the
     // toggle is already visible in `title`.
     const showRating = editorData.rating > 0 ? editor._showRating : false;
@@ -1569,24 +1754,20 @@ export class JantComposeDialog extends LitElement {
       quoteAuthor: editorData.quoteAuthor,
       rating: editorData.rating,
       showRating,
-      attachments: editor._attachments.map((attachment) => ({
-        clientId: attachment.clientId,
-        mediaId: attachment.mediaId,
-        previewUrl: attachment.previewUrl,
-        mimeType: attachment.file.type,
-        alt: attachment.alt,
-        status: attachment.status,
-        summary: attachment.summary,
-        chars: attachment.chars,
-      })),
-      attachedTexts: attachedTexts.map((item) => ({
-        clientId: item.clientId,
-        mediaId: item.mediaId ?? null,
-        bodyJson: item.bodyJson,
-        bodyHtml: item.bodyHtml,
-        summary: item.summary,
-      })),
-      attachmentOrder: editor.getEffectiveAttachmentOrder(),
+      attachments: editorData.attachmentOrder.flatMap<
+        ComposeEditorSnapshot["attachments"][number]
+      >((clientId) => {
+        const media = editorData.attachments.find(
+          (item) => item.clientId === clientId,
+        );
+        if (media) return [{ id: media.mediaId ?? clientId, alt: media.alt }];
+        const text = editorData.attachedTexts.find(
+          (item) => item.clientId === clientId,
+        );
+        return text
+          ? [{ id: text.mediaId ?? clientId, bodyJson: text.bodyJson }]
+          : [];
+      }),
     };
   }
 
@@ -1694,6 +1875,7 @@ export class JantComposeDialog extends LitElement {
       this._discardAttachedPanel();
     } else if (this._confirmForDrafts) {
       this._confirmPanelOpen = false;
+      this._clearDraftFromStorage();
       this.reset();
       this._openDraftsPanel();
     } else {
@@ -1803,8 +1985,17 @@ export class JantComposeDialog extends LitElement {
 
     return {
       ...this._buildEditorPostDetail(editor, this._format, 0, status),
+      ...this._savedPostDetail(),
+    };
+  }
+
+  /** Which saved post, if any, this composer's work goes to. */
+  private _savedPostDetail(): Partial<ComposeSubmitDetail> {
+    return {
       editPostId: this._editPostId ?? this._draftSourceId ?? undefined,
       draftSourceId: this._draftSourceId ?? undefined,
+      newPostId: this._editPostId ? undefined : (this._newPostId ?? undefined),
+      serverPost: this._serverPost ?? undefined,
     };
   }
 
@@ -1880,13 +2071,36 @@ export class JantComposeDialog extends LitElement {
     return false;
   }
 
+  /**
+   * Give a new post its ID when its files are still uploading.
+   *
+   * Its text is saved ahead of them, and the author may be gone before the
+   * server answers. With the ID in the backup, whatever happens next finds the
+   * same draft instead of making another. The backup moves to a key of its
+   * own, which leaves the shared one free for the next post.
+   */
+  private _reserveNewPostId() {
+    if (this._editPostId || this._draftSourceId || this._newPostId) return;
+    const uploading = this._editors.some(
+      (editor) =>
+        editor.hasPendingInlineImageUploads() ||
+        editor._attachments.some(isUploading),
+    );
+    if (!uploading) return;
+
+    this._newPostId = createEntityId("post");
+    // Store the new copy before dropping the old one: a full storage must not
+    // cost the author both.
+    if (this._saveDraftToStorage()) removeStoredDraft(null);
+  }
+
   private _dispatchSubmit(status: "published" | "draft"): boolean {
     if (this._loading) return false;
     if (this._focusBlockedSubmitField(status)) return false;
-    if (!this._draftSourceId) {
-      this._cancelDraftSaveTimer();
-      this._saveDraftToStorage();
-    }
+    const sentBefore = this._newPostId !== null;
+    this._cancelDraftSaveTimer();
+    this._saveDraftToStorage();
+    this._reserveNewPostId();
 
     // ── Thread mode ────────────────────────────────────────────────────
     if (this._threadItems.length > 0) {
@@ -1910,22 +2124,15 @@ export class JantComposeDialog extends LitElement {
         threadPosts.push(
           this._buildEditorPostDetail(editor, item.format, i, status),
         );
-        allPending.push(
-          ...(editor._attachments ?? []).filter(
-            (a) =>
-              a.status === "pending" ||
-              a.status === "processing" ||
-              a.status === "uploading",
-          ),
-        );
+        allPending.push(...(editor._attachments ?? []).filter(isUploading));
       }
       this.dispatchEvent(
         new CustomEvent("jant:compose-submit-deferred", {
           bubbles: true,
           detail: {
             ...threadPosts[0],
-            editPostId: this._editPostId ?? this._draftSourceId ?? undefined,
-            draftSourceId: this._draftSourceId ?? undefined,
+            ...this._savedPostDetail(),
+            newPostSentBefore: sentBefore,
             threadPosts,
             pendingAttachments: allPending,
           },
@@ -1941,17 +2148,16 @@ export class JantComposeDialog extends LitElement {
     const detail = this._buildSubmitDetail(status);
     if (!detail) return false;
 
-    const pendingAttachments = (editor._attachments ?? []).filter(
-      (a) =>
-        a.status === "pending" ||
-        a.status === "processing" ||
-        a.status === "uploading",
-    );
+    const pendingAttachments = (editor._attachments ?? []).filter(isUploading);
 
     this.dispatchEvent(
       new CustomEvent("jant:compose-submit-deferred", {
         bubbles: true,
-        detail: { ...detail, pendingAttachments },
+        detail: {
+          ...detail,
+          newPostSentBefore: sentBefore,
+          pendingAttachments,
+        },
       }),
     );
     return true;
@@ -2315,7 +2521,9 @@ export class JantComposeDialog extends LitElement {
   }
 
   private _currentSlugOwnerId(): string | undefined {
-    return this._editPostId ?? this._draftSourceId ?? undefined;
+    return (
+      this._editPostId ?? this._draftSourceId ?? this._newPostId ?? undefined
+    );
   }
 
   private _hasManualSlug(): boolean {
@@ -2528,6 +2736,9 @@ export class JantComposeDialog extends LitElement {
 
     // Flush pending draft save before page unload (covers refresh/close mid-debounce)
     window.addEventListener("beforeunload", this._onBeforeUnload);
+    // Phones often skip `beforeunload`, so write the backup on the way out too.
+    window.addEventListener("pagehide", this._flushDraftSave);
+    document.addEventListener("visibilitychange", this._flushDraftSave);
     window.addEventListener("resize", this._handleViewportChange);
     window.addEventListener("scroll", this._handleViewportChange, {
       passive: true,
@@ -2593,6 +2804,8 @@ export class JantComposeDialog extends LitElement {
       this._handleFullscreenClose as EventListener,
     );
     window.removeEventListener("beforeunload", this._onBeforeUnload);
+    window.removeEventListener("pagehide", this._flushDraftSave);
+    document.removeEventListener("visibilitychange", this._flushDraftSave);
     window.removeEventListener("resize", this._handleViewportChange);
     window.removeEventListener("scroll", this._handleViewportChange);
     document.removeEventListener("scroll", this._handleAnyScroll, {
@@ -3118,69 +3331,110 @@ export class JantComposeDialog extends LitElement {
     this.updateComplete.then(() => this._editor?.focusInput());
   }
 
-  /**
-   * Resolve text attachments for a post's media list and call editor.populate().
-   * Shared between single-post and thread draft loading.
-   */
-  private async _populateEditorFromPost(
+  /** Fill an editor with a saved post, given its resolved attachments. */
+  private _populateFromPost(
     editor: JantComposeEditor,
     post: ComposePostResponse,
+    content: Awaited<ReturnType<typeof resolveApiAttachments>>,
   ) {
-    const allAttachments = post.attachments ?? [];
-    const { media, textAttachments, attachmentOrder } =
-      await resolveApiAttachments(allAttachments);
-
+    const isQuote = post.format === "quote";
     editor.populate({
       format: post.format,
-      title: post.format === "quote" ? undefined : (post.title ?? undefined),
+      title: isQuote ? undefined : (post.title ?? undefined),
       bodyJson: post.body ?? undefined,
-      url:
-        post.format === "quote"
-          ? (post.sourceUrl ?? undefined)
-          : (post.url ?? undefined),
+      url: (isQuote ? post.sourceUrl : post.url) ?? undefined,
       quoteText: post.quoteText ?? undefined,
-      quoteAuthor:
-        post.format === "quote" ? (post.sourceName ?? undefined) : undefined,
+      quoteAuthor: isQuote ? (post.sourceName ?? undefined) : undefined,
       rating: post.rating ?? undefined,
-      media,
-      textAttachments,
-      attachmentOrder,
+      ...content,
     });
   }
 
-  private async _loadDraft(id: string) {
+  /**
+   * The drafts chained after a draft: the rest of its Thread, in order.
+   *
+   * @param post - The first post of the draft
+   * @returns The later posts, empty when there are none
+   */
+  private async _fetchThreadDrafts(
+    post: ComposePostResponse,
+  ): Promise<ComposePostResponse[]> {
+    try {
+      const res = await fetch("/api/posts?status=draft&limit=50");
+      if (!res.ok) return [];
+      const json = (await res.json()) as
+        { posts?: ComposePostResponse[] } | ComposePostResponse[];
+      const threadId = post.threadId ?? post.id;
+      const drafts = (Array.isArray(json) ? json : (json.posts ?? [])).filter(
+        (item) =>
+          item.id !== post.id &&
+          item.threadId === threadId &&
+          item.status === "draft",
+      );
+
+      const ordered: ComposePostResponse[] = [];
+      let prevId = post.id;
+      for (;;) {
+        const next = drafts.find((item) => item.replyToId === prevId);
+        if (!next || ordered.includes(next)) break;
+        ordered.push(next);
+        prevId = next.id;
+      }
+      // A draft Thread is one draft, so nothing in it may go missing. In a
+      // published Thread, only what follows this post belongs with it.
+      return threadId === post.id
+        ? [...ordered, ...drafts.filter((item) => !ordered.includes(item))]
+        : ordered;
+    } catch {
+      return [];
+    }
+  }
+
+  /**
+   * Load a saved draft, with this browser's backup of it on top.
+   *
+   * @param id - The draft
+   * @param options - `notify` tells the author when a backup was put back
+   * @returns Whether the composer now holds it
+   */
+  private async _loadDraft(
+    id: string,
+    options: { notify?: boolean } = {},
+  ): Promise<boolean> {
     this._draftsPanelOpen = false;
     this._draftMenuOpenId = null;
     this.reset();
+    const requestId = this._openEditRequestId;
+    const uploads = takeBackSubmission(id);
+    this._openingEdit = true;
 
-    const res = await fetch(`/api/posts/${id}`);
-    if (!res.ok) return;
-    const post = (await res.json()) as ComposePostResponse;
+    const { post, missing } = await this._fetchPost(id);
+    if (requestId !== this._openEditRequestId) return false;
+
+    if (!post) {
+      const backup = this._readBackup(id);
+      this._openingEdit = false;
+      if (!backup) return false;
+      // Gone, or never arrived: save it as a new post, under the same ID.
+      // Unreachable: only a post that was already a draft is known to exist.
+      if (missing || backup.newPostId) this._newPostId = id;
+      else this._draftSourceId = id;
+      await this._applyBackup(backup, { uploads, notify: options.notify });
+      return true;
+    }
+
+    // It went out after all; only the answer was lost. What the backup has
+    // beyond that is a change to a published post, for the next edit of it.
+    if (post.status === "published" && this._readBackup(id)?.newPostId) {
+      this._settleNewPostBackup(post);
+      this._openingEdit = false;
+      return false;
+    }
 
     this._draftSourceId = id;
+    this._setServerPost(post);
     this._format = post.format;
-    this._slug = post.slug ?? "";
-    this._slugTaken = false;
-    this._slugCheckLoading = false;
-    this._suggestedSlug = "";
-    this._suggestedSlugLoading = false;
-    this._slugSuggestionKey = "";
-    this._publishedAtInput = post.publishedAt
-      ? toLocalDateInputValue(post.publishedAt)
-      : "";
-    this._publishedAtTimeMinutes = post.publishedAt
-      ? getTimestampTimeMinutes(post.publishedAt)
-      : null;
-    this._originalPublishedAt = post.publishedAt ?? null;
-    this._initialPublishedAtTimeMinutes = this._publishedAtTimeMinutes;
-    this._initialPublishedAtInput = this._publishedAtInput;
-    this._initialSlug = this._slug.trim();
-    this._visibility = post.visibility ?? "public";
-    this._visibilityLocked = Boolean(post.replyToId);
-
-    if (!post.replyToId && post.collectionIds?.length) {
-      this._collectionIds = post.collectionIds;
-    }
+    this._setSavedPostFields(post);
 
     // Restore reply context if this draft was a reply to a published post
     if (post.replyToId) {
@@ -3188,131 +3442,47 @@ export class JantComposeDialog extends LitElement {
       await this._fetchReplyContext(post.replyToId);
     }
 
-    // ── Thread draft: check if this root has other draft posts in its thread ──
-    const isThreadRoot =
-      post.threadId === post.id || post.threadId === undefined;
-    if (isThreadRoot) {
-      // Fetch all drafts to find other posts in this thread
-      try {
-        const draftsRes = await fetch("/api/posts?status=draft&limit=50");
-        if (draftsRes.ok) {
-          const draftsJson = (await draftsRes.json()) as
-            { posts?: Record<string, unknown>[] } | Record<string, unknown>[];
-          const allDrafts = Array.isArray(draftsJson)
-            ? draftsJson
-            : (draftsJson.posts ?? []);
-          // Collect other posts in the same thread, sorted by their implied order
-          // (they have replyToId chains starting from the root)
-          const threadDrafts = (allDrafts as Record<string, unknown>[])
-            .filter(
-              (p) =>
-                p.id !== post.id &&
-                p.threadId === post.id &&
-                p.status === "draft",
-            )
-            .map((p) => ({
-              id: p.id as string,
-              format: p.format as ComposeFormat,
-              slug: (p.slug as string | null) ?? null,
-              replyToId: (p.replyToId as string) ?? null,
-              title: (p.title as string) ?? null,
-              body: (p.body as string) ?? null,
-              url: (p.url as string) ?? null,
-              sourceUrl: (p.sourceUrl as string) ?? null,
-              sourceName: (p.sourceName as string) ?? null,
-              quoteText: (p.quoteText as string) ?? null,
-              rating: (p.rating as number) ?? null,
-              attachments: (p.attachments as ApiAttachment[] | undefined) ?? [],
-              visibility: (p.visibility as ComposeVisibility) ?? null,
-            }));
-
-          if (threadDrafts.length > 0) {
-            // Sort by reply chain: walk replyToId to get ordered list
-            const ordered: typeof threadDrafts = [];
-            let prevId: string = post.id;
-            for (let i = 0; i < threadDrafts.length; i++) {
-              const next = threadDrafts.find((p) => p.replyToId === prevId);
-              if (!next) break;
-              ordered.push(next);
-              prevId = next.id;
-            }
-            // Any remaining posts not in chain (shouldn't happen, but be safe)
-            for (const p of threadDrafts) {
-              if (!ordered.includes(p)) ordered.push(p);
-            }
-
-            // Enter thread mode. Each reply keeps its own permalink: saving
-            // recreates the thread, so a slug left behind here would come back
-            // as a random id.
-            this._threadItems = [
-              { id: randomUUID(), format: post.format },
-              ...ordered.map((p) => ({
-                id: randomUUID(),
-                format: p.format,
-                slug: p.slug ?? "",
-                sourcePostId: p.id,
-              })),
-            ];
-            this._focusedThreadIndex = 0;
-
-            await this.updateComplete;
-
-            const editors = Array.from(
-              this.querySelectorAll<JantComposeEditor>("jant-compose-editor"),
-            );
-
-            // Populate root editor
-            const rootEditor = editors[0];
-            if (rootEditor) {
-              await this._populateEditorFromPost(rootEditor, post);
-            }
-
-            // Populate reply editors
-            for (let i = 0; i < ordered.length; i++) {
-              const replyEditor = editors[i + 1];
-              if (!replyEditor) continue;
-              const p = ordered[i];
-              await this._populateEditorFromPost(replyEditor, {
-                id: p.id,
-                threadId: post.id,
-                format: p.format,
-                replyToId: p.replyToId,
-                title: p.title,
-                body: p.body,
-                url: p.url,
-                sourceUrl: p.sourceUrl,
-                sourceName: p.sourceName,
-                quoteText: p.quoteText,
-                rating: p.rating,
-                attachments: p.attachments,
-                visibility: p.visibility,
-              });
-            }
-
-            globalThis.requestAnimationFrame(() => {
-              editors[0]?.focusInput();
-              this._captureInitialSnapshot();
-            });
-            return;
-          }
-        }
-      } catch {
-        // Fall through to single-post load if thread fetch fails
-      }
+    const later = await this._fetchThreadDrafts(post);
+    if (requestId !== this._openEditRequestId) return false;
+    if (later.length > 0) {
+      // Enter thread mode. Each reply keeps its own permalink: saving
+      // recreates the thread, so a slug left behind here would come back as a
+      // random id.
+      this._threadItems = [
+        { id: randomUUID(), format: post.format },
+        ...later.map((item) => ({
+          id: randomUUID(),
+          format: item.format,
+          slug: item.slug ?? "",
+          sourcePostId: item.id,
+        })),
+      ];
+      this._focusedThreadIndex = 0;
     }
 
-    // ── Single-post draft ─────────────────────────────────────────────
+    this._openingEdit = false;
     await this.updateComplete;
 
-    const editor = this._editor;
-    if (editor) {
-      await this._populateEditorFromPost(editor, post);
+    const editors = this._editors;
+    for (const [index, item] of [post, ...later].entries()) {
+      const content = await resolveApiAttachments(item.attachments ?? []);
+      if (requestId !== this._openEditRequestId) return false;
+      const editor = editors[index];
+      if (editor) this._populateFromPost(editor, item, content);
     }
 
-    globalThis.requestAnimationFrame(() => {
-      this._editor?.focusInput();
-      this._captureInitialSnapshot();
+    await this._restoreBackupOver(post, {
+      requestId,
+      uploads,
+      notify: options.notify,
+      attachments: [post, ...later].flatMap((item) => item.attachments ?? []),
     });
+    if (requestId !== this._openEditRequestId) return false;
+
+    globalThis.requestAnimationFrame(() => {
+      if (requestId === this._openEditRequestId) this._editor?.focusInput();
+    });
+    return true;
   }
 
   private async _deleteDraft(id: string) {
@@ -3322,6 +3492,7 @@ export class JantComposeDialog extends LitElement {
     try {
       const res = await fetch(`/api/posts/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
+      removeStoredDraft(id);
       showToast(this.labels.draftDeleted);
     } catch {
       showToast("Failed to delete draft. Try again.", "error");
@@ -3364,15 +3535,8 @@ export class JantComposeDialog extends LitElement {
 
   // ── Local draft auto-save (globalThis.localStorage) ──────────────────────────
 
-  private static _DRAFT_KEY = "jant:compose-draft";
-  private static _EDIT_DRAFT_KEY_PREFIX = "jant:compose-edit:";
-  private static _DRAFT_MAX_AGE = 7 * 24 * 60 * 60 * 1000; // 7 days
-
   private _currentDraftStorageKey(): string {
-    if (this._editPostId) {
-      return JantComposeDialog._EDIT_DRAFT_KEY_PREFIX + this._editPostId;
-    }
-    return JantComposeDialog._DRAFT_KEY;
+    return draftStorageKey(this._currentSlugOwnerId() ?? null);
   }
 
   private _onContentChanged = () => {
@@ -3380,10 +3544,7 @@ export class JantComposeDialog extends LitElement {
     if (!this._hasManualSlug()) {
       this._scheduleSuggestedSlugRefresh();
     }
-    // Schedule localStorage auto-save (new-post and edit modes, not draft-load)
-    if (!this._draftSourceId) {
-      this._scheduleDraftSave();
-    }
+    this._scheduleDraftSave();
   };
 
   /**
@@ -3410,15 +3571,18 @@ export class JantComposeDialog extends LitElement {
     this._draftSaveTimer = setTimeout(() => this._saveDraftToStorage(), 1000);
   }
 
+  /** Write the backup now if an autosave is waiting its turn. */
+  private _flushDraftSave = () => {
+    if (this._draftSaveTimer === null) return;
+    this._cancelDraftSaveTimer();
+    this._saveDraftToStorage();
+  };
+
   /** Flush pending draft save and warn on unsaved changes before page unload */
   private _onBeforeUnload = (e: globalThis.BeforeUnloadEvent) => {
     if (this._suppressBeforeUnload) return;
 
-    // Flush any pending debounced draft save
-    if (this._draftSaveTimer !== null) {
-      this._cancelDraftSaveTimer();
-      this._saveDraftToStorage();
-    }
+    this._flushDraftSave();
     // Warn if compose has unsaved modifications in either dialog or page mode.
     const dialog = this.closest("dialog");
     const shouldWarn =
@@ -3429,7 +3593,21 @@ export class JantComposeDialog extends LitElement {
     }
   };
 
-  private _saveDraftToStorage() {
+  /**
+   * Back up what the composer holds, or let go of the backup when the server
+   * already has all of it.
+   *
+   * @returns Whether a backup was written
+   */
+  private _saveDraftToStorage(): boolean {
+    // Only persist genuine unsaved changes. Without this, merely opening a post
+    // for edit would write a local draft of the unchanged content, since
+    // loading fires content-change events.
+    if (!this._hasUnsavedChanges()) {
+      this._releaseStoredDraft();
+      return false;
+    }
+
     // ── Thread mode ────────────────────────────────────────────────────
     if (this._threadItems.length > 0) {
       const editors = Array.from(
@@ -3450,7 +3628,7 @@ export class JantComposeDialog extends LitElement {
 
       if (!hasContent) {
         this._releaseStoredDraft();
-        return;
+        return false;
       }
 
       const threadItems = this._threadItems
@@ -3463,6 +3641,7 @@ export class JantComposeDialog extends LitElement {
             publishedAtInput: item.publishedAtInput,
             publishedAtTimeMinutes: item.publishedAtTimeMinutes,
             slug: item.slug,
+            sourcePostId: item.sourcePostId,
             title: data.title,
             bodyJson: editor.getNormalizedBodyJson(),
             url: data.url,
@@ -3472,12 +3651,7 @@ export class JantComposeDialog extends LitElement {
             rating: data.rating,
             showTitle: item.format === "note" ? editor._showTitle : false,
             showRating: data.rating > 0 ? editor._showRating : false,
-            attachedTexts: data.attachedTexts.map((t) => ({
-              clientId: t.clientId,
-              bodyJson: t.bodyJson,
-              bodyHtml: t.bodyHtml,
-              summary: t.summary,
-            })),
+            attachedTexts: JantComposeDialog._textSnapshot(data.attachedTexts),
             attachmentOrder: [...data.attachmentOrder],
             mediaAttachments: JantComposeDialog._mediaSnapshotFromAttachments(
               data.attachments,
@@ -3502,6 +3676,8 @@ export class JantComposeDialog extends LitElement {
         showRating: false,
         collectionIds: [...this._collectionIds],
         replyToId: this._replyToId,
+        quietReply: this._quietReply || undefined,
+        newPostId: this._newPostId ?? undefined,
         language: this._language,
         translationOfId: this._translationOf?.id ?? null,
         attachedTexts: [],
@@ -3510,21 +3686,12 @@ export class JantComposeDialog extends LitElement {
         savedAt: Date.now(),
       };
 
-      this._writeStoredDraft(draft);
-      return;
+      return this._writeStoredDraft(draft);
     }
 
     // ── Single-post mode ───────────────────────────────────────────────
     const editor = this._editor;
-    if (!editor) return;
-
-    // Only persist genuine unsaved changes. Without this, merely opening a post
-    // for edit (or restoring a draft) would write a local draft of the
-    // unchanged content, since loading fires content-change events.
-    if (!this._hasUnsavedChanges()) {
-      this._releaseStoredDraft();
-      return;
-    }
+    if (!editor) return false;
 
     const data = editor.getData();
     const hasContent =
@@ -3539,7 +3706,7 @@ export class JantComposeDialog extends LitElement {
 
     if (!hasContent) {
       this._releaseStoredDraft();
-      return;
+      return false;
     }
 
     const draft: LocalDraft = {
@@ -3561,16 +3728,11 @@ export class JantComposeDialog extends LitElement {
       showRating: data.rating > 0 ? editor._showRating : false,
       collectionIds: [...this._collectionIds],
       replyToId: this._replyToId,
+      quietReply: this._quietReply || undefined,
+      newPostId: this._newPostId ?? undefined,
       language: this._language,
       translationOfId: this._translationOf?.id ?? null,
-      attachedTexts: data.attachedTexts.map((t) => ({
-        clientId: t.clientId,
-        bodyJson: t.bodyJson,
-        bodyHtml: t.bodyHtml,
-        summary: t.summary,
-        mediaId: t.mediaId,
-        originalBodyJson: t.mediaId ? (t.originalBodyJson ?? null) : undefined,
-      })),
+      attachedTexts: JantComposeDialog._textSnapshot(data.attachedTexts),
       attachmentOrder: [...data.attachmentOrder],
       mediaAttachments: JantComposeDialog._mediaSnapshotFromAttachments(
         data.attachments,
@@ -3578,7 +3740,7 @@ export class JantComposeDialog extends LitElement {
       savedAt: Date.now(),
     };
 
-    this._writeStoredDraft(draft);
+    return this._writeStoredDraft(draft);
   }
 
   /**
@@ -3589,13 +3751,14 @@ export class JantComposeDialog extends LitElement {
    * lost work, and a composer that cannot store one looks exactly like a
    * composer that can. Said once per composer, not once per keystroke.
    */
-  private _writeStoredDraft(draft: LocalDraft) {
+  private _writeStoredDraft(draft: LocalDraft): boolean {
     try {
       globalThis.localStorage.setItem(
         this._currentDraftStorageKey(),
         JSON.stringify(draft),
       );
       this._hasOwnedContent = true;
+      return true;
     } catch (error) {
       // eslint-disable-next-line no-console -- the local copy is the last safety net; a lost one must be visible
       console.warn("[jant] compose draft could not be stored", error);
@@ -3603,6 +3766,7 @@ export class JantComposeDialog extends LitElement {
         this._reportedStorageFailure = true;
         showToast(this.labels.draftStoreFailed, "error");
       }
+      return false;
     }
   }
 
@@ -3624,14 +3788,33 @@ export class JantComposeDialog extends LitElement {
     globalThis.localStorage.removeItem(this._currentDraftStorageKey());
   }
 
+  /**
+   * Drop the backup of a new post that was just saved. The author may have
+   * opened the composer again since; what it holds now is not that post.
+   */
   clearLocalDraftFromStorage() {
-    this._clearDraftFromStorage();
+    const usesSharedKey = this._currentSlugOwnerId() === undefined;
+    if (!this.pageMode && usesSharedKey && this.isOccupied()) return;
+    if (usesSharedKey) this._cancelDraftSaveTimer();
+    removeStoredDraft(null);
   }
 
+  /** Drop the backup of a saved post, now that the server has it all. */
   clearEditDraftFromStorage(postId: string) {
-    globalThis.localStorage.removeItem(
-      JantComposeDialog._EDIT_DRAFT_KEY_PREFIX + postId,
-    );
+    if (this._currentSlugOwnerId() === postId) this._cancelDraftSaveTimer();
+    removeStoredDraft(postId);
+  }
+
+  /** Attached texts as the backup keeps them. */
+  private static _textSnapshot(texts: AttachedTextItem[]) {
+    return texts.map((t) => ({
+      clientId: t.clientId,
+      bodyJson: t.bodyJson,
+      bodyHtml: t.bodyHtml,
+      summary: t.summary,
+      mediaId: t.mediaId,
+      originalBodyJson: t.mediaId ? (t.originalBodyJson ?? null) : undefined,
+    }));
   }
 
   /**
@@ -3697,7 +3880,7 @@ export class JantComposeDialog extends LitElement {
     /** Completed uploads known to the bridge at failure time */
     extraMedia?: LocalDraftMedia[];
   }): Promise<DraftRestoreOutcome> {
-    const key = JantComposeDialog._DRAFT_KEY;
+    const key = draftStorageKey(null);
     // Don't restore if already in edit or draft-load mode
     if (this._editPostId || this._draftSourceId) {
       return this._reportRestoreOutcome("composer-busy", key);
@@ -3725,7 +3908,7 @@ export class JantComposeDialog extends LitElement {
     }
 
     // Too old to put back, but still theirs — leave it where it is.
-    if (Date.now() - draft.savedAt > JantComposeDialog._DRAFT_MAX_AGE) {
+    if (Date.now() - draft.savedAt > DRAFT_MAX_AGE_MS) {
       return this._reportRestoreOutcome("expired", key, raw, draft);
     }
 
@@ -3736,10 +3919,50 @@ export class JantComposeDialog extends LitElement {
       return this._reportRestoreOutcome("other-reply", key, raw, draft);
     }
 
-    this._collectionIds = draft.replyToId
-      ? []
-      : [...(draft.collectionIds ?? [])];
-    this._slug = draft.slug ?? "";
+    await this._applyBackup(draft, {
+      extraMedia: options?.extraMedia,
+      notify: options?.notify,
+    });
+    return "restored";
+  }
+
+  /**
+   * Fill the composer from a backup.
+   *
+   * What it replaces stays the version changes are measured from — an empty
+   * composer, or the saved post loaded just before — so everything the backup
+   * adds counts as unsaved until it is saved.
+   *
+   * @param draft - The backup
+   * @param options.server - The saved post the backup is laid over, with all of
+   *   its attachments, a Thread's later posts included
+   * @param options.uploads - The files a save of it was still waiting for
+   * @param options.extraMedia - Uploads the bridge knows completed
+   * @param options.notify - false says nothing to the author
+   */
+  private async _applyBackup(
+    draft: LocalDraft,
+    options: {
+      server?: { post: ComposePostResponse; attachments?: ApiAttachment[] };
+      uploads?: PendingUploads;
+      extraMedia?: LocalDraftMedia[];
+      notify?: boolean;
+    },
+  ) {
+    const { server } = options;
+    const saved = new Map(
+      (server?.attachments ?? []).map((item) => [item.id, item]),
+    );
+
+    this._newPostId = draft.newPostId ?? this._newPostId;
+    this._quietReply = draft.quietReply ?? false;
+    this._collectionIds =
+      draft.replyToId || this._replyToId
+        ? []
+        : [...(draft.collectionIds ?? [])];
+    // A blank permalink on a new post means "make one", and the server has.
+    this._slug =
+      draft.slug || ((draft.newPostId && server?.post.slug) ?? "") || "";
     this._slugTaken = false;
     this._slugCheckLoading = false;
     this._suggestedSlug = "";
@@ -3748,143 +3971,134 @@ export class JantComposeDialog extends LitElement {
     this._publishedAtInput = draft.publishedAtInput ?? "";
     this._publishedAtTimeMinutes = draft.publishedAtTimeMinutes ?? null;
     this._visibility = draft.visibility ?? "public";
+    // The draft speaks for the language too, and its answer may be that the
+    // author put this post back on automatic — so it replaces the one seeded
+    // from the post rather than filling in for a missing one.
     this._language = draft.language ?? null;
     if (draft.translationOfId) {
       await this._loadTranslationSource(draft.translationOfId);
     }
 
-    // Restore reply context if this draft was a reply
-    if (draft.replyToId) {
+    // The saved post already brought its own.
+    if (draft.replyToId && !server) {
       this._replyToId = draft.replyToId;
       this._visibilityLocked = true;
       await this._fetchReplyContext(draft.replyToId);
     }
 
-    // ── Thread draft restore ─────────────────────────────────────────
-    if (draft.threadItems && draft.threadItems.length >= 2) {
-      this._format = draft.threadItems[0].format;
-      this._threadItems = draft.threadItems.map((item) => ({
-        id: randomUUID(),
-        format: item.format,
-        publishedAtInput: item.publishedAtInput,
-        publishedAtTimeMinutes: item.publishedAtTimeMinutes,
-        slug: item.slug,
-      }));
-      this._focusedThreadIndex = 0;
-
-      await this.updateComplete;
-
-      const editors = Array.from(
-        this.querySelectorAll<JantComposeEditor>("jant-compose-editor"),
-      );
-      for (let i = 0; i < draft.threadItems.length; i++) {
-        const item = draft.threadItems[i];
-        const editor = editors[i];
-        if (!editor) continue;
-
-        const textAttachments = item.attachedTexts?.flatMap((t) => {
-          const bodyJson = normalizeComposeDoc(t.bodyJson);
-          if (!bodyJson) return [];
-          return [
-            {
-              clientId: t.clientId,
-              bodyJson: JSON.stringify(bodyJson),
-              bodyHtml: t.bodyHtml,
-              summary: t.summary,
-            },
-          ];
-        });
-
-        // Bridge entries are a flat list — this item owns the clientIds in
-        // its own attachmentOrder.
-        const itemExtraMedia = options?.extraMedia?.filter((m) =>
-          item.attachmentOrder?.includes(m.clientId),
-        );
-        const media = [
-          ...JantComposeDialog._mergeRestoredMedia(
-            item.mediaAttachments,
-            itemExtraMedia,
-          ).values(),
-        ];
-
-        editor.populate({
+    const isThread = (draft.threadItems?.length ?? 0) >= 2;
+    const items: (
+      LocalDraft | NonNullable<LocalDraft["threadItems"]>[number]
+    )[] = isThread ? (draft.threadItems ?? []) : [draft];
+    this._format = items[0]?.format ?? draft.format;
+    if (isThread || this._threadItems.length > 0) {
+      this._threadItems = (isThread ? (draft.threadItems ?? []) : []).map(
+        (item) => ({
+          id: randomUUID(),
           format: item.format,
-          title: item.title || undefined,
-          bodyJson: item.bodyJson ? JSON.stringify(item.bodyJson) : undefined,
-          url: item.url || undefined,
-          quoteText: item.quoteText || undefined,
-          quoteAuthor: item.quoteAuthor || undefined,
-          rating: item.rating || undefined,
-          showTitle: item.showTitle,
-          showRating: item.showRating,
-          media: media.length
-            ? JantComposeDialog._restoredMediaToPopulate(media)
-            : undefined,
-          textAttachments: textAttachments?.length
-            ? textAttachments
-            : undefined,
-          attachmentOrder: item.attachmentOrder,
-        });
+          publishedAtInput: item.publishedAtInput,
+          publishedAtTimeMinutes: item.publishedAtTimeMinutes,
+          slug: item.slug,
+          sourcePostId: item.sourcePostId,
+        }),
+      );
+      this._focusedThreadIndex = 0;
+    }
+    await this._settle();
+
+    let filesMissing = false;
+    const uploads = options.uploads?.() ?? [];
+    const editors = this._editors;
+    for (const [index, item] of items.entries()) {
+      const editor = editors[index];
+      if (!editor) continue;
+      // `populate` only sets what it is given, so what the backup cleared
+      // would stay as the saved post had it.
+      if (server) editor.reset();
+
+      const textAttachments = item.attachedTexts?.flatMap((text) => {
+        const bodyJson = normalizeComposeDoc(text.bodyJson);
+        if (!bodyJson) return [];
+        // Saving the text first gave a changed one a new file, so the one the
+        // backup names may be gone.
+        const mediaId =
+          text.mediaId && (!server || saved.has(text.mediaId))
+            ? text.mediaId
+            : undefined;
+        return [
+          {
+            clientId: text.clientId,
+            bodyJson: JSON.stringify(bodyJson),
+            bodyHtml: text.bodyHtml,
+            summary: text.summary,
+            mediaId,
+            originalBodyJson: mediaId
+              ? JSON.stringify(text.originalBodyJson ?? null)
+              : undefined,
+          },
+        ];
+      });
+
+      // Bridge entries are a flat list — a Thread's post owns the clientIds in
+      // its own attachmentOrder.
+      const media = [
+        ...JantComposeDialog._mergeRestoredMedia(
+          item.mediaAttachments,
+          isThread
+            ? options.extraMedia?.filter((m) =>
+                item.attachmentOrder?.includes(m.clientId),
+              )
+            : options.extraMedia,
+        ).values(),
+      ]
+        // Once part of the saved post and no longer there: deleted elsewhere,
+        // and naming it would fail the whole save.
+        .filter((m) => !(server && m.persisted && !saved.has(m.mediaId)))
+        .map((m) => (server ? { ...m, persisted: saved.has(m.mediaId) } : m));
+      const restoredIds = new Set([
+        ...media.map((m) => m.clientId),
+        ...(textAttachments ?? []).map((text) => text.clientId),
+      ]);
+      const unfinished = uploads.filter(
+        (a) =>
+          item.attachmentOrder?.includes(a.clientId) &&
+          !restoredIds.has(a.clientId),
+      );
+      const knownIds = new Set([
+        ...restoredIds,
+        ...unfinished.map((a) => a.clientId),
+        ...(item.mediaAttachments ?? []).map((m) => m.clientId),
+      ]);
+      if (item.attachmentOrder?.some((id) => !knownIds.has(id))) {
+        filesMissing = true;
       }
 
-      this._draftRestored = true;
-      this._hasOwnedContent = true;
-      if (options?.notify !== false) showToast(this.labels.draftRestored);
-      globalThis.requestAnimationFrame(() => {
-        this._captureInitialSnapshot();
+      editor.populate({
+        format: item.format,
+        title: item.title || undefined,
+        bodyJson: item.bodyJson ? JSON.stringify(item.bodyJson) : undefined,
+        url: item.url || undefined,
+        quoteText: item.quoteText || undefined,
+        quoteAuthor: item.quoteAuthor || undefined,
+        rating: item.rating || undefined,
+        showTitle: item.showTitle,
+        showRating: item.showRating,
+        media: media.length
+          ? JantComposeDialog._restoredMediaToPopulate(media)
+          : undefined,
+        unfinished,
+        textAttachments: textAttachments?.length ? textAttachments : undefined,
+        attachmentOrder: item.attachmentOrder,
       });
-      return "restored";
     }
 
-    // ── Single-post draft restore ────────────────────────────────────
-    this._format = draft.format;
-
-    await this.updateComplete;
-
-    const textAttachments = draft.attachedTexts?.flatMap((t) => {
-      const bodyJson = normalizeComposeDoc(t.bodyJson);
-      if (!bodyJson) return [];
-      return [
-        {
-          clientId: t.clientId,
-          bodyJson: JSON.stringify(bodyJson),
-          bodyHtml: t.bodyHtml,
-          summary: t.summary,
-        },
-      ];
-    });
-
-    const media = [
-      ...JantComposeDialog._mergeRestoredMedia(
-        draft.mediaAttachments,
-        options?.extraMedia,
-      ).values(),
-    ];
-
-    this._editor?.populate({
-      format: draft.format,
-      title: draft.title || undefined,
-      bodyJson: draft.bodyJson ? JSON.stringify(draft.bodyJson) : undefined,
-      url: draft.url || undefined,
-      quoteText: draft.quoteText || undefined,
-      quoteAuthor: draft.quoteAuthor || undefined,
-      rating: draft.rating || undefined,
-      showTitle: draft.showTitle,
-      showRating: draft.showRating,
-      media: media.length
-        ? JantComposeDialog._restoredMediaToPopulate(media)
-        : undefined,
-      textAttachments: textAttachments?.length ? textAttachments : undefined,
-      attachmentOrder: draft.attachmentOrder,
-    });
-
-    this._draftRestored = true;
     this._hasOwnedContent = true;
-    if (options?.notify !== false) showToast(this.labels.draftRestored);
-    globalThis.requestAnimationFrame(() => {
-      this._captureInitialSnapshot();
-    });
-    return "restored";
+    await this._settle();
+    const unsaved = this._hasUnsavedChanges();
+    if (!unsaved) this._releaseStoredDraft();
+    if (options.notify === false) return;
+    if (unsaved) showToast(this.labels.draftRestored);
+    if (filesMissing) showToast(this.labels.draftFilesMissing, "error");
   }
 
   /**
@@ -3935,22 +4149,20 @@ export class JantComposeDialog extends LitElement {
   }
 
   /**
-   * Check for a local edit draft for the given post ID and restore it if valid.
-   * Returns true if a draft was restored, false otherwise.
+   * This browser's backup of a post, when there is one recent enough to use.
+   *
+   * @param postId - The post it belongs to
+   * @returns The backup, or null
    */
-  private _restoreEditDraftIfAvailable(
-    postId: string,
-    notify?: boolean,
-  ): boolean {
-    const key = JantComposeDialog._EDIT_DRAFT_KEY_PREFIX + postId;
-
+  private _readBackup(postId: string): LocalDraft | null {
+    const key = draftStorageKey(postId);
     let raw: string | null;
     try {
       raw = globalThis.localStorage.getItem(key);
     } catch {
-      return false;
+      return null;
     }
-    if (!raw) return false;
+    if (!raw) return null;
 
     let draft: LocalDraft;
     try {
@@ -3958,71 +4170,33 @@ export class JantComposeDialog extends LitElement {
     } catch {
       // Kept, not deleted: see `restoreLocalDraft`.
       this._reportRestoreOutcome("unreadable", key, raw);
-      return false;
+      return null;
     }
-
-    if (Date.now() - draft.savedAt > JantComposeDialog._DRAFT_MAX_AGE) {
+    if (Date.now() - draft.savedAt > DRAFT_MAX_AGE_MS) {
       this._reportRestoreOutcome("expired", key, raw, draft);
-      return false;
+      return null;
     }
+    return draft;
+  }
 
-    // Restore metadata
-    this._format = draft.format;
-    this._collectionIds = this._replyToId
-      ? []
-      : [...(draft.collectionIds ?? [])];
-    this._slug = draft.slug ?? "";
-    this._publishedAtInput = draft.publishedAtInput ?? "";
-    this._publishedAtTimeMinutes = draft.publishedAtTimeMinutes ?? null;
-    this._visibility = draft.visibility ?? "public";
-    // The draft speaks for the language too, and its answer may be that the
-    // author put this post back on automatic — so it replaces the one seeded
-    // from the post rather than filling in for a missing one.
-    this._language = draft.language ?? null;
-
-    // Restore editor content. The draft's attachments replace the post's: an
-    // edit sends the whole list, so what is restored here is what the post
-    // keeps, and one the author removed before the edit was interrupted stays
-    // removed.
-    const textAttachments = draft.attachedTexts?.flatMap((t) => {
-      const bodyJson = normalizeComposeDoc(t.bodyJson);
-      if (!bodyJson) return [];
-      return [
-        {
-          clientId: t.clientId,
-          bodyJson: JSON.stringify(bodyJson),
-          bodyHtml: t.bodyHtml,
-          summary: t.summary,
-          mediaId: t.mediaId,
-          originalBodyJson: t.mediaId
-            ? JSON.stringify(t.originalBodyJson ?? null)
-            : undefined,
-        },
-      ];
+  /**
+   * Turn the backup of a new post that turned out to be published into one of
+   * an edit: what was left for the server to fill in is known now, and a blank
+   * date on an edit would mean "today".
+   */
+  private _settleNewPostBackup(post: ComposePostResponse) {
+    updateStoredDraft(post.id, (draft) => {
+      if (!draft.newPostId) return;
+      delete draft.newPostId;
+      draft.slug ||= post.slug ?? "";
+      draft.language ??= post.language ?? null;
+      if (!draft.publishedAtInput && post.publishedAt) {
+        draft.publishedAtInput = toLocalDateInputValue(post.publishedAt);
+        draft.publishedAtTimeMinutes = getTimestampTimeMinutes(
+          post.publishedAt,
+        );
+      }
     });
-    const media = draft.mediaAttachments ?? [];
-
-    this._editor?.populate({
-      format: draft.format,
-      title: draft.title || undefined,
-      bodyJson: draft.bodyJson ? JSON.stringify(draft.bodyJson) : undefined,
-      url: draft.url || undefined,
-      quoteText: draft.quoteText || undefined,
-      quoteAuthor: draft.quoteAuthor || undefined,
-      rating: draft.rating || undefined,
-      showTitle: draft.showTitle,
-      showRating: draft.showRating,
-      media: media.length
-        ? JantComposeDialog._restoredMediaToPopulate(media)
-        : undefined,
-      textAttachments: textAttachments?.length ? textAttachments : undefined,
-      attachmentOrder: draft.attachmentOrder,
-    });
-
-    this._draftRestored = true;
-    this._hasOwnedContent = true;
-    if (notify !== false) showToast(this.labels.draftRestored);
-    return true;
   }
 
   /**
@@ -4053,7 +4227,8 @@ export class JantComposeDialog extends LitElement {
     if (this._pageFocusApplied) return;
 
     if (this.autoRestoreDraft) {
-      await this.restoreLocalDraft();
+      const restored = await this.restoreLocalDraft();
+      if (restored !== "restored") await this._restoreUnfinishedPost({});
     }
     await this._applyTranslationRequestFromUrl();
 

@@ -1089,9 +1089,11 @@ msgstr ""
 #. @context: Toast after saving a draft post
 #. @context: Toast after saving a draft post
 #. @context: Toast after saving a draft post
+#. @context: Toast after saving a draft post
 #: src/routes/compose.tsx
+#: src/ui/compose/ComposeDialog.tsx
 msgid "Draft saved."
-msgstr ""
+msgstr "草稿已保存。"
 
 #. @context: Drafts panel title
 #: src/ui/compose/ComposeDialog.tsx
@@ -2023,6 +2025,11 @@ msgstr ""
 msgid "Post unlisted"
 msgstr ""
 
+#. @context: Toast after saving changes to a published post
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Post updated."
+msgstr "帖子已更新。"
+
 #. @context: Hover hint for the homepage compose shortcut
 #: src/ui/compose/ComposePrompt.tsx
 msgid "Press N to write"
@@ -2535,6 +2542,16 @@ msgstr ""
 #: src/ui/pages/BrandPage.tsx
 msgid "Social preview image"
 msgstr ""
+
+#. @context: Toast shown when a restored draft had files that were still uploading when the page closed
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Some files didn't finish uploading. Add them again."
+msgstr "部分文件没有传完，需要重新添加。"
+
+#. @context: Toast when an edited post's text was saved and some of its files failed to upload; the composer reopens with a Retry button on them
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Some files didn't upload. Your text is saved. Retry the files, or remove them."
+msgstr "部分文件上传失败，文字已保存。可以重试或移除这些文件。"
 
 #. @context: Toast when uploads fail and post is auto-saved as draft
 #: src/ui/compose/ComposeDialog.tsx

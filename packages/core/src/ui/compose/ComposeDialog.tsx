@@ -583,6 +583,26 @@ export const ComposeForm: FC<ComposeFormProps> = ({
           "@context: Toast when uploads fail and post is auto-saved as draft",
       }),
     ),
+    uploadFailedTextSaved: i18n._(
+      msg({
+        message:
+          "Some files didn't upload. Your text is saved. Retry the files, or remove them.",
+        comment:
+          "@context: Toast when an edited post's text was saved and some of its files failed to upload; the composer reopens with a Retry button on them",
+      }),
+    ),
+    draftSaved: i18n._(
+      msg({
+        message: "Draft saved.",
+        comment: "@context: Toast after saving a draft post",
+      }),
+    ),
+    postUpdated: i18n._(
+      msg({
+        message: "Post updated.",
+        comment: "@context: Toast after saving changes to a published post",
+      }),
+    ),
     reply: i18n._(
       msg({
         message: "Reply",
@@ -878,6 +898,13 @@ export const ComposeForm: FC<ComposeFormProps> = ({
         message: "Draft restored.",
         comment:
           "@context: Toast shown when a local draft is restored on compose open",
+      }),
+    ),
+    draftFilesMissing: i18n._(
+      msg({
+        message: "Some files didn't finish uploading. Add them again.",
+        comment:
+          "@context: Toast shown when a restored draft had files that were still uploading when the page closed",
       }),
     ),
     draftStoreFailed: i18n._(

@@ -9,7 +9,9 @@ import {
   rehostInlineImage,
   resolveInlineImageUrls,
   hasPendingInlineImagePlaceholders,
+  pendingInlineImages,
   uploadAndInsertInlineImage,
+  withoutLocalImages,
 } from "../inline-image-upload.js";
 
 const editors: Editor[] = [];
@@ -176,5 +178,62 @@ describe("adoptPendingInlineImageUploads", () => {
     await Promise.all(adopted);
 
     expect(imageSrcs(third)).toEqual(["https://cdn.test/shot.webp"]);
+  });
+});
+
+describe("pendingInlineImages", () => {
+  it("still gives the stored address after the upload has left the registry", async () => {
+    const editor = createEditor();
+    const src = "https://ext.example/read-early.png";
+    editor.commands.setImage({ src });
+    const done = rehostInlineImage(
+      editor,
+      src,
+      async () => "https://cdn.local/stored.webp",
+    );
+
+    const pending = pendingInlineImages(editor.getJSON());
+    await done;
+
+    expect(await pending.get(src)).toBe("https://cdn.local/stored.webp");
+    expect(pendingInlineImages(editor.getJSON()).size).toBe(0);
+  });
+});
+
+describe("withoutLocalImages", () => {
+  const image = (src: string): JSONContent => ({
+    type: "image",
+    attrs: { src },
+  });
+  const text: JSONContent = {
+    type: "paragraph",
+    content: [{ type: "text", text: "Words" }],
+  };
+
+  it("drops images only this page can show, and what held nothing else", () => {
+    const doc: JSONContent = {
+      type: "doc",
+      content: [
+        text,
+        image("blob:http://localhost/1"),
+        { type: "blockquote", content: [image("blob:http://localhost/2")] },
+        { type: "paragraph" },
+        image("https://cdn.local/kept.webp"),
+      ],
+    };
+    expect(withoutLocalImages(doc)?.content).toEqual([
+      text,
+      { type: "paragraph" },
+      image("https://cdn.local/kept.webp"),
+    ]);
+  });
+
+  it("is null when nothing is left", () => {
+    expect(
+      withoutLocalImages({
+        type: "doc",
+        content: [image("blob:http://localhost/1")],
+      }),
+    ).toBeNull();
   });
 });

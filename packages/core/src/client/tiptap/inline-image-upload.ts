@@ -312,6 +312,57 @@ export function hasPendingInlineImagePlaceholders(
   return placeholders.size > 0;
 }
 
+/**
+ * The inline images in a document still being uploaded, with the address each
+ * one ends up at.
+ *
+ * Read this when the post is sent: an upload leaves the registry as soon as it
+ * finishes, so asking later misses it.
+ *
+ * @param json - TipTap JSON document to inspect
+ * @returns Placeholder address to the promise of its stored one
+ */
+export function pendingInlineImages(
+  json: JSONContent | null,
+): Map<string, Promise<string>> {
+  const placeholders = new Map<string, Promise<string>>();
+  if (json) collectPlaceholderUrls(json, placeholders);
+  return placeholders;
+}
+
+/**
+ * A document without the images only this page could show.
+ *
+ * A `blob:` address works in the page that made it and nowhere else, so one
+ * whose upload failed, or that came back from a backup, is a broken image for
+ * every reader.
+ *
+ * @param json - TipTap JSON document
+ * @param prefixes - Address prefixes to drop; `blob:` when left out
+ * @returns The document, or null when nothing is left of it
+ * @example
+ * withoutLocalImages(doc, ["blob:", "data:"]);
+ */
+export function withoutLocalImages(
+  json: JSONContent,
+  prefixes: string[] = ["blob:"],
+): JSONContent | null {
+  const visit = (node: JSONContent): JSONContent | null => {
+    const src: unknown = node.type === "image" ? node.attrs?.src : undefined;
+    if (
+      typeof src === "string" &&
+      prefixes.some((prefix) => src.startsWith(prefix))
+    ) {
+      return null;
+    }
+    if (!node.content?.length) return node;
+    const content = node.content.flatMap((child) => visit(child) ?? []);
+    // A quote or list item that held only the image can't stand empty.
+    return content.length > 0 ? { ...node, content } : null;
+  };
+  return visit(json);
+}
+
 function collectPlaceholderUrls(
   node: JSONContent,
   out: Map<string, Promise<string>>,

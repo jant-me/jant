@@ -673,12 +673,25 @@ export const CreatePostApiSchema = refineSlugPathExclusivity(
 );
 
 /**
- * API request body schema for creating a thread (multiple chained posts atomically).
+ * What the composer sends for a new post: the API's create body, plus what it
+ * needs to save the text before its files have finished uploading.
+ */
+export const ComposePostSchema = CreatePostApiSchema.and(
+  z.object({
+    /** Made in the browser, so a repeated request can't create a second draft. */
+    id: createTypeIdSchema(ID_PREFIX.post).optional(),
+    /** Files for this draft are on their way; it may be empty until then. */
+    attachmentsPending: z.boolean().optional(),
+  }),
+);
+
+/**
+ * Request body schema for the composer's Threads (multiple chained posts).
  * posts[0] is the root; subsequent posts are sequential replies.
  */
 export const CreateThreadApiSchema = z.object({
   posts: z
-    .array(CreatePostApiSchema)
+    .array(ComposePostSchema)
     .min(2, "A thread needs at least 2 posts.")
     .max(
       MAX_THREAD_POSTS,

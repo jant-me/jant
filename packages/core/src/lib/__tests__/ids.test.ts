@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ID_PREFIX, createTypeId, isTypeId } from "../ids.js";
+import {
+  ID_PREFIX,
+  createTypeId,
+  createTypeIdAfter,
+  isTypeId,
+} from "../ids.js";
 
 const MS = 1792384097123;
 const PATTERN = Uint8Array.from({ length: 16 }, (_, i) => i * 17);
@@ -103,5 +108,18 @@ describe("isTypeId", () => {
   ])("%s: %s, as a post ID %s", (value, valid, validPost) => {
     expect(isTypeId(value)).toBe(valid);
     expect(isTypeId(value, ID_PREFIX.post)).toBe(validPost);
+  });
+});
+
+describe("createTypeIdAfter", () => {
+  it.each([
+    ["pst_01h455vb4pex5vsknk084sn02q", "pst_01h455vb4pex5vsknk084sn02r"],
+    // Skips the letters base32 leaves out, and carries.
+    ["pst_01h455vb4pex5vsknk084sn02h", "pst_01h455vb4pex5vsknk084sn02j"],
+    ["pst_01h455vb4pex5vsknk084sn0zz", "pst_01h455vb4pex5vsknk084sn100"],
+  ])("%s is followed by %s", (id, next) => {
+    expect(createTypeIdAfter(id)).toBe(next);
+    expect(next > id).toBe(true);
+    expect(isTypeId(next, ID_PREFIX.post)).toBe(true);
   });
 });

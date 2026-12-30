@@ -964,6 +964,16 @@ export class JantComposeEditor extends LitElement {
         ? { ...a, status, mediaId, error, remoteUrl: remoteUrl ?? a.remoteUrl }
         : a,
     );
+    // The file is on the server now, so the backup should say so.
+    if (status === "done" && this.hasAttachment(clientId)) {
+      this.#notifyContentChanged();
+    }
+  }
+
+  #notifyContentChanged() {
+    this.dispatchEvent(
+      new Event("jant:compose-content-changed", { bubbles: true }),
+    );
   }
 
   updateAttachmentPreview(clientId: string, file: File) {
@@ -1237,9 +1247,7 @@ export class JantComposeEditor extends LitElement {
     } else {
       for (const key of changed.keys()) {
         if (JantComposeEditor._CONTENT_PROPS.has(key as string)) {
-          this.dispatchEvent(
-            new Event("jant:compose-content-changed", { bubbles: true }),
-          );
+          this.#notifyContentChanged();
           break;
         }
       }
@@ -1399,6 +1407,8 @@ export class JantComposeEditor extends LitElement {
       /** Already attached to the post being edited */
       persisted?: boolean;
     }>;
+    /** Files from before a reopen: still uploading, just done, or failed */
+    unfinished?: ComposeAttachment[];
     textAttachments?: Array<{
       clientId?: string;
       bodyJson: string;
@@ -1462,6 +1472,20 @@ export class JantComposeEditor extends LitElement {
       this._attachments = attachments;
       this._attachmentOrder = attachments.map((a) => a.clientId);
       this.#requestMissingPosters();
+    }
+
+    // Their previews went with the composer that closed; the files did not.
+    if (data.unfinished?.length) {
+      const attachments = data.unfinished.map((a) => ({
+        ...a,
+        previewUrl: URL.createObjectURL(a.file),
+        posterUrl: null,
+      }));
+      this._attachments = [...this._attachments, ...attachments];
+      this._attachmentOrder = [
+        ...this._attachmentOrder,
+        ...attachments.map((a) => a.clientId),
+      ];
     }
 
     // Restore attached texts from server data
@@ -2235,6 +2259,7 @@ export class JantComposeEditor extends LitElement {
     this._attachments = this._attachments.map((a, i) =>
       i === index ? { ...a, alt: value } : a,
     );
+    this.#notifyContentChanged();
   }
 
   // ── Emoji picker ────────────────────────────────────────────────

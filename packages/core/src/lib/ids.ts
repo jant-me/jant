@@ -154,6 +154,30 @@ export function createEntityId(entity: IdEntity): string {
 }
 
 /**
+ * The TypeID right after another one, with the same prefix.
+ *
+ * For a row that has to sort behind one whose ID was made on another machine:
+ * IDs put rows made in the same second in order, and a clock that runs ahead
+ * would otherwise sort the later row first.
+ *
+ * @param id - A well-formed TypeID
+ * @returns The next ID up
+ * @example
+ * createTypeIdAfter("pst_01h455vb4pex5vsknk084sn02q"); // "…02r"
+ */
+export function createTypeIdAfter(id: string): string {
+  const separator = id.lastIndexOf("_") + 1;
+  const digits = [...id.slice(separator)];
+  for (let i = digits.length - 1; i >= 0; i--) {
+    const value = BASE32_ALPHABET.indexOf(digits[i] ?? "");
+    const wraps = value === BASE32_ALPHABET.length - 1;
+    digits[i] = BASE32_ALPHABET[wraps ? 0 : value + 1] ?? "0";
+    if (!wraps) break;
+  }
+  return id.slice(0, separator) + digits.join("");
+}
+
+/**
  * Whether a string is a well-formed TypeID, with the given prefix if one is
  * named.
  *

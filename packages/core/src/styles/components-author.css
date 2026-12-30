@@ -1489,6 +1489,22 @@
     @apply gap-2;
   }
 
+  /* Only the composer reports work in progress; the rest of the toast is in
+     components.css. */
+  .toast-progress {
+    color: var(--color-foreground);
+
+    > svg:first-child {
+      animation: spin 1s linear infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      > svg:first-child {
+        animation: none;
+      }
+    }
+  }
+
   .nav-page-spinner {
     @apply size-4 shrink-0 animate-spin rounded-full border-2;
     border-color: var(--color-border);

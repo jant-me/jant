@@ -234,6 +234,10 @@ const labels: ComposeLabels = {
   publishFailed: "Couldn't publish. Try again.",
   publishFailedOffline: "Couldn't reach the server. Try again.",
   uploadFailedDraft: "Some uploads failed. Saved as draft.",
+  uploadFailedTextSaved: "Some files didn't upload. Your text is saved.",
+  draftSaved: "Draft saved.",
+  postUpdated: "Post updated.",
+  draftFilesMissing: "Some files didn't finish uploading.",
   addCollection: "Add Collection",
   collectionCountLabel: "%name% + %count% more",
   draftRestored: "Draft restored.",
@@ -2474,6 +2478,12 @@ describe("JantComposeDialog", () => {
           id: "med_photo",
           previewUrl: "/media/photo.jpg",
           mimeType: "image/jpeg",
+        },
+        {
+          type: "text",
+          id: "med_text",
+          contentUrl: "/api/attachments/med_text/content",
+          summary: "Notes",
         },
       ],
     });
