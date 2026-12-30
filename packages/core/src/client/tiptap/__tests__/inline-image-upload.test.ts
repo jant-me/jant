@@ -11,6 +11,7 @@ import {
   hasPendingInlineImagePlaceholders,
   pendingInlineImages,
   uploadAndInsertInlineImage,
+  withoutFailedInlineImages,
   withoutLocalImages,
 } from "../inline-image-upload.js";
 
@@ -178,6 +179,31 @@ describe("adoptPendingInlineImageUploads", () => {
     await Promise.all(adopted);
 
     expect(imageSrcs(third)).toEqual(["https://cdn.test/shot.webp"]);
+  });
+});
+
+describe("an inline image whose upload fails", () => {
+  it("stays in place, and tells apart from one still uploading", async () => {
+    const editor = createEditor();
+    let fail: (reason: Error) => void = () => {};
+    const insert = uploadAndInsertInlineImage(
+      editor,
+      new File(["image"], "shot.png", { type: "image/png" }),
+      () => new Promise((_resolve, reject) => (fail = reject)),
+    );
+    const uploading = editor.getJSON();
+    expect(withoutFailedInlineImages(uploading)).toBe(uploading);
+
+    fail(new Error("Connection lost"));
+    await insert;
+
+    // Its address changed, so the node loads it again and finds it gone.
+    expect(imageSrcs(editor)).toEqual([
+      expect.stringMatching(/^blob:.*#failed$/),
+    ]);
+    expect(jsonImageSrcs(withoutFailedInlineImages(editor.getJSON()))).toEqual(
+      [],
+    );
   });
 });
 

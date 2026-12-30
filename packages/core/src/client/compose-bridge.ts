@@ -1030,6 +1030,12 @@ async function submitPost(
     uploadToast.inlineImagesPending = false;
     refreshUploadToasts();
   });
+  // One that keeps its original address loses nothing when copying it fails.
+  const inlineImageFailed = Promise.allSettled(
+    [...inlineImages].flatMap(([placeholder, stored]) =>
+      placeholder.startsWith("blob:") ? [stored] : [],
+    ),
+  ).then((results) => results.some(({ status }) => status === "rejected"));
   if (postId) {
     for (const attachment of detail.pendingAttachments) {
       const { clientId } = attachment;
@@ -1455,6 +1461,7 @@ async function submitPost(
       else uploadsFailed = true;
     }
     const bodies = await settledBodies;
+    if (await inlineImageFailed) uploadsFailed = true;
     if (uploadsFailed) await pageStillOpen();
     if (takenBack) return;
 

@@ -2,7 +2,8 @@
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { readComponentCss } from "../../../__tests__/helpers/component-css.js";
-import type { Editor } from "@tiptap/core";
+import { Editor } from "@tiptap/core";
+import StarterKit from "@tiptap/starter-kit";
 import { MAX_THREAD_POSTS } from "../../../types.js";
 
 import type {
@@ -16,6 +17,7 @@ import "../jant-compose-editor.js";
 import "../jant-compose-dialog.js";
 import type { JantComposeDialog } from "../jant-compose-dialog.js";
 import type { JantComposeEditor } from "../jant-compose-editor.js";
+import { rehostInlineImage } from "../../tiptap/inline-image-upload.js";
 
 function requireElement<T extends globalThis.Element>(
   element: T | null,
@@ -223,6 +225,10 @@ const labels: ComposeLabels = {
   confirmEditSubtitle: "Do you want to publish your changes or discard them?",
   confirmEditPublish: "Publish",
   confirmEditDiscard: "Discard",
+  confirmFailedFilesTitle: "Some files didn't upload",
+  confirmFailedFilesSubtitle: "Retry or remove them, or publish without them.",
+  confirmFailedFilesEmpty: "The post would be empty without them.",
+  confirmFailedFilesPublish: "Publish without them",
   discardChangesConfirm: "Discard changes?",
   drafts: "Drafts",
   draftsEmpty: "No drafts yet. Save a draft to find it here.",
@@ -6393,13 +6399,21 @@ describe("JantComposeDialog", () => {
       "expected compose editor",
     );
 
+    // Still uploading for as long as the test runs.
+    const pendingImage = "blob:inline-preview";
+    const elsewhere = document.createElement("div");
+    void rehostInlineImage(
+      new Editor({ element: elsewhere, extensions: [StarterKit] }),
+      pendingImage,
+      () => new Promise(() => {}),
+    );
     const bodyJson = {
       type: "doc",
       content: [
         {
           type: "image",
           attrs: {
-            src: "blob:inline-preview",
+            src: pendingImage,
             alt: "",
             title: "",
             caption: "",
@@ -7816,7 +7830,7 @@ describe("JantComposeDialog", () => {
       el as unknown as {
         _attachedPanelOpen: boolean;
         _confirmPanelOpen: boolean;
-        _confirmForAttachedText: boolean;
+        _confirmReason: string;
         _attachedEditor: {
           commands: { focus: () => void };
           destroy(): void;
@@ -7826,7 +7840,7 @@ describe("JantComposeDialog", () => {
     (
       el as unknown as {
         _confirmPanelOpen: boolean;
-        _confirmForAttachedText: boolean;
+        _confirmReason: string;
         _attachedEditor: {
           commands: { focus: () => void };
           destroy(): void;
@@ -7835,13 +7849,13 @@ describe("JantComposeDialog", () => {
     )._confirmPanelOpen = true;
     (
       el as unknown as {
-        _confirmForAttachedText: boolean;
+        _confirmReason: string;
         _attachedEditor: {
           commands: { focus: () => void };
           destroy(): void;
         } | null;
       }
-    )._confirmForAttachedText = true;
+    )._confirmReason = "attached-text";
     (
       el as unknown as {
         _attachedEditor: {

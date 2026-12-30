@@ -219,6 +219,11 @@ const labels = {
   draftSaved: "Draft saved.",
   draftRestored: "Draft restored.",
   draftFilesMissing: "Some files are missing.",
+  confirmFailedFilesTitle: "Some files didn't upload",
+  confirmFailedFilesSubtitle: "Retry or remove them, or publish without them.",
+  confirmFailedFilesEmpty: "The post would be empty without them.",
+  confirmFailedFilesPublish: "Publish without them",
+  confirmCloseCancel: "Keep editing",
   uploadFailedDraft: "Some uploads failed. Saved as draft.",
   uploadFailedTextSaved: "Some files didn't upload. Your text is saved.",
   publishFailedOffline: "Couldn't reach the server.",
@@ -869,6 +874,278 @@ describe("sending a post whose files are still uploading", () => {
     transfers.get("a.jpg")?.finish("med_a");
     await settle();
     expect(leaving()).toBe(false);
+  });
+
+  describe("a file that failed before the post is sent", () => {
+    const sheet = (el: JantComposeDialog) => ({
+      title: el.querySelector(".compose-confirm-title")?.textContent?.trim(),
+      subtitle: el
+        .querySelector(".compose-confirm-subtitle")
+        ?.textContent?.trim(),
+      buttons: [...el.querySelectorAll(".compose-confirm-action")].map((item) =>
+        item.textContent?.trim(),
+      ),
+    });
+    const press = async (el: JantComposeDialog, label: string) => {
+      [...el.querySelectorAll<HTMLButtonElement>(".compose-confirm-action")]
+        .find((item) => item.textContent?.trim() === label)
+        ?.click();
+      await settle();
+    };
+    const key = async (target: HTMLElement, init: Record<string, unknown>) => {
+      target.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        }),
+      );
+      await settle();
+    };
+    async function attachFailed(el: JantComposeDialog, index = 0) {
+      await attach(el, ["lost.jpg"], index);
+      transfers.get("lost.jpg")?.fail();
+      await settle();
+    }
+    async function insertInline(el: JantComposeDialog) {
+      const { _editor: tiptap } = editorsOf(el)[0] as unknown as {
+        _editor: Editor;
+      };
+      let fail: () => void = () => {};
+      const inline = uploadAndInsertInlineImage(
+        tiptap,
+        new File(["png"], "inline.png", { type: "image/png" }),
+        () =>
+          new Promise((_resolve, reject) => {
+            fail = () => reject(new Error("Connection lost"));
+          }),
+      );
+      await settle();
+      return async () => {
+        fail();
+        await inline;
+        await settle();
+      };
+    }
+
+    const composers: [
+      string,
+      () => Promise<{ el: JantComposeDialog; index?: number }>,
+    ][] = [
+      [
+        "a new post",
+        async () => {
+          const el = await openPage();
+          await el.openNew();
+          return { el };
+        },
+      ],
+      [
+        "a new post on the compose page",
+        async () => ({ el: await openPage({ pageMode: true }) }),
+      ],
+      [
+        "a reply",
+        async () => {
+          publishedPost();
+          const el = await openPage();
+          await el.openReply(EDITED);
+          return { el };
+        },
+      ],
+      [
+        "a published post",
+        async () => {
+          publishedPost([]);
+          const el = await openPage();
+          await el.openEdit(EDITED);
+          return { el };
+        },
+      ],
+      [
+        "a later post of a Thread",
+        async () => {
+          const el = await openPage();
+          await el.openNew();
+          inside(el)._threadItems = [
+            { id: "t1", format: "note" },
+            { id: "t2", format: "note" },
+          ];
+          await settle();
+          write(el, "First", 0);
+          return { el, index: 1 };
+        },
+      ],
+    ];
+
+    it.each(composers)("is asked about first in %s", async (_name, open) => {
+      const { el, index = 0 } = await open();
+      await settle();
+      write(el, "Words", index);
+      await attach(el, ["kept.jpg"], index);
+      transfers.get("kept.jpg")?.finish("med_kept");
+      await attachFailed(el, index);
+
+      await send(el);
+      expect(writes()).toEqual([]);
+      expect(sheet(el)).toEqual({
+        title: "Some files didn't upload",
+        subtitle: "Retry or remove them, or publish without them.",
+        buttons: ["Publish without them", "Keep editing"],
+      });
+
+      // Back to a composer that still has everything.
+      await press(el, "Keep editing");
+      expect(inside(el)._confirmPanelOpen).toBe(false);
+      expect(writes()).toEqual([]);
+      const editor = editorsOf(el)[index];
+      expect(textOf(editor)).toContain("Words");
+      expect(editor._attachments.map((item) => item.status)).toEqual([
+        "done",
+        "error",
+      ]);
+
+      await send(el);
+      await press(el, "Publish without them");
+      expect(writes()).toHaveLength(1);
+      const post = [...server.posts.values()].at(-1);
+      expect(post).toMatchObject({
+        status: "published",
+        attachments: ["med_kept"],
+      });
+      expect(post?.body).toContain("Words");
+    });
+
+    it("asks nothing once the retry went through", async () => {
+      const el = await openPage();
+      await el.openNew();
+      write(el, "Words");
+      await attachFailed(el);
+      await send(el);
+      await press(el, "Keep editing");
+
+      el.querySelector<HTMLElement>(".compose-attachment-retry")?.click();
+      await settle();
+      transfers.get("lost.jpg")?.finish("med_found");
+      await settle();
+      await send(el);
+      expect([...server.posts.values()]).toMatchObject([
+        { status: "published", attachments: ["med_found"] },
+      ]);
+    });
+
+    it("asks about an image in the text, and leaves it out only when told to", async () => {
+      const el = await openPage();
+      await el.openNew();
+      write(el, "Words");
+      await settle();
+      await (
+        await insertInline(el)
+      )();
+      expect(textOf(editorsOf(el)[0])).toContain("blob:");
+
+      await send(el);
+      expect(writes()).toEqual([]);
+      await press(el, "Publish without them");
+      const [post] = server.posts.values();
+      expect(post).toMatchObject({ status: "published" });
+      expect(post?.body).toContain("Words");
+      expect(post?.body).not.toContain("blob:");
+    });
+
+    it.each(["attached", "in the text"])(
+      "does not offer to publish nothing, with the only photo %s",
+      async (where) => {
+        const el = await openPage();
+        await el.openNew();
+        await settle();
+        if (where === "attached") await attachFailed(el);
+        else await (await insertInline(el))();
+
+        await send(el);
+        expect(sheet(el)).toMatchObject({
+          subtitle: "The post would be empty without them.",
+          buttons: ["Keep editing"],
+        });
+        await key(editorsOf(el)[0], { key: "Enter" });
+        expect(inside(el)._confirmPanelOpen).toBe(false);
+        expect(writes()).toEqual([]);
+      },
+    );
+
+    it("takes Enter as the answer, but not the shortcut still held down", async () => {
+      const el = await openPage();
+      await el.openNew();
+      write(el, "Words");
+      await attachFailed(el);
+      const [editor] = editorsOf(el);
+
+      await key(editor, { key: "Enter", ctrlKey: true });
+      expect(inside(el)._confirmPanelOpen).toBe(true);
+      await key(editor, { key: "Enter", ctrlKey: true, repeat: true });
+      expect(inside(el)._confirmPanelOpen).toBe(true);
+
+      // Enter on a focused button presses that button, which here is the
+      // browser's doing.
+      const back = el.querySelector<HTMLElement>(".compose-confirm-cancel");
+      if (back) await key(back, { key: "Enter" });
+      expect(writes()).toEqual([]);
+
+      await key(editor, { key: "Escape" });
+      expect(inside(el)._confirmPanelOpen).toBe(false);
+      expect(writes()).toEqual([]);
+
+      await key(editor, { key: "Enter", ctrlKey: true });
+      await key(editor, { key: "Enter" });
+      expect(writes()).toHaveLength(1);
+    });
+
+    it("asks when the changes are published from the close prompt", async () => {
+      publishedPost();
+      const el = await openPage();
+      await el.openEdit(EDITED);
+      await settle();
+      write(el, "Words");
+      await attachFailed(el);
+      el.labels = {
+        ...labels,
+        confirmEditPublish: "Publish",
+      } as ComposeLabels;
+      el.requestClose();
+      await settle();
+      await press(el, "Publish");
+      expect(writes()).toEqual([]);
+      expect(sheet(el).title).toBe("Some files didn't upload");
+    });
+
+    it("keeps a new post as a draft when an image in its text fails after it is sent", async () => {
+      const el = await openPage();
+      await el.openNew();
+      write(el, "Words");
+      await settle();
+      const fail = await insertInline(el);
+      await send(el);
+      await fail();
+      await settleFailure();
+      expect([...server.posts.values()]).toMatchObject([{ status: "draft" }]);
+      expect(toastTexts()).toContain("Some uploads failed. Saved as draft.");
+    });
+
+    it("reopens an edit when an image in its text fails after it is sent", async () => {
+      publishedPost();
+      const el = await editWith("New text", []);
+      const fail = await insertInline(el);
+      await send(el);
+      await fail();
+      await settleFailure();
+      expect(server.posts.get(EDITED)?.body).toContain("New text");
+      expect(toastTexts()).toContain(
+        "Some files didn't upload. Your text is saved.",
+      );
+      expect(textOf(editorsOf(el)[0])).toContain("blob:");
+      await send(el);
+      expect(sheet(el).title).toBe("Some files didn't upload");
+    });
   });
 
   it("still restores a backup written before posts had IDs of their own", async () => {

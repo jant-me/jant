@@ -85,6 +85,8 @@ You can publish, or save an edit, while images and other files are still uploadi
 
 Uploads run in the open page, so keep it open until the result appears. If the page closes early, open the post, or the composer for a new one, in the same browser within seven days: unsaved changes and finished uploads come back, and files that were still uploading need to be added again.
 
+If a file has already failed when you publish, Jant asks first. Choose **Keep editing** to retry or remove it, or **Publish without them** to leave it out.
+
 ### Preview a draft
 
 After saving a draft, open **Drafts** and choose **… → Preview**. Jant opens `/preview/{slug}` in a new tab with the same rendering as a published page and a draft status banner at the top.

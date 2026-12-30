@@ -2102,6 +2102,11 @@ msgstr "Publish"
 msgid "Publish settings"
 msgstr "Publish settings"
 
+#. @context: Confirm action sheet - publish the post and leave out the files that failed to upload
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Publish without them"
+msgstr "Publish without them"
+
 #. @context: Compose publish settings publish date section label
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Published on"
@@ -2300,6 +2305,11 @@ msgstr "Reset link"
 #: src/routes/auth/reset.tsx
 msgid "Reset Password"
 msgstr "Reset Password"
+
+#. @context: Confirm action sheet subtitle when publishing a post with files that failed to upload
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Retry or remove them, or publish without them."
+msgstr "Retry or remove them, or publish without them."
 
 #. @context: Asset keyword on the public brand asset page
 #. @context: Title for the reverse logo asset card
@@ -2550,6 +2560,11 @@ msgstr "Social preview image"
 msgid "Some files didn't finish uploading. Add them again."
 msgstr "Some files didn't finish uploading. Add them again."
 
+#. @context: Confirm action sheet title when publishing a post with files that failed to upload
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Some files didn't upload"
+msgstr "Some files didn't upload"
+
 #. @context: Toast when an edited post's text was saved and some of its files failed to upload; the composer reopens with a Retry button on them
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Some files didn't upload. Your text is saved. Retry the files, or remove them."
@@ -2750,6 +2765,11 @@ msgstr "The image should sit quietly inside the article instead of feeling like 
 #: src/ui/compose/ComposeDialog.tsx
 msgid "The original"
 msgstr "The original"
+
+#. @context: Confirm action sheet subtitle when the files that failed to upload are all there is in a post; it can't be published without them
+#: src/ui/compose/ComposeDialog.tsx
+msgid "The post would be empty without them. Retry the files, or add something else."
+msgstr "The post would be empty without them. Retry the files, or add something else."
 
 #. @context: Blockquote on the theme sample page
 #: src/ui/pages/ThemeSamplePage.tsx

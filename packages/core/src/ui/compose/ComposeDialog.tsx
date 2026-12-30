@@ -511,6 +511,35 @@ export const ComposeForm: FC<ComposeFormProps> = ({
           "@context: Confirm close action sheet - discard changes button for editing published post",
       }),
     ),
+    confirmFailedFilesTitle: i18n._(
+      msg({
+        message: "Some files didn't upload",
+        comment:
+          "@context: Confirm action sheet title when publishing a post with files that failed to upload",
+      }),
+    ),
+    confirmFailedFilesSubtitle: i18n._(
+      msg({
+        message: "Retry or remove them, or publish without them.",
+        comment:
+          "@context: Confirm action sheet subtitle when publishing a post with files that failed to upload",
+      }),
+    ),
+    confirmFailedFilesEmpty: i18n._(
+      msg({
+        message:
+          "The post would be empty without them. Retry the files, or add something else.",
+        comment:
+          "@context: Confirm action sheet subtitle when the files that failed to upload are all there is in a post; it can't be published without them",
+      }),
+    ),
+    confirmFailedFilesPublish: i18n._(
+      msg({
+        message: "Publish without them",
+        comment:
+          "@context: Confirm action sheet - publish the post and leave out the files that failed to upload",
+      }),
+    ),
     discardChangesConfirm: i18n._(
       msg({
         message: "Discard changes?",

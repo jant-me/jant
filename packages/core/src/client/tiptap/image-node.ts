@@ -520,7 +520,8 @@ class ImageNodeView {
 
 function imageSourceHint(src: string): string {
   const trimmed = src.trim();
-  if (!trimmed) return "";
+  // A `blob:` address means nothing to the author, and opens nothing.
+  if (!trimmed || trimmed.startsWith("blob:")) return "";
   if (trimmed.length > 140) return `${trimmed.slice(0, 137)}...`;
   return trimmed;
 }
@@ -528,7 +529,7 @@ function imageSourceHint(src: string): string {
 function canOpenImageSource(src: string): boolean {
   const trimmed = src.trim();
   if (!trimmed) return false;
-  return /^(https?:|\/|\.\/|\.\.\/|blob:)/i.test(trimmed);
+  return /^(https?:|\/|\.\/|\.\.\/)/i.test(trimmed);
 }
 
 // ---------------------------------------------------------------------------

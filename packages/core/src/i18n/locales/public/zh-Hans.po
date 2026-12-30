@@ -2100,6 +2100,11 @@ msgstr ""
 msgid "Publish settings"
 msgstr ""
 
+#. @context: Confirm action sheet - publish the post and leave out the files that failed to upload
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Publish without them"
+msgstr "不带这些文件发布"
+
 #. @context: Compose publish settings publish date section label
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Published on"
@@ -2298,6 +2303,11 @@ msgstr ""
 #: src/routes/auth/reset.tsx
 msgid "Reset Password"
 msgstr ""
+
+#. @context: Confirm action sheet subtitle when publishing a post with files that failed to upload
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Retry or remove them, or publish without them."
+msgstr "可以重试或移除，也可以不带这些文件发布。"
 
 #. @context: Asset keyword on the public brand asset page
 #. @context: Title for the reverse logo asset card
@@ -2548,6 +2558,11 @@ msgstr ""
 msgid "Some files didn't finish uploading. Add them again."
 msgstr "部分文件没有传完，需要重新添加。"
 
+#. @context: Confirm action sheet title when publishing a post with files that failed to upload
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Some files didn't upload"
+msgstr "部分文件上传失败"
+
 #. @context: Toast when an edited post's text was saved and some of its files failed to upload; the composer reopens with a Retry button on them
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Some files didn't upload. Your text is saved. Retry the files, or remove them."
@@ -2748,6 +2763,11 @@ msgstr ""
 #: src/ui/compose/ComposeDialog.tsx
 msgid "The original"
 msgstr ""
+
+#. @context: Confirm action sheet subtitle when the files that failed to upload are all there is in a post; it can't be published without them
+#: src/ui/compose/ComposeDialog.tsx
+msgid "The post would be empty without them. Retry the files, or add something else."
+msgstr "去掉这些文件后没有内容可发布。可以重试，或添加其他内容。"
 
 #. @context: Blockquote on the theme sample page
 #: src/ui/pages/ThemeSamplePage.tsx

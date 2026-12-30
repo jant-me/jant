@@ -290,6 +290,10 @@ export interface ComposeLabels {
   confirmEditSubtitle: string;
   confirmEditPublish: string;
   confirmEditDiscard: string;
+  confirmFailedFilesTitle: string;
+  confirmFailedFilesSubtitle: string;
+  confirmFailedFilesEmpty: string;
+  confirmFailedFilesPublish: string;
   discardChangesConfirm: string;
   drafts: string;
   draftsEmpty: string;

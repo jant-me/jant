@@ -52,29 +52,14 @@ function replaceInlineImage(editor: Editor, fromUrl: string, realUrl: string) {
   });
 }
 
-function removeInlineImage(editor: Editor, blobUrl: string) {
-  if (editor.isDestroyed) return;
-  const { doc } = editor.state;
-  doc.descendants((node, pos) => {
-    if (node.type.name === "image" && node.attrs.src === blobUrl) {
-      editor
-        .chain()
-        .command(({ tr }) => {
-          tr.delete(pos, pos + node.nodeSize);
-          return true;
-        })
-        .run();
-    }
-  });
-}
-
 /**
  * Apply the outcome of an inline upload/rehost to the placeholder node(s).
  *
  * On success the src is swapped to the final URL. On failure a `blob:`
- * placeholder (from the insert flow) is removed, while a remote/`data:`
- * placeholder (from the rehost flow) is left untouched so the original image
- * still shows — rehosting is best-effort.
+ * placeholder (from the insert flow) stays where it was put, as an image that
+ * can't be shown: the author sees which one is missing, and can replace or
+ * delete it. A remote/`data:` placeholder (from the rehost flow) is left
+ * untouched so the original image still shows — rehosting is best-effort.
  */
 function settlePlaceholder(
   editor: Editor,
@@ -84,7 +69,10 @@ function settlePlaceholder(
   if (realUrl) {
     replaceInlineImage(editor, placeholderSrc, realUrl);
   } else if (placeholderSrc.startsWith("blob:")) {
-    removeInlineImage(editor, placeholderSrc);
+    // The picture would go on showing as if it were fine. Let go of it, and
+    // change the address so the node loads it again and finds nothing.
+    URL.revokeObjectURL(placeholderSrc);
+    replaceInlineImage(editor, placeholderSrc, `${placeholderSrc}#failed`);
   }
 }
 
@@ -97,7 +85,7 @@ function settlePlaceholder(
  * @param editor - TipTap editor instance that should receive the uploaded image
  * @param file - Image file to upload
  * @param uploadImage - Upload implementation used to turn a File into a public URL
- * @returns Resolves after the placeholder image is replaced or removed
+ * @returns Resolves after the placeholder image is replaced or marked as failed
  * @example
  * ```ts
  * await uploadAndInsertInlineImage(editor, file);
@@ -331,6 +319,30 @@ export function pendingInlineImages(
 }
 
 /**
+ * A document without the inline images whose upload failed.
+ *
+ * Those have a `blob:` address with no upload behind it any more. One restored
+ * from a backup counts too: the page that could show it is gone.
+ *
+ * @param json - TipTap JSON document
+ * @returns The same document when none failed, a copy without them otherwise,
+ *   or null when nothing is left of it
+ * @example
+ * const failed = withoutFailedInlineImages(doc) !== doc;
+ */
+export function withoutFailedInlineImages(
+  json: JSONContent,
+): JSONContent | null {
+  return withoutImages(
+    json,
+    (src) =>
+      src.startsWith("blob:") &&
+      !inflightUploads.has(src) &&
+      !adoptedUploads.has(src),
+  );
+}
+
+/**
  * A document without the images only this page could show.
  *
  * A `blob:` address works in the page that made it and nowhere else, so one
@@ -347,20 +359,28 @@ export function withoutLocalImages(
   json: JSONContent,
   prefixes: string[] = ["blob:"],
 ): JSONContent | null {
-  const visit = (node: JSONContent): JSONContent | null => {
-    const src: unknown = node.type === "image" ? node.attrs?.src : undefined;
-    if (
-      typeof src === "string" &&
-      prefixes.some((prefix) => src.startsWith(prefix))
-    ) {
-      return null;
-    }
-    if (!node.content?.length) return node;
-    const content = node.content.flatMap((child) => visit(child) ?? []);
-    // A quote or list item that held only the image can't stand empty.
-    return content.length > 0 ? { ...node, content } : null;
-  };
-  return visit(json);
+  return withoutImages(json, (src) =>
+    prefixes.some((prefix) => src.startsWith(prefix)),
+  );
+}
+
+/** A document without the images at the addresses `drop` picks out. */
+function withoutImages(
+  node: JSONContent,
+  drop: (src: string) => boolean,
+): JSONContent | null {
+  const src: unknown = node.type === "image" ? node.attrs?.src : undefined;
+  if (typeof src === "string" && drop(src)) return null;
+  if (!node.content?.length) return node;
+  const content = node.content.flatMap(
+    (child) => withoutImages(child, drop) ?? [],
+  );
+  // A quote or list item that held only the image can't stand empty.
+  if (content.length === 0) return null;
+  const changed =
+    content.length !== node.content.length ||
+    content.some((child, index) => child !== node.content?.[index]);
+  return changed ? { ...node, content } : node;
 }
 
 function collectPlaceholderUrls(

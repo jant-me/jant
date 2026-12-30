@@ -465,6 +465,9 @@ function isUploading(attachment: ComposeAttachment): boolean {
   );
 }
 
+/** What the confirm sheet is asking about. */
+type ConfirmReason = "close" | "drafts" | "attached-text" | "failed-files";
+
 function isEmptyComposeDoc(json: JSONContent): boolean {
   if (!json.content || json.content.length === 0) return true;
   return json.content.every(
@@ -834,8 +837,7 @@ export class JantComposeDialog extends LitElement {
   private _attachedTextSnapshot: JSONContent | null = null;
   /** Whether this composer was pre-filled from the post it translates. */
   private _seededFromSource = false;
-  private _confirmForDrafts = false;
-  private _confirmForAttachedText = false;
+  private _confirmReason: ConfirmReason = "close";
   private _draftSaveTimer: ReturnType<typeof setTimeout> | null = null;
   /**
    * The ID a new post is saved under, once it has been sent. Stays set while
@@ -1114,8 +1116,7 @@ export class JantComposeDialog extends LitElement {
     this._translationOf = null;
     this._translationCollapsed = false;
     this._seededFromSource = false;
-    this._confirmForDrafts = false;
-    this._confirmForAttachedText = false;
+    this._confirmReason = "close";
     this._initialSnapshot = null;
     this._hasOwnedContent = false;
     this._newPostId = null;
@@ -1805,55 +1806,66 @@ export class JantComposeDialog extends LitElement {
     this._showLanguagePicker = false;
 
     if (this._confirmPanelOpen) {
-      const restoreAttachedFocus = this._confirmForAttachedText;
-      this._confirmPanelOpen = false;
-      this._confirmForDrafts = false;
-      this._confirmForAttachedText = false;
+      const reason = this._closeConfirm();
       this._pageLeaveRequested = false;
       this.updateComplete.then(() => {
-        if (restoreAttachedFocus) {
+        if (reason === "attached-text") {
           this._attachedEditor?.commands.focus();
-          return;
+        } else if (reason === "failed-files") {
+          this._editors
+            .find((editor) => editor.getFailedUploads() !== "none")
+            ?.focusFailedUpload();
+        } else {
+          this._editor?.focusInput();
         }
-        this._editor?.focusInput();
       });
       return;
     }
 
     if (this._hasWorkToLoseOnLeave()) {
-      this._confirmForDrafts = false;
-      this._confirmForAttachedText = false;
-      this._confirmPanelOpen = true;
+      this._openConfirm("close");
     } else {
       this._closeDialog();
       this.reset();
     }
   }
 
+  private _openConfirm(reason: ConfirmReason) {
+    this._confirmReason = reason;
+    this._confirmPanelOpen = true;
+  }
+
+  /** Close the confirm sheet and return what it was asking about. */
+  private _closeConfirm(): ConfirmReason {
+    const reason = this._confirmReason;
+    this._confirmPanelOpen = false;
+    this._confirmReason = "close";
+    return reason;
+  }
+
   // "Don't save" drops this session's changes and nothing more. A draft opened
   // from Drafts stays as it was saved; deleting one is the Drafts list's job.
   private _discardAndClose() {
     this._clearDraftFromStorage();
-    this._confirmPanelOpen = false;
-    this._confirmForAttachedText = false;
+    this._closeConfirm();
     this._closeDialog();
     this.reset();
   }
 
   private _discardAttachedPanel() {
-    this._confirmForAttachedText = false;
     this._destroyAttachedEditor();
     this._attachedPanelOpen = false;
     this._editor?.closeAttachedPanel(this._attachedTextIndex);
   }
 
   private _handleConfirmSave() {
-    if (this._confirmForAttachedText) {
-      this._confirmPanelOpen = false;
-      this._confirmForAttachedText = false;
+    const reason = this._closeConfirm();
+    if (reason === "attached-text") {
       this._doneAttachedPanel();
-    } else if (this._confirmForDrafts) {
-      this._confirmPanelOpen = false;
+    } else if (reason === "failed-files") {
+      // With nothing left to publish, the sheet offers only the way back.
+      if (this._canPublishWithoutFailedFiles()) this._finishSubmit("published");
+    } else if (reason === "drafts") {
       if (!this._editor?.hasPendingInlineImageUploads()) {
         this._finishDraftSaveAndOpenDrafts();
       } else {
@@ -1861,20 +1873,17 @@ export class JantComposeDialog extends LitElement {
       }
     } else if (this._editPostId) {
       // Editing a published post — publish the update directly
-      this._confirmPanelOpen = false;
       void this._submit("published");
     } else {
-      this._confirmPanelOpen = false;
       void this._submit("draft");
     }
   }
 
   private _handleConfirmDiscard() {
-    if (this._confirmForAttachedText) {
-      this._confirmPanelOpen = false;
+    const reason = this._closeConfirm();
+    if (reason === "attached-text") {
       this._discardAttachedPanel();
-    } else if (this._confirmForDrafts) {
-      this._confirmPanelOpen = false;
+    } else if (reason === "drafts") {
       this._clearDraftFromStorage();
       this.reset();
       this._openDraftsPanel();
@@ -2198,7 +2207,23 @@ export class JantComposeDialog extends LitElement {
 
   private _submit(status: "published" | "draft") {
     this._showPublishPanel = false;
+    // A file that failed is left out of the post, so publishing asks first.
+    // Whatever else stops the post is said before that.
+    if (
+      status === "published" &&
+      !this._loading &&
+      this._editors.some((editor) => editor.getFailedUploads() !== "none") &&
+      !this._focusBlockedSubmitField(status)
+    ) {
+      this._openConfirm("failed-files");
+      return;
+    }
     this._finishSubmit(status);
+  }
+
+  /** Whether every post still holds something once its failed files are out. */
+  private _canPublishWithoutFailedFiles(): boolean {
+    return this._editors.every((editor) => editor.getFailedUploads() !== "all");
   }
 
   private _toggleCollection(id: string) {
@@ -3056,7 +3081,17 @@ export class JantComposeDialog extends LitElement {
       if (this._dismissEscapeOverlay()) return;
       this.requestClose();
     } else if (ke.key === "Enter" && this._confirmPanelOpen) {
+      // A button that has the focus answers for itself.
+      const { target } = ke;
+      if (
+        target instanceof globalThis.Element &&
+        target.closest(".compose-confirm-action")
+      ) {
+        return;
+      }
       ke.preventDefault();
+      // Holding the shortcut that opened the sheet is not an answer to it.
+      if (ke.repeat) return;
       this._handleConfirmSave();
     } else if ((ke.metaKey || ke.ctrlKey) && ke.key === "Enter") {
       e.preventDefault();
@@ -3234,7 +3269,6 @@ export class JantComposeDialog extends LitElement {
       const html = this._attachedEditor.getHTML();
       this._editor?.updateAttachedText(this._attachedTextIndex, json, html);
     }
-    this._confirmForAttachedText = false;
     this._destroyAttachedEditor();
     this._attachedPanelOpen = false;
     this._editor?.closeAttachedPanel(this._attachedTextIndex);
@@ -3242,9 +3276,7 @@ export class JantComposeDialog extends LitElement {
 
   private _cancelAttachedPanel() {
     if (this._isAttachedTextDirty()) {
-      this._confirmForDrafts = false;
-      this._confirmForAttachedText = true;
-      this._confirmPanelOpen = true;
+      this._openConfirm("attached-text");
       return;
     }
     // Revert to snapshot — don't save current editor content
@@ -3262,8 +3294,7 @@ export class JantComposeDialog extends LitElement {
   private _handleDraftButtonClick() {
     if (this._loading) return;
     if (this._hasWorkToLoseOnLeave()) {
-      this._confirmForDrafts = true;
-      this._confirmPanelOpen = true;
+      this._openConfirm("drafts");
     } else {
       this._openDraftsPanel();
     }
@@ -5164,30 +5195,54 @@ export class JantComposeDialog extends LitElement {
     `;
   }
 
+  /** What the confirm sheet says. A label left out leaves its button out. */
+  private _getConfirmLabels(): {
+    title: string;
+    subtitle: string;
+    saveLabel?: string;
+    discardLabel?: string;
+  } {
+    const { labels } = this;
+    if (this._confirmReason === "failed-files") {
+      return this._canPublishWithoutFailedFiles()
+        ? {
+            title: labels.confirmFailedFilesTitle,
+            subtitle: labels.confirmFailedFilesSubtitle,
+            saveLabel: labels.confirmFailedFilesPublish,
+          }
+        : {
+            title: labels.confirmFailedFilesTitle,
+            subtitle: labels.confirmFailedFilesEmpty,
+          };
+    }
+    if (this._confirmReason === "attached-text") {
+      return {
+        title: labels.confirmAttachedTitle,
+        subtitle: labels.confirmAttachedSubtitle,
+        saveLabel: labels.confirmAttachedSave,
+        discardLabel: labels.confirmAttachedDiscard,
+      };
+    }
+    return this._editPostId
+      ? {
+          title: labels.confirmEditTitle,
+          subtitle: labels.confirmEditSubtitle,
+          saveLabel: labels.confirmEditPublish,
+          discardLabel: labels.confirmEditDiscard,
+        }
+      : {
+          title: labels.confirmCloseTitle,
+          subtitle: labels.confirmCloseSubtitle,
+          saveLabel: labels.confirmCloseSave,
+          discardLabel: labels.confirmCloseDiscard,
+        };
+  }
+
   private _renderConfirmPanel() {
     if (!this._confirmPanelOpen) return nothing;
 
-    const isEdit = !!this._editPostId;
-    const title = this._confirmForAttachedText
-      ? this.labels.confirmAttachedTitle
-      : isEdit
-        ? this.labels.confirmEditTitle
-        : this.labels.confirmCloseTitle;
-    const subtitle = this._confirmForAttachedText
-      ? this.labels.confirmAttachedSubtitle
-      : isEdit
-        ? this.labels.confirmEditSubtitle
-        : this.labels.confirmCloseSubtitle;
-    const saveLabel = this._confirmForAttachedText
-      ? this.labels.confirmAttachedSave
-      : isEdit
-        ? this.labels.confirmEditPublish
-        : this.labels.confirmCloseSave;
-    const discardLabel = this._confirmForAttachedText
-      ? this.labels.confirmAttachedDiscard
-      : isEdit
-        ? this.labels.confirmEditDiscard
-        : this.labels.confirmCloseDiscard;
+    const { title, subtitle, saveLabel, discardLabel } =
+      this._getConfirmLabels();
 
     return html`
       <div class="compose-confirm-panel">
@@ -5196,20 +5251,28 @@ export class JantComposeDialog extends LitElement {
             <p class="compose-confirm-title">${title}</p>
             <p class="compose-confirm-subtitle">${subtitle}</p>
           </div>
-          <button
-            type="button"
-            class="compose-confirm-action compose-confirm-save"
-            @click=${() => this._handleConfirmSave()}
-          >
-            ${saveLabel}
-          </button>
-          <button
-            type="button"
-            class="compose-confirm-action compose-confirm-discard"
-            @click=${() => this._handleConfirmDiscard()}
-          >
-            ${discardLabel}
-          </button>
+          ${
+            saveLabel
+              ? html`<button
+                  type="button"
+                  class="compose-confirm-action compose-confirm-save"
+                  @click=${() => this._handleConfirmSave()}
+                >
+                  ${saveLabel}
+                </button>`
+              : nothing
+          }
+          ${
+            discardLabel
+              ? html`<button
+                  type="button"
+                  class="compose-confirm-action compose-confirm-discard"
+                  @click=${() => this._handleConfirmDiscard()}
+                >
+                  ${discardLabel}
+                </button>`
+              : nothing
+          }
           <button
             type="button"
             class="compose-confirm-action compose-confirm-cancel"
@@ -5418,7 +5481,7 @@ export class JantComposeDialog extends LitElement {
     this._showPublishPanel = false;
     this._showLanguagePicker = false;
     this._postMetaIndex = index;
-    this._confirmPanelOpen = false;
+    this._closeConfirm();
     this._scheduleSuggestedSlugRefresh(true);
     this._placeAndFocusPostMetaPanel(selector);
   }

@@ -50,6 +50,7 @@ import {
   adoptPendingInlineImageUploads,
   rehostInlineImage,
   sideloadImage,
+  withoutFailedInlineImages,
 } from "../tiptap/inline-image-upload.js";
 import { clearRehostInFlight } from "../tiptap/rehost-images.js";
 import { uploadWithMetadata } from "../upload-with-metadata.js";
@@ -881,6 +882,46 @@ export class JantComposeEditor extends LitElement {
     }
 
     return { hasContent, publishable };
+  }
+
+  /**
+   * The files of this post whose upload failed, in the body or attached.
+   *
+   * @returns `none`; `some` when the post can go out without them; `all` when
+   *   nothing would be left of it
+   * @example
+   * editor.getFailedUploads(); // "all" — a note with one photo, which failed
+   */
+  getFailedUploads(): "none" | "some" | "all" {
+    const data = this.getData();
+    const bodyJson = this.getNormalizedBodyJson();
+    const uploadedBody = bodyJson && withoutFailedInlineImages(bodyJson);
+    const uploads = data.attachments.filter((a) => a.status !== "error");
+    if (
+      uploadedBody === bodyJson &&
+      uploads.length === data.attachments.length
+    ) {
+      return "none";
+    }
+    // A link has its URL and a quote its text, or it couldn't be published.
+    if (this.format !== "note") return "some";
+
+    const hasMore =
+      !!this._normalizeDocJson(uploadedBody) ||
+      !!data.title.trim() ||
+      data.rating > 0 ||
+      uploads.length > 0 ||
+      data.attachedTexts.length > 0;
+    return hasMore ? "some" : "all";
+  }
+
+  /** Move to the first file whose upload failed, where it can be dealt with. */
+  focusFailedUpload() {
+    const failed = this.querySelector<HTMLElement>(
+      ".compose-attachment-retry, .tiptap-image-figure[data-load-state='missing'] .tiptap-image-missing",
+    );
+    failed?.focus({ preventScroll: true });
+    failed?.scrollIntoView({ block: "center" });
   }
 
   #lastStatus: ComposeRowStatus | null = null;
