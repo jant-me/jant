@@ -292,6 +292,9 @@ async function attach(el: JantComposeDialog, names: string[], index = 0) {
   editorsOf(el)[index].addFiles(
     names.map((name) => new File([bytes], name, { type: "image/jpeg" })),
   );
+  // Reading a file takes as long as it takes, and a test may fail or finish
+  // its transfer right after this.
+  await vi.waitUntil(() => names.every((name) => transfers.has(name)));
   await settle();
 }
 
@@ -321,6 +324,10 @@ async function leavePage() {
   document.body.innerHTML = "";
   for (const transfer of transfers.values()) transfer.fail();
   await settleFailure();
+  // A real page takes its saves with it. Here they share the module with the
+  // next page, which would leave a post alone while one still runs.
+  await vi.waitUntil(() => !hasActiveSubmissions());
+  await settle();
   document.body.innerHTML = "";
   globalThis.localStorage.clear();
   for (const [key, value] of Object.entries(stored)) {
