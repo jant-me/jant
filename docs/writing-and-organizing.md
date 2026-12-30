@@ -85,7 +85,7 @@ You can publish, or save an edit, while images and other files are still uploadi
 
 Uploads run in the open page, so keep it open until the result appears. If the page closes early, open the post, or the composer for a new one, in the same browser within seven days: unsaved changes and finished uploads come back, and files that were still uploading need to be added again.
 
-If a file has already failed when you publish, Jant asks first. Choose **Keep editing** to retry or remove it, or **Publish without them** to leave it out.
+If a file has already failed when you publish or save a draft, Jant asks first. Choose **Keep editing** to retry or remove it, or **Publish without them** or **Save without them** to leave it out.
 
 ### Preview a draft
 

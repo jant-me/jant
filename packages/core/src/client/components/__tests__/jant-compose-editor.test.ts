@@ -273,6 +273,10 @@ const labels: ComposeLabels = {
   confirmFailedFilesSubtitle: "Retry or remove them, or publish without them.",
   confirmFailedFilesEmpty: "The post would be empty without them.",
   confirmFailedFilesPublish: "Publish without them",
+  confirmFailedFilesDraftSubtitle:
+    "Retry or remove them, or save without them.",
+  confirmFailedFilesDraftEmpty: "The draft would be empty without them.",
+  confirmFailedFilesSave: "Save without them",
   discardChangesConfirm: "Discard changes?",
   drafts: "Drafts",
   draftsEmpty: "No drafts yet. Save a draft to find it here.",

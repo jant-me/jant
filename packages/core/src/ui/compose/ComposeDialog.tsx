@@ -540,6 +540,28 @@ export const ComposeForm: FC<ComposeFormProps> = ({
           "@context: Confirm action sheet - publish the post and leave out the files that failed to upload",
       }),
     ),
+    confirmFailedFilesDraftSubtitle: i18n._(
+      msg({
+        message: "Retry or remove them, or save without them.",
+        comment:
+          "@context: Confirm action sheet subtitle when saving a draft with files that failed to upload",
+      }),
+    ),
+    confirmFailedFilesDraftEmpty: i18n._(
+      msg({
+        message:
+          "The draft would be empty without them. Retry the files, or add something else.",
+        comment:
+          "@context: Confirm action sheet subtitle when the files that failed to upload are all there is in a draft; it can't be saved without them",
+      }),
+    ),
+    confirmFailedFilesSave: i18n._(
+      msg({
+        message: "Save without them",
+        comment:
+          "@context: Confirm action sheet - save the draft and leave out the files that failed to upload",
+      }),
+    ),
     discardChangesConfirm: i18n._(
       msg({
         message: "Discard changes?",

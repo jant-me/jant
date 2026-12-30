@@ -2309,6 +2309,11 @@ msgstr ""
 msgid "Retry or remove them, or publish without them."
 msgstr "可以重試或移除，也可以不附這些檔案發佈。"
 
+#. @context: Confirm action sheet subtitle when saving a draft with files that failed to upload
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Retry or remove them, or save without them."
+msgstr "可以重試或移除，也可以不附這些檔案儲存。"
+
 #. @context: Asset keyword on the public brand asset page
 #. @context: Title for the reverse logo asset card
 #. @context: Title for the reverse logo card
@@ -2389,6 +2394,11 @@ msgstr ""
 #: src/ui/compose/ComposeDialog.tsx
 msgid "Save to drafts?"
 msgstr ""
+
+#. @context: Confirm action sheet - save the draft and leave out the files that failed to upload
+#: src/ui/compose/ComposeDialog.tsx
+msgid "Save without them"
+msgstr "不附這些檔案儲存"
 
 #. @context: Toast shown while a draft or an edited post is being saved
 #: src/ui/compose/ComposeDialog.tsx
@@ -2753,6 +2763,11 @@ msgstr ""
 #: src/ui/pages/ThemeSamplePage.tsx
 msgid "The default accent works best when it reads like a fountain-pen underline. Compare it against the"
 msgstr ""
+
+#. @context: Confirm action sheet subtitle when the files that failed to upload are all there is in a draft; it can't be saved without them
+#: src/ui/compose/ComposeDialog.tsx
+msgid "The draft would be empty without them. Retry the files, or add something else."
+msgstr "去掉這些檔案後草稿沒有內容。可以重試，或加入其他內容。"
 
 #. @context: Caption for the sample detail article image
 #: src/ui/pages/ThemeSamplePage.tsx

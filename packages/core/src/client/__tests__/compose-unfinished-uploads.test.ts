@@ -223,6 +223,13 @@ const labels = {
   confirmFailedFilesSubtitle: "Retry or remove them, or publish without them.",
   confirmFailedFilesEmpty: "The post would be empty without them.",
   confirmFailedFilesPublish: "Publish without them",
+  confirmFailedFilesDraftSubtitle:
+    "Retry or remove them, or save without them.",
+  confirmFailedFilesDraftEmpty: "The draft would be empty without them.",
+  confirmFailedFilesSave: "Save without them",
+  confirmCloseTitle: "Save to drafts?",
+  confirmCloseSave: "Save",
+  confirmCloseDiscard: "Don't save",
   confirmCloseCancel: "Keep editing",
   uploadFailedDraft: "Some uploads failed. Saved as draft.",
   uploadFailedTextSaved: "Some files didn't upload. Your text is saved.",
@@ -1014,6 +1021,184 @@ describe("sending a post whose files are still uploading", () => {
         attachments: ["med_kept"],
       });
       expect(post?.body).toContain("Words");
+    });
+
+    /** Opens a composer with words, a file that is up, and one that failed. */
+    async function openWithFailed(
+      open: (typeof composers)[number][1],
+    ): Promise<{ el: JantComposeDialog; editor: JantComposeEditor }> {
+      const { el, index = 0 } = await open();
+      await settle();
+      write(el, "Words", index);
+      await attach(el, ["kept.jpg"], index);
+      transfers.get("kept.jpg")?.finish("med_kept");
+      await attachFailed(el, index);
+      return { el, editor: editorsOf(el)[index] };
+    }
+    const [newPost, newPostPage] = composers.map(([, open]) => open);
+    const savedDraft: (typeof composers)[number] = [
+      "a saved draft",
+      async () => {
+        publishedPost([]);
+        const draft = server.posts.get(EDITED);
+        if (draft) draft.status = "draft";
+        const el = await openPage();
+        await el.openDraft(EDITED);
+        return { el };
+      },
+    ];
+
+    it.each([
+      ...composers.filter(([name]) => name !== "a published post"),
+      savedDraft,
+    ])("is asked about before %s is saved as a draft", async (_name, open) => {
+      const { el, editor } = await openWithFailed(open);
+
+      await send(el, "draft");
+      expect(writes()).toEqual([]);
+      expect(sheet(el)).toEqual({
+        title: "Some files didn't upload",
+        subtitle: "Retry or remove them, or save without them.",
+        buttons: ["Save without them", "Keep editing"],
+      });
+
+      await press(el, "Keep editing");
+      expect(inside(el)._confirmPanelOpen).toBe(false);
+      expect(writes()).toEqual([]);
+      expect(textOf(editor)).toContain("Words");
+      expect(editor._attachments.map((item) => item.status)).toEqual([
+        "done",
+        "error",
+      ]);
+
+      await send(el, "draft");
+      await press(el, "Save without them");
+      expect(writes()).toHaveLength(1);
+      const post = [...server.posts.values()].at(-1);
+      expect(post).toMatchObject({
+        status: "draft",
+        attachments: ["med_kept"],
+      });
+      expect(post?.body).toContain("Words");
+    });
+
+    it("saves a draft in one step when nothing failed", async () => {
+      const { el } = await newPost();
+      write(el, "Words");
+      await attach(el, ["kept.jpg"]);
+      transfers.get("kept.jpg")?.finish("med_kept");
+      await settle();
+      await send(el, "draft");
+      expect(inside(el)._confirmPanelOpen).toBe(false);
+      expect([...server.posts.values()]).toMatchObject([
+        { status: "draft", attachments: ["med_kept"] },
+      ]);
+    });
+
+    describe("and saving is the answer on the way out", () => {
+      const isOpen = (el: JantComposeDialog) =>
+        el.closest("dialog")?.open === true;
+      const draftsOpen = (el: JantComposeDialog) =>
+        (el as unknown as { _draftsPanelOpen: boolean })._draftsPanelOpen;
+      const ways: [string, (el: JantComposeDialog) => void][] = [
+        ["closing the composer", (el) => el.requestClose()],
+        [
+          "opening Drafts",
+          (el) =>
+            (
+              el as unknown as { _handleDraftButtonClick: () => void }
+            )._handleDraftButtonClick(),
+        ],
+      ];
+
+      it.each(ways)("asks once more when %s", async (name, leave) => {
+        const { el, editor } = await openWithFailed(newPost);
+        leave(el);
+        await settle();
+        expect(sheet(el).title).toBe("Save to drafts?");
+        await press(el, "Save");
+        expect(writes()).toEqual([]);
+        expect(sheet(el)).toEqual({
+          title: "Some files didn't upload",
+          subtitle: "Retry or remove them, or save without them.",
+          buttons: ["Save without them", "Don't save", "Keep editing"],
+        });
+
+        // Back to the composer, not to the sheet before this one.
+        await press(el, "Keep editing");
+        expect(inside(el)._confirmPanelOpen).toBe(false);
+        expect(isOpen(el)).toBe(true);
+        expect(editor._attachments).toHaveLength(2);
+
+        leave(el);
+        await settle();
+        await press(el, "Save");
+        await press(el, "Save without them");
+        expect(writes()).toHaveLength(1);
+        expect([...server.posts.values()]).toMatchObject([
+          { status: "draft", attachments: ["med_kept"] },
+        ]);
+        expect(inside(el)._confirmPanelOpen).toBe(false);
+        expect(draftsOpen(el)).toBe(name === "opening Drafts");
+      });
+
+      it.each(ways)(
+        "can still leave without saving when %s",
+        async (name, leave) => {
+          const { el } = await newPost();
+          await settle();
+          // The only photo failed, so there is no draft to save.
+          await attachFailed(el);
+          leave(el);
+          await settle();
+          await press(el, "Save");
+          expect(sheet(el)).toMatchObject({
+            subtitle: "The draft would be empty without them.",
+            buttons: ["Don't save", "Keep editing"],
+          });
+
+          await press(el, "Don't save");
+          expect(writes()).toEqual([]);
+          expect(inside(el)._confirmPanelOpen).toBe(false);
+          expect(backups()).toEqual([]);
+          expect(isOpen(el)).toBe(name === "opening Drafts");
+          expect(draftsOpen(el)).toBe(name === "opening Drafts");
+        },
+      );
+
+      it("leaves the compose page only once the draft is saved", async () => {
+        const { el } = await openWithFailed(newPostPage);
+        el.requestCloseAndLeave();
+        await settle();
+        await press(el, "Save");
+        await press(el, "Keep editing");
+        await send(el, "draft");
+        await press(el, "Keep editing");
+        expect(globalThis.location.assign).not.toHaveBeenCalled();
+
+        el.requestCloseAndLeave();
+        await settle();
+        await press(el, "Save");
+        await press(el, "Save without them");
+        expect(writes()).toHaveLength(1);
+        expect(globalThis.location.assign).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    it("asks about an image in the text before a draft is saved without it", async () => {
+      const { el } = await newPost();
+      write(el, "Words");
+      await settle();
+      await (
+        await insertInline(el)
+      )();
+      await send(el, "draft");
+      expect(writes()).toEqual([]);
+      await press(el, "Save without them");
+      const [post] = server.posts.values();
+      expect(post).toMatchObject({ status: "draft" });
+      expect(post?.body).toContain("Words");
+      expect(post?.body).not.toContain("blob:");
     });
 
     it("asks nothing once the retry went through", async () => {

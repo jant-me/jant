@@ -294,6 +294,9 @@ export interface ComposeLabels {
   confirmFailedFilesSubtitle: string;
   confirmFailedFilesEmpty: string;
   confirmFailedFilesPublish: string;
+  confirmFailedFilesDraftSubtitle: string;
+  confirmFailedFilesDraftEmpty: string;
+  confirmFailedFilesSave: string;
   discardChangesConfirm: string;
   drafts: string;
   draftsEmpty: string;

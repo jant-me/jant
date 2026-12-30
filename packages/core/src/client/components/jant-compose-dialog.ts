@@ -468,6 +468,16 @@ function isUploading(attachment: ComposeAttachment): boolean {
 /** What the confirm sheet is asking about. */
 type ConfirmReason = "close" | "drafts" | "attached-text" | "failed-files";
 
+/** A submit that waits while the author is asked about files that failed. */
+interface HeldSubmit {
+  status: "published" | "draft";
+  /**
+   * Set when saving was the answer to a sheet on the way out of the composer,
+   * to where the author was going. They can still leave without saving.
+   */
+  leaving?: "close" | "drafts";
+}
+
 function isEmptyComposeDoc(json: JSONContent): boolean {
   if (!json.content || json.content.length === 0) return true;
   return json.content.every(
@@ -838,6 +848,8 @@ export class JantComposeDialog extends LitElement {
   /** Whether this composer was pre-filled from the post it translates. */
   private _seededFromSource = false;
   private _confirmReason: ConfirmReason = "close";
+  /** What the `failed-files` sheet goes on with. */
+  private _heldSubmit: HeldSubmit = { status: "published" };
   private _draftSaveTimer: ReturnType<typeof setTimeout> | null = null;
   /**
    * The ID a new post is saved under, once it has been sent. Stays set while
@@ -1863,27 +1875,25 @@ export class JantComposeDialog extends LitElement {
     if (reason === "attached-text") {
       this._doneAttachedPanel();
     } else if (reason === "failed-files") {
-      // With nothing left to publish, the sheet offers only the way back.
-      if (this._canPublishWithoutFailedFiles()) this._finishSubmit("published");
+      // With nothing left to send, the sheet doesn't offer it.
+      if (this._hasMoreThanFailedFiles()) this._sendSubmit(this._heldSubmit);
     } else if (reason === "drafts") {
-      if (!this._editor?.hasPendingInlineImageUploads()) {
-        this._finishDraftSaveAndOpenDrafts();
-      } else {
-        void this._saveDraftAndOpenDrafts();
-      }
+      this._submit("draft", "drafts");
     } else if (this._editPostId) {
       // Editing a published post — publish the update directly
       void this._submit("published");
     } else {
-      void this._submit("draft");
+      this._submit("draft", "close");
     }
   }
 
   private _handleConfirmDiscard() {
     const reason = this._closeConfirm();
-    if (reason === "attached-text") {
+    const leavingTo =
+      reason === "failed-files" ? this._heldSubmit.leaving : reason;
+    if (leavingTo === "attached-text") {
       this._discardAttachedPanel();
-    } else if (reason === "drafts") {
+    } else if (leavingTo === "drafts") {
       this._clearDraftFromStorage();
       this.reset();
       this._openDraftsPanel();
@@ -2172,10 +2182,6 @@ export class JantComposeDialog extends LitElement {
     return true;
   }
 
-  private _saveDraftAndOpenDrafts() {
-    this._finishDraftSaveAndOpenDrafts();
-  }
-
   private _finishDraftSaveAndOpenDrafts() {
     if (!this._dispatchSubmit("draft")) return;
     this.reset();
@@ -2205,24 +2211,34 @@ export class JantComposeDialog extends LitElement {
     this.reset();
   }
 
-  private _submit(status: "published" | "draft") {
+  private _submit(
+    status: HeldSubmit["status"],
+    leaving?: HeldSubmit["leaving"],
+  ) {
     this._showPublishPanel = false;
-    // A file that failed is left out of the post, so publishing asks first.
-    // Whatever else stops the post is said before that.
+    const submit = { status, leaving };
+    // A file that failed is left out of the post, so ask first. A draft too:
+    // once saved, nothing in it says that a file is missing. Whatever else
+    // stops the post is said before that.
     if (
-      status === "published" &&
       !this._loading &&
       this._editors.some((editor) => editor.getFailedUploads() !== "none") &&
       !this._focusBlockedSubmitField(status)
     ) {
+      this._heldSubmit = submit;
       this._openConfirm("failed-files");
       return;
     }
-    this._finishSubmit(status);
+    this._sendSubmit(submit);
+  }
+
+  private _sendSubmit({ status, leaving }: HeldSubmit) {
+    if (leaving === "drafts") this._finishDraftSaveAndOpenDrafts();
+    else this._finishSubmit(status);
   }
 
   /** Whether every post still holds something once its failed files are out. */
-  private _canPublishWithoutFailedFiles(): boolean {
+  private _hasMoreThanFailedFiles(): boolean {
     return this._editors.every((editor) => editor.getFailedUploads() !== "all");
   }
 
@@ -5204,16 +5220,26 @@ export class JantComposeDialog extends LitElement {
   } {
     const { labels } = this;
     if (this._confirmReason === "failed-files") {
-      return this._canPublishWithoutFailedFiles()
-        ? {
-            title: labels.confirmFailedFilesTitle,
-            subtitle: labels.confirmFailedFilesSubtitle,
-            saveLabel: labels.confirmFailedFilesPublish,
-          }
-        : {
-            title: labels.confirmFailedFilesTitle,
-            subtitle: labels.confirmFailedFilesEmpty,
-          };
+      const { status, leaving } = this._heldSubmit;
+      const isDraft = status === "draft";
+      return {
+        title: labels.confirmFailedFilesTitle,
+        ...(this._hasMoreThanFailedFiles()
+          ? {
+              subtitle: isDraft
+                ? labels.confirmFailedFilesDraftSubtitle
+                : labels.confirmFailedFilesSubtitle,
+              saveLabel: isDraft
+                ? labels.confirmFailedFilesSave
+                : labels.confirmFailedFilesPublish,
+            }
+          : {
+              subtitle: isDraft
+                ? labels.confirmFailedFilesDraftEmpty
+                : labels.confirmFailedFilesEmpty,
+            }),
+        discardLabel: leaving ? labels.confirmCloseDiscard : undefined,
+      };
     }
     if (this._confirmReason === "attached-text") {
       return {
